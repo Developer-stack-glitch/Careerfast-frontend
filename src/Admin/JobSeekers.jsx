@@ -246,7 +246,7 @@ export default function JobSeekers() {
         });
     };
     const [globalStats, setGlobalStats] = useState({ total: 0, active: 0, pending: 0, recent: 0, new: 0, new_registered: 0, last_login: 0, completed: 0, uncompleted: 0 });
-    const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' }); // 'candidate' | 'education' | 'status' | 'last_login' | 'created_date'
+    const [sortConfig, setSortConfig] = useState({ key: null, direction: 'desc' }); // 'candidate' | 'education' | 'status' | 'last_login' | 'created_date'
     const [dateFilter, setDateFilter] = useState({ preset: 'All Time', startDate: '', endDate: '', label: 'All Time' });
 
     // Check if any date filter is applied (e.g. Last 30 Days, Today, Custom Range, etc.)
@@ -275,7 +275,7 @@ export default function JobSeekers() {
                 if (prev.direction === 'asc') {
                     return { key, direction: 'desc' };
                 }
-                return { key: null, direction: 'asc' };
+                return { key: null, direction: 'desc' };
             }
             return { key, direction: 'asc' };
         });
