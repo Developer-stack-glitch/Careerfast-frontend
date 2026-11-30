@@ -1,11 +1,11 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   UploadCloud, FileSpreadsheet, FileText, CheckCircle2, AlertCircle,
   X, Loader2, Download, ArrowRight, RefreshCw, Users, AlertTriangle, Check,
   Database, Table, Eye, Layers, ChevronRight, Info, Mail
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { previewBulkCandidates, uploadBulkCandidates, downloadCandidateTemplateUrl } from '../ApiService/action';
+import { previewBulkCandidates, uploadBulkCandidates, downloadCandidateTemplateUrl, getBulkEmailStatus } from '../ApiService/action';
 
 export default function BulkCandidateUploadModal({ isOpen, onClose, onSuccess }) {
   const [step, setStep] = useState('upload'); // 'upload' | 'preview' | 'uploading' | 'summary'
@@ -20,7 +20,52 @@ export default function BulkCandidateUploadModal({ isOpen, onClose, onSuccess })
   const [isDragOver, setIsDragOver] = useState(false);
   const [previewTab, setPreviewTab] = useState('table'); // 'table' | 'db_tables'
   const [inspectingCandidate, setInspectingCandidate] = useState(null);
+  const [emailStatus, setEmailStatus] = useState(null);
+  const emailToastShownRef = useRef(null);
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    const jobId = uploadResult?.emailJobId;
+    if (!isOpen || step !== 'summary' || !jobId) return;
+
+    let cancelled = false;
+    let timerId = null;
+
+    const pollStatus = async () => {
+      try {
+        const res = await getBulkEmailStatus(jobId);
+        if (cancelled || !res?.success || !res.job) return;
+        setEmailStatus(res.job);
+
+        if (res.job.status === 'sending') {
+          timerId = setTimeout(pollStatus, 1500);
+        } else if (emailToastShownRef.current !== jobId) {
+          emailToastShownRef.current = jobId;
+          if (res.job.status === 'completed' && res.job.sent > 0 && res.job.failed === 0) {
+            toast.success(`All ${res.job.sent} candidate email(s) sent successfully!`);
+          } else if (res.job.status === 'quota_stopped') {
+            toast.error(`Stopped after ${res.job.sent} email(s): Gmail daily quota exceeded.`);
+          } else if (res.job.status === 'failed' || res.job.failed > 0) {
+            toast.error(
+              res.job.sent > 0
+                ? `Emails finished: ${res.job.sent} sent, ${res.job.failed} failed.`
+                : `Email sending failed: ${res.job.lastError || 'Check SMTP configuration'}`
+            );
+          }
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error('Error polling email status:', err);
+        }
+      }
+    };
+
+    pollStatus();
+    return () => {
+      cancelled = true;
+      if (timerId) clearTimeout(timerId);
+    };
+  }, [isOpen, step, uploadResult?.emailJobId]);
 
   if (!isOpen) return null;
 
@@ -33,6 +78,8 @@ export default function BulkCandidateUploadModal({ isOpen, onClose, onSuccess })
     setLoadingPreview(false);
     setPreviewData(null);
     setUploadResult(null);
+    setEmailStatus(null);
+    emailToastShownRef.current = null;
     setIsSubmitting(false);
     setIsDragOver(false);
     setPreviewTab('table');
@@ -787,14 +834,100 @@ export default function BulkCandidateUploadModal({ isOpen, onClose, onSuccess })
                   </span>
                 </div>
 
-                {uploadResult.emailsQueued > 0 && (
-                  <div className="p-4 rounded-2xl bg-emerald-50/80 border-1 border-emerald-200 text-xs text-emerald-900 flex items-center gap-2">
-                    <Mail className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>
-                      Welcome notification emails queued for <strong>{uploadResult.emailsQueued}</strong> candidate(s) with valid email addresses.
-                    </span>
-                  </div>
-                )}
+                {uploadResult.emailsQueued > 0 && (() => {
+                  const totalEmails = emailStatus?.total ?? uploadResult.emailsQueued;
+                  const sentEmails = emailStatus?.sent ?? 0;
+                  const failedEmails = emailStatus?.failed ?? 0;
+                  const status = emailStatus?.status || 'sending';
+                  const processed = sentEmails + failedEmails;
+                  const progressPct = totalEmails > 0 ? Math.min(100, Math.round((processed / totalEmails) * 100)) : 0;
+
+                  const isSending = status === 'sending';
+                  const isSuccess = status === 'completed' && failedEmails === 0 && sentEmails > 0;
+                  const isError = status === 'failed' || status === 'quota_stopped' || (status === 'completed' && failedEmails > 0);
+
+                  const cardStyles = isSuccess
+                    ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
+                    : isError
+                      ? 'bg-rose-50/80 border-rose-200 text-rose-950'
+                      : 'bg-blue-50/80 border-blue-200 text-blue-950';
+
+                  return (
+                    <div className={`p-4 rounded-2xl border-1 text-xs space-y-3 ${cardStyles}`}>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 font-bold">
+                          {isSending ? (
+                            <Loader2 className="w-4 h-4 text-blue-600 animate-spin shrink-0" />
+                          ) : isSuccess ? (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          ) : (
+                            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                          )}
+                          <span>
+                            {isSending
+                              ? `Sending candidate emails... (${sentEmails} of ${totalEmails} sent)`
+                              : isSuccess
+                                ? `All ${sentEmails} candidate email(s) sent successfully!`
+                                : status === 'quota_stopped'
+                                  ? `Stopped early: ${sentEmails} sent, ${emailStatus?.remaining || 0} remaining (Gmail daily quota reached)`
+                                  : `Email delivery finished: ${sentEmails} sent, ${failedEmails} failed`}
+                          </span>
+                        </div>
+                        <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
+                          isSending
+                            ? 'bg-blue-100 text-blue-700'
+                            : isSuccess
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : 'bg-rose-100 text-rose-700'
+                        }`}>
+                          {isSending ? `${progressPct}%` : isSuccess ? 'Sent' : status === 'quota_stopped' ? 'Quota Limit' : 'Issue'}
+                        </span>
+                      </div>
+
+                      {isSending && (
+                        <div className="space-y-1.5">
+                          <div className="w-full h-2 bg-blue-100 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-blue-600 rounded-full transition-all duration-300"
+                              style={{ width: `${Math.max(6, progressPct)}%` }}
+                            />
+                          </div>
+                          {emailStatus?.currentEmail && (
+                            <div className="text-[11px] text-blue-700 truncate">
+                              Currently sending to: <span className="font-mono font-semibold">{emailStatus.currentEmail}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {emailStatus?.lastError && (failedEmails > 0 || status === 'failed' || status === 'quota_stopped') && (
+                        <div className="p-2.5 rounded-xl bg-white/80 border border-rose-200 text-[11px] text-rose-800">
+                          <strong>Server SMTP Message:</strong> {emailStatus.lastError}
+                        </div>
+                      )}
+
+                      {emailStatus?.results && emailStatus.results.length > 0 && (
+                        <div className="bg-white/90 border border-gray-200/80 rounded-xl max-h-36 overflow-y-auto divide-y divide-gray-100">
+                          {emailStatus.results.map((item, idx) => (
+                            <div key={idx} className="px-3 py-1.5 flex items-center justify-between gap-2 text-[11px]">
+                              <div className="min-w-0 truncate">
+                                <span className="font-semibold text-gray-800">{item.name}</span>{' '}
+                                <span className="text-gray-500 font-mono">({item.email})</span>
+                              </div>
+                              {item.status === 'sent' ? (
+                                <span className="text-emerald-700 font-bold shrink-0">Sent ✓</span>
+                              ) : (
+                                <span className="text-rose-600 font-bold shrink-0" title={item.error || 'Failed'}>
+                                  Failed ✗
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           )}

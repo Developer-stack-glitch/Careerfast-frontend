@@ -2550,3 +2550,12 @@ export const downloadCandidateTemplateUrl = (type = "standard") => {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL || process.env.REACT_APP_API_URL || "https://www.careerfast.in";
   return `${baseUrl}/api/admin/bulk-upload-candidates/sample-template?type=${type}`;
 };
+
+export const getBulkEmailStatus = async (jobId) => {
+  try {
+    const response = await api.get(`/api/admin/bulk-upload-candidates/email-status/${jobId}`);
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
