@@ -7,6 +7,7 @@ import {
     Sparkles, Calendar, AlertTriangle, AlertCircle, X, Loader2, UploadCloud
 } from 'lucide-react';
 import { getUsers, updateUserStatus, deleteUser } from '../ApiService/action';
+import { getImageUrl } from '../utils/getImageUrl';
 import toast from 'react-hot-toast';
 import AdminDateFilter from './AdminDateFilter';
 import CandidateProfileModal from './CandidateProfileModal';
@@ -744,7 +745,7 @@ export default function JobSeekers() {
                                                     >
                                                         {candidateAvatar && candidateAvatar !== 'null' && candidateAvatar !== '#' ? (
                                                             <img
-                                                                src={candidateAvatar}
+                                                                src={getImageUrl(candidateAvatar)}
                                                                 alt={name}
                                                                 className="w-full h-full object-cover"
                                                                 onError={(e) => {
@@ -1044,7 +1045,7 @@ export default function JobSeekers() {
                                 <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-700 font-bold text-sm flex items-center justify-center shrink-0 overflow-hidden">
                                     {userToDelete.profile_image || userToDelete.profileImage ? (
                                         <img
-                                            src={userToDelete.profile_image || userToDelete.profileImage}
+                                            src={getImageUrl(userToDelete.profile_image || userToDelete.profileImage)}
                                             alt={userToDelete.name || userToDelete.first_name}
                                             className="w-full h-full object-cover"
                                             onError={(e) => { e.target.style.display = 'none'; }}

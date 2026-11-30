@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { getUserProfile } from '../ApiService/action';
 import { downloadResumeFile, viewResumeFile } from '../utils/downloadResume';
+import { getImageUrl } from '../utils/getImageUrl';
 import toast from 'react-hot-toast';
 
 // Format relative and exact time
@@ -531,7 +532,7 @@ export default function CandidateProfileModal({ userId, candidateSummary, onClos
                             <div className="relative shrink-0">
                                 {displayImage ? (
                                     <img
-                                        src={displayImage}
+                                        src={getImageUrl(displayImage)}
                                         alt={displayName}
                                         className="w-20 h-20 sm:w-22 sm:h-22 rounded-2xl object-cover border-3 border-white shadow-md bg-white"
                                         onError={(e) => { e.target.style.display = 'none'; }}

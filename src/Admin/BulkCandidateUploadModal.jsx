@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import {
   UploadCloud, FileSpreadsheet, FileText, CheckCircle2, AlertCircle,
   X, Loader2, Download, ArrowRight, RefreshCw, Users, AlertTriangle, Check,
-  Database, Table, Eye, Layers, ChevronRight, Info
+  Database, Table, Eye, Layers, ChevronRight, Info, Mail
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { previewBulkCandidates, uploadBulkCandidates, downloadCandidateTemplateUrl } from '../ApiService/action';
@@ -12,6 +12,7 @@ export default function BulkCandidateUploadModal({ isOpen, onClose, onSuccess })
   const [file, setFile] = useState(null);
   const [source, setSource] = useState('auto'); // 'auto' | 'naukri' | 'foundit' | 'generic'
   const [updateExisting, setUpdateExisting] = useState(false);
+  const [sendEmail, setSendEmail] = useState(true);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [previewData, setPreviewData] = useState(null);
   const [uploadResult, setUploadResult] = useState(null);
@@ -28,6 +29,7 @@ export default function BulkCandidateUploadModal({ isOpen, onClose, onSuccess })
     setFile(null);
     setSource('auto');
     setUpdateExisting(false);
+    setSendEmail(true);
     setLoadingPreview(false);
     setPreviewData(null);
     setUploadResult(null);
@@ -107,6 +109,7 @@ export default function BulkCandidateUploadModal({ isOpen, onClose, onSuccess })
       const payload = {
         candidates: previewData.allCandidates,
         updateExisting: updateExisting,
+        sendEmail: sendEmail,
         source: previewData.source || source
       };
 
@@ -320,7 +323,7 @@ export default function BulkCandidateUploadModal({ isOpen, onClose, onSuccess })
               </div>
 
               {/* Options */}
-              <div className="bg-white border border-gray-200 rounded-2xl p-4">
+              <div className="bg-white border border-gray-200 rounded-2xl p-4 space-y-3.5">
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input
                     type="checkbox"
@@ -337,6 +340,25 @@ export default function BulkCandidateUploadModal({ isOpen, onClose, onSuccess })
                     </p>
                   </div>
                 </label>
+
+                <div className="border-t border-gray-100 pt-3.5">
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={sendEmail}
+                      onChange={(e) => setSendEmail(e.target.checked)}
+                      className="w-4 h-4 mt-0.5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <div>
+                      <span className="text-[13px] font-semibold text-gray-800">
+                        Send email notification to candidates
+                      </span>
+                      <p className="text-[12px] text-gray-500 mt-0.5 mb-0">
+                        All uploaded candidates with a valid email (including existing/duplicate records) will receive a branded CareerFast notification email.
+                      </p>
+                    </div>
+                  </label>
+                </div>
               </div>
 
             </div>
@@ -392,6 +414,17 @@ export default function BulkCandidateUploadModal({ isOpen, onClose, onSuccess })
                   >
                     {updateExisting ? 'Switch to Skip' : 'Switch to Update'}
                   </button>
+                </div>
+              )}
+
+              {sendEmail && previewData.totalRows > 400 && (
+                <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-rose-50 border-1 border-rose-200 text-rose-800 text-xs">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="font-bold">Gmail Daily Limit Notice:</strong> This file has{' '}
+                    <strong>{previewData.totalRows}</strong> candidates, while free Gmail allows up to{' '}
+                    <strong>~500 emails per 24 hours</strong> (recommended max <strong>400/day</strong>). All records will be saved to the database, but emails beyond Gmail&apos;s daily quota will stop automatically—split larger files across days if everyone needs an email.
+                  </div>
                 </div>
               )}
 
@@ -746,11 +779,22 @@ export default function BulkCandidateUploadModal({ isOpen, onClose, onSuccess })
                 </div>
               )}
 
-              <div className="p-4 rounded-2xl bg-indigo-50/70 border-1 border-indigo-100 text-xs text-indigo-900 flex items-center gap-2">
-                <Check className="w-4 h-4 text-indigo-600 shrink-0" />
-                <span>
-                  Default login password for newly imported candidates is set to <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-indigo-200">CareerFast@2026</strong>.
-                </span>
+              <div className="space-y-2.5">
+                <div className="p-4 rounded-2xl bg-indigo-50/70 border-1 border-indigo-100 text-xs text-indigo-900 flex items-center gap-2">
+                  <Check className="w-4 h-4 text-indigo-600 shrink-0" />
+                  <span>
+                    Default login password for newly imported candidates is set to <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-indigo-200">CareerFast@2026</strong>.
+                  </span>
+                </div>
+
+                {uploadResult.emailsQueued > 0 && (
+                  <div className="p-4 rounded-2xl bg-emerald-50/80 border-1 border-emerald-200 text-xs text-emerald-900 flex items-center gap-2">
+                    <Mail className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>
+                      Welcome notification emails queued for <strong>{uploadResult.emailsQueued}</strong> candidate(s) with valid email addresses.
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -809,7 +853,9 @@ export default function BulkCandidateUploadModal({ isOpen, onClose, onSuccess })
               >
                 <UploadCloud className="w-4 h-4" />
                 <span>
-                  Import {updateExisting ? previewData?.totalRows : previewData?.newCount} Candidates to Database
+                  {!updateExisting && previewData?.newCount === 0 && previewData?.duplicateCount > 0 && sendEmail
+                    ? `Send Email to ${previewData.duplicateCount} Existing Candidate${previewData.duplicateCount === 1 ? '' : 's'}`
+                    : `Import ${updateExisting ? previewData?.totalRows : previewData?.newCount} Candidates to Database`}
                 </span>
               </button>
             </>
