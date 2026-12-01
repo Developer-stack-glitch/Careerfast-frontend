@@ -1362,6 +1362,7 @@ export default function JobFilter() {
     return "Job";
   });
   const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerms, setSearchTerms] = useState([]);
   const [selectedCompanies, setSelectedCompanies] = useState([]);
   const [companyOptions, setCompanyOptions] = useState([]);
   const [companySearch, setCompanySearch] = useState("");
@@ -1601,7 +1602,8 @@ export default function JobFilter() {
     const qSalaries = [...queryParams.getAll('s'), ...queryParams.getAll('salary')];
     const qExperience = queryParams.get('experience');
     const qUserType = queryParams.get('userType');
-    const qSearch = queryParams.get('q');
+    const qSearches = queryParams.getAll('q').map(s => s.trim()).filter(Boolean);
+    const qSearch = qSearches.join(', ');
     const qNature = queryParams.get('job_nature');
 
     if (qNature) {
@@ -1621,12 +1623,15 @@ export default function JobFilter() {
     if (qUserType) userType = qUserType;
     if (qSearch) {
       setSearchTerm(qSearch);
+      setSearchTerms(qSearches);
     } else {
       setSearchTerm("");
+      setSearchTerms([]);
     }
     if (qSearch || (qLocations && qLocations.length > 0)) {
       saveRecentSearch({
         skills: qSearch || "",
+        skillsList: qSearches,
         location: (qLocations || []).join(", "),
         experience: qExperience,
         job_nature: qNature || nature
@@ -1718,18 +1723,37 @@ export default function JobFilter() {
     if (nature && nature !== "Job") initialChosen.push('postType');
     if (initialChosen.length > 0) {
       setChosenFilterOrder(initialChosen);
+    } else {
+      setChosenFilterOrder([]);
     }
   }, [filterSlug, allCities, jobCategoryOptions]);
 
-  // Initial load / reload & popstate ONLY - NEVER triggers on accordion toggle or simple re-render
-  const initialUrlParsedRef = React.useRef(false);
+  // Sync URL -> State on initial load, client-side navigation (e.g. Header search), and popstate
+  const lastParsedUrlRef = React.useRef("");
   useEffect(() => {
-    if (!initialUrlParsedRef.current) {
-      initialUrlParsedRef.current = true;
+    const browserUrl =
+      typeof window !== "undefined"
+        ? `${window.location.pathname}${window.location.search}`
+        : `${location.pathname}${location.search}`;
+
+    if (skipUrlSyncRef.current && lastSlugRef.current === browserUrl) {
+      skipUrlSyncRef.current = false;
+      lastParsedUrlRef.current = browserUrl;
+      return;
+    }
+    skipUrlSyncRef.current = false;
+
+    if (lastParsedUrlRef.current !== browserUrl) {
+      lastParsedUrlRef.current = browserUrl;
       parseUrlToState();
     }
+  }, [location.pathname, location.search, parseUrlToState]);
 
+  useEffect(() => {
     const handlePopState = () => {
+      if (typeof window !== "undefined") {
+        lastParsedUrlRef.current = `${window.location.pathname}${window.location.search}`;
+      }
       parseUrlToState();
     };
 
@@ -1750,6 +1774,7 @@ export default function JobFilter() {
     const freshness = overrides.hasOwnProperty('freshness') ? overrides.freshness : selectedFreshness;
     const sort = overrides.hasOwnProperty('sort') ? overrides.sort : selectedSort;
     const search = overrides.hasOwnProperty('searchTerm') ? overrides.searchTerm : searchTerm;
+    const searches = overrides.hasOwnProperty('searchTerms') ? overrides.searchTerms : searchTerms;
 
     const isJobFilterRoute = location.pathname === "/job-filter" || location.pathname === "/internship-filter";
 
@@ -1765,7 +1790,11 @@ export default function JobFilter() {
       if (freshness) queryParams.set('freshness', freshness);
       if (sort && sort !== 'recommended') queryParams.set('sort', sort);
       if (userType) queryParams.set('userType', userType);
-      if (search) queryParams.set('q', search);
+      if (searches && searches.length > 0) {
+        searches.forEach(q => queryParams.append('q', q));
+      } else if (search) {
+        queryParams.set('q', search);
+      }
 
       const qStr = queryParams.toString() ? `?${queryParams.toString()}` : "";
       const currentPath = typeof window !== "undefined" ? window.location.pathname : location.pathname;
@@ -1838,7 +1867,9 @@ export default function JobFilter() {
       queryParams.set('sort', sort);
     }
 
-    if (search) {
+    if (searches && searches.length > 0) {
+      searches.forEach(q => queryParams.append('q', q));
+    } else if (search) {
       queryParams.append('q', search);
     }
 
@@ -1875,6 +1906,7 @@ export default function JobFilter() {
       ...(jobNatureSelected ? { job_nature: jobNatureSelected } : {}),
       ...(selectedUserType ? { experience_type: selectedUserType } : {}),
       ...(searchTerm ? { searchTerm: searchTerm } : {}),
+      ...(searchTerms.length > 0 ? { searchTerms: searchTerms } : {}),
       ...(selectedCompanies.length > 0 ? { companies: selectedCompanies } : {}),
       ...(selectedFreshness ? {
         freshness: selectedFreshness,
@@ -1903,6 +1935,7 @@ export default function JobFilter() {
     jobNatureSelected,
     selectedUserType,
     searchTerm,
+    searchTerms.join("|"),
     selectedCompanies.join("|"),
     selectedFreshness,
   ]);
@@ -1923,6 +1956,7 @@ export default function JobFilter() {
       if (jobNatureSelected) p.job_nature = jobNatureSelected;
       if (selectedUserType) p.experience_type = selectedUserType;
       if (searchTerm) p.searchTerm = searchTerm;
+      if (searchTerms.length > 0) p.searchTerms = searchTerms;
       if (selectedCompanies.length > 0) p.companies = selectedCompanies;
       if (selectedFreshness) {
         p.freshness = selectedFreshness;
@@ -1946,6 +1980,7 @@ export default function JobFilter() {
       selectedUserType,
       selectedSort,
       searchTerm,
+      searchTerms,
       selectedCompanies,
       selectedFreshness,
     ]
@@ -2327,6 +2362,7 @@ export default function JobFilter() {
     setSelectedCompanies([]);
     setSelectedFreshness("");
     setSearchTerm("");
+    setSearchTerms([]);
     setChosenFilterOrder([]);
     setMobileFilterOpen(false);
     skipUrlSyncRef.current = true;
@@ -2350,6 +2386,7 @@ export default function JobFilter() {
   useEffect(() => {
     const handleClearFromHeader = () => {
       setSearchTerm("");
+      setSearchTerms([]);
     };
     window.addEventListener("clearHeaderSearch", handleClearFromHeader);
     return () => window.removeEventListener("clearHeaderSearch", handleClearFromHeader);

@@ -271,8 +271,10 @@ export default function Header({ noSticky = false, showSearch }) {
   // Quick Job Search Modal States (CareerFast Concept)
   const [quickSearchOpen, setQuickSearchOpen] = useState(false);
   const [quickKeywords, setQuickKeywords] = useState("");
+  const [quickKeywordList, setQuickKeywordList] = useState([]);
   const [quickExperience, setQuickExperience] = useState(null);
   const [quickLocation, setQuickLocation] = useState("");
+  const [quickLocationList, setQuickLocationList] = useState([]);
 
   // Suggestions & Dropdown States matching exact HomePage & Naukri API & UI
   const [skillsSuggestions, setSkillsSuggestions] = useState({ roles: [], skills: [], companies: [] });
@@ -590,8 +592,10 @@ export default function Header({ noSticky = false, showSearch }) {
     if (!shouldShowSearch) return;
     const searchStr = location?.search || (typeof window !== "undefined" ? window.location.search : "");
     const params = new URLSearchParams(searchStr);
-    const q = params.get("q") || "";
-    const l = params.get("l") || "";
+    const qList = params.getAll("q").map((s) => s.trim()).filter(Boolean);
+    const lList = params.getAll("l").map((s) => s.trim()).filter(Boolean);
+    const q = qList.join(", ");
+    const l = lList.join(", ");
     const expParam = params.get("experience");
     const userTypeParam = params.get("userType");
     const natureParam = params.get("job_nature");
@@ -606,7 +610,9 @@ export default function Header({ noSticky = false, showSearch }) {
     }
 
     setQuickKeywords(q);
+    setQuickKeywordList(qList);
     setQuickLocation(l);
+    setQuickLocationList(lList);
     setQuickExperience(exp);
   }, [shouldShowSearch, location?.pathname, location?.search]);
 
@@ -614,7 +620,9 @@ export default function Header({ noSticky = false, showSearch }) {
   useEffect(() => {
     const handleClearHeaderSearch = () => {
       setQuickKeywords("");
+      setQuickKeywordList([]);
       setQuickLocation("");
+      setQuickLocationList([]);
       setQuickExperience(null);
       setShowSkillsDropdown(false);
       setShowLocationDropdown(false);
@@ -625,7 +633,9 @@ export default function Header({ noSticky = false, showSearch }) {
 
   const handleClearQuickFilters = () => {
     setQuickKeywords("");
+    setQuickKeywordList([]);
     setQuickLocation("");
+    setQuickLocationList([]);
     setQuickExperience(null);
     setShowSkillsDropdown(false);
     setShowLocationDropdown(false);
@@ -648,11 +658,11 @@ export default function Header({ noSticky = false, showSearch }) {
       .map((l) => l.trim())
       .filter(Boolean);
 
-    const skillTrimmed = (skillsToUse || "")
+    const skillParts = (skillsToUse || "")
       .split(",")
       .map((s) => s.trim())
-      .filter(Boolean)
-      .join(", ");
+      .filter(Boolean);
+    const skillTrimmed = skillParts.join(", ");
 
     const hasExperience = experienceToUse !== null && experienceToUse !== undefined && experienceToUse !== "";
 
@@ -662,7 +672,9 @@ export default function Header({ noSticky = false, showSearch }) {
     }
 
     let queryParams = [];
-    if (skillTrimmed) queryParams.push(`q=${encodeURIComponent(skillTrimmed)}`);
+    skillParts.forEach((skill) => {
+      queryParams.push(`q=${encodeURIComponent(skill)}`);
+    });
     locParts.forEach((loc) => {
       queryParams.push(`l=${encodeURIComponent(loc)}`);
     });
@@ -1429,6 +1441,8 @@ export default function Header({ noSticky = false, showSearch }) {
               onClose={() => setQuickSearchOpen(false)}
               navigate={smartNavigate}
               initialType="Jobs"
+              initialQuery={quickKeywordList.length > 0 ? quickKeywordList : quickKeywords}
+              initialLocation={quickLocationList.length > 0 ? quickLocationList : quickLocation}
               showRecent={true}
             />
           </div>

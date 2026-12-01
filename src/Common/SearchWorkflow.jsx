@@ -78,17 +78,31 @@ export default function SearchWorkflow({
   onClose = null,
   navigate = null,
   initialType = "Jobs",
+  initialQuery = "",
+  initialLocation = "",
   showRecent = true
 }) {
+  const parseInitialTerms = (raw) => {
+    if (Array.isArray(raw)) {
+      return raw.map((t) => String(t).trim()).filter(Boolean);
+    }
+    if (typeof raw === "string" && raw.trim()) {
+      return raw.split(",").map((t) => t.trim()).filter(Boolean);
+    }
+    return [];
+  };
+
   const [selectedType, setSelectedType] = useState(initialType);
   const [showTypeDropdown, setShowTypeDropdown] = useState(false);
+  const [selectedQueries, setSelectedQueries] = useState(() => parseInitialTerms(initialQuery));
   const [searchTerm, setSearchTerm] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [suggestions, setSuggestions] = useState({ roles: [], skills: [], companies: [] });
   const [activeIndex, setActiveIndex] = useState(-1);
   const [recentSearches, setRecentSearches] = useState([]);
 
-  // Mobile-only location filter state
+  // Mobile-only location filter state (multi-select)
+  const [selectedLocations, setSelectedLocations] = useState(() => parseInitialTerms(initialLocation));
   const [locationTerm, setLocationTerm] = useState("");
   const [showLocSuggestions, setShowLocSuggestions] = useState(false);
   const [locSuggestions, setLocSuggestions] = useState([]);
@@ -128,6 +142,9 @@ export default function SearchWorkflow({
 
   // Helper to get contextual placeholder based on selected mode
   const getPlaceholderText = () => {
+    if (selectedQueries.length > 0) {
+      return "Add more skills, roles, or companies...";
+    }
     if (selectedType === "Short term courses") {
       return "Search courses, technologies, or skills (e.g. Full Stack, AI, Marketing)...";
     }
@@ -299,10 +316,117 @@ export default function SearchWorkflow({
     return () => clearTimeout(timer);
   }, [locationTerm]);
 
+  const mergeUniqueTerms = (existing, incoming) => {
+    const next = [...existing];
+    incoming.forEach((raw) => {
+      const trimmed = String(raw || "").trim();
+      if (!trimmed) return;
+      if (!next.some((item) => item.toLowerCase() === trimmed.toLowerCase())) {
+        next.push(trimmed);
+      }
+    });
+    return next;
+  };
+
+  const toggleSelectedQuery = (label) => {
+    const clean = String(label || "").trim();
+    if (!clean) return;
+    setSelectedQueries((prev) => {
+      const exists = prev.some((item) => item.toLowerCase() === clean.toLowerCase());
+      if (exists) {
+        return prev.filter((item) => item.toLowerCase() !== clean.toLowerCase());
+      }
+      return [...prev, clean];
+    });
+    setSearchTerm("");
+    setShowSuggestions(false);
+    setActiveIndex(-1);
+    inputRef.current?.focus();
+  };
+
+  const toggleSelectedLocation = (label) => {
+    const clean = String(label || "").trim();
+    if (!clean) return;
+    setSelectedLocations((prev) => {
+      const exists = prev.some((item) => item.toLowerCase() === clean.toLowerCase());
+      if (exists) {
+        return prev.filter((item) => item.toLowerCase() !== clean.toLowerCase());
+      }
+      return [...prev, clean];
+    });
+    setLocationTerm("");
+    setShowLocSuggestions(false);
+    setActiveLocIndex(-1);
+    locInputRef.current?.focus();
+  };
+
+  const handleQueryInputChange = (e) => {
+    const val = e.target.value;
+    if (val.includes(",")) {
+      const parts = val.split(",");
+      const trailing = parts.pop() || "";
+      setSelectedQueries((prev) => mergeUniqueTerms(prev, parts));
+      setSearchTerm(trailing.trimStart());
+      setShowSuggestions(Boolean(trailing.trim()));
+    } else {
+      setSearchTerm(val);
+      setShowSuggestions(Boolean(val.trim()));
+    }
+    setActiveIndex(-1);
+  };
+
+  const handleLocationInputChange = (e) => {
+    const val = e.target.value;
+    if (val.includes(",")) {
+      const parts = val.split(",");
+      const trailing = parts.pop() || "";
+      setSelectedLocations((prev) => mergeUniqueTerms(prev, parts));
+      setLocationTerm(trailing.trimStart());
+      setShowLocSuggestions(Boolean(trailing.trim()));
+    } else {
+      setLocationTerm(val);
+      setShowLocSuggestions(Boolean(val.trim()));
+    }
+    setActiveLocIndex(-1);
+  };
+
   // Execute Search based on selectedType and params
   const executeSearch = (params = {}) => {
-    const query = params.query !== undefined ? params.query : searchTerm;
-    const location = params.location !== undefined ? params.location : locationTerm;
+    let queryList = [];
+    if (params.query !== undefined) {
+      if (Array.isArray(params.query)) {
+        queryList = mergeUniqueTerms([], params.query);
+      } else if (String(params.query).trim()) {
+        queryList = [String(params.query).trim()];
+      }
+    } else {
+      const pendingQueries = (searchTerm || "")
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean);
+      queryList = mergeUniqueTerms(selectedQueries, pendingQueries);
+    }
+
+    let locationList = [];
+    if (params.location !== undefined) {
+      if (Array.isArray(params.location)) {
+        locationList = mergeUniqueTerms([], params.location);
+      } else {
+        locationList = mergeUniqueTerms(
+          [],
+          String(params.location || "").split(",")
+        );
+      }
+    } else {
+      const pendingLocs = (locationTerm || "")
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean);
+      locationList = mergeUniqueTerms(selectedLocations, pendingLocs);
+    }
+
+    const queryDisplay = queryList.join(", ");
+    const locationDisplay = locationList.join(", ");
     const category = params.category || "";
     const workMode = params.workMode || "";
 
@@ -310,8 +434,8 @@ export default function SearchWorkflow({
 
     // Type 1: Short term courses
     if (selectedType === "Short term courses") {
-      if (query && query.trim()) queryParts.push(`q=${encodeURIComponent(query.trim())}`);
-      if (location && location.trim()) queryParts.push(`l=${encodeURIComponent(location.trim())}`);
+      queryList.forEach((q) => queryParts.push(`q=${encodeURIComponent(q)}`));
+      locationList.forEach((l) => queryParts.push(`l=${encodeURIComponent(l)}`));
       if (category) queryParts.push(`c=${encodeURIComponent(category)}`);
       const url = `/courses${queryParts.length > 0 ? `?${queryParts.join("&")}` : ""}`;
       doNavigate(url);
@@ -325,12 +449,12 @@ export default function SearchWorkflow({
       queryParts.push("job_nature=Internship");
     }
 
-    if (query && query.trim()) {
-      queryParts.push(`q=${encodeURIComponent(query.trim())}`);
-    }
-    if (location && location.trim()) {
-      queryParts.push(`l=${encodeURIComponent(location.trim())}`);
-    }
+    queryList.forEach((q) => {
+      queryParts.push(`q=${encodeURIComponent(q)}`);
+    });
+    locationList.forEach((loc) => {
+      queryParts.push(`l=${encodeURIComponent(loc)}`);
+    });
     if (category) {
       queryParts.push(`c=${encodeURIComponent(category)}`);
     }
@@ -338,7 +462,7 @@ export default function SearchWorkflow({
       queryParts.push(`t=${encodeURIComponent(workMode)}`);
     }
 
-    if (queryParts.length === 0 || (isInternship && queryParts.length === 1 && !query && !location && !category && !workMode)) {
+    if (queryParts.length === 0 || (isInternship && queryParts.length === 1 && queryList.length === 0 && locationList.length === 0 && !category && !workMode)) {
       // If user submitted completely blank search: navigate to full list
       const emptyTarget = isInternship ? "/internship-filter" : "/job-filter";
       doNavigate(emptyTarget);
@@ -347,8 +471,9 @@ export default function SearchWorkflow({
 
     // Save recent search
     saveRecentSearch({
-      skills: query || category || "",
-      location: (location && location.trim()) || "",
+      skills: queryDisplay || category || "",
+      skillsList: queryList.length > 0 ? queryList : (category ? [category] : []),
+      location: locationDisplay,
       job_nature: isInternship ? "Internship" : ""
     });
 
@@ -364,8 +489,9 @@ export default function SearchWorkflow({
   };
 
   const handleLocationClick = (loc) => {
-    setLocationTerm(loc);
-    executeSearch({ location: loc });
+    setSelectedLocations([loc]);
+    setLocationTerm("");
+    executeSearch({ location: [loc] });
   };
 
   const handleCategoryClick = (cat) => {
@@ -383,7 +509,9 @@ export default function SearchWorkflow({
       doNavigate(item.url);
     } else {
       executeSearch({
-        query: item.skills || item.label || "",
+        query: Array.isArray(item.skillsList) && item.skillsList.length > 0
+          ? item.skillsList
+          : (item.skills || item.label || ""),
         location: item.location || ""
       });
     }
@@ -397,14 +525,18 @@ export default function SearchWorkflow({
 
   // Keyboard navigation for suggestions
   const handleInputKeyDown = (e) => {
+    if (e.key === "Backspace" && !searchTerm && selectedQueries.length > 0) {
+      e.preventDefault();
+      setSelectedQueries((prev) => prev.slice(0, -1));
+      return;
+    }
+
     if (e.key === "Enter") {
       if (showSuggestions && activeIndex >= 0 && currentSuggestionList[activeIndex]) {
         e.preventDefault();
         const selected = currentSuggestionList[activeIndex];
-        const label = typeof selected === "string" ? selected : selected.label;
-        setSearchTerm(label);
-        setShowSuggestions(false);
-        executeSearch({ query: label });
+        const label = typeof selected === "string" ? selected : (selected.label || selected.name || "");
+        toggleSelectedQuery(label);
         return;
       }
       handleFormSubmit(e);
@@ -413,7 +545,7 @@ export default function SearchWorkflow({
 
     if (e.key === "ArrowDown") {
       if (!showSuggestions) {
-        setShowSuggestions(true);
+        if (searchTerm.trim()) setShowSuggestions(true);
         return;
       }
       e.preventDefault();
@@ -426,14 +558,18 @@ export default function SearchWorkflow({
 
   // Keyboard navigation for mobile location suggestions
   const handleLocInputKeyDown = (e) => {
+    if (e.key === "Backspace" && !locationTerm && selectedLocations.length > 0) {
+      e.preventDefault();
+      setSelectedLocations((prev) => prev.slice(0, -1));
+      return;
+    }
+
     if (e.key === "Enter") {
       if (showLocSuggestions && activeLocIndex >= 0 && currentLocationList[activeLocIndex]) {
         e.preventDefault();
         const selected = currentLocationList[activeLocIndex];
-        const label = typeof selected === "string" ? selected : selected.label;
-        setLocationTerm(label);
-        setShowLocSuggestions(false);
-        executeSearch({ location: label });
+        const label = typeof selected === "string" ? selected : (selected.label || selected.name || "");
+        toggleSelectedLocation(label);
         return;
       }
       handleFormSubmit(e);
@@ -487,7 +623,7 @@ export default function SearchWorkflow({
 
       {/* Main Search Bar (Pill Shape with Dropdown + Input + Search Btn) */}
       <form onSubmit={handleFormSubmit} className="m-0" ref={barRef}>
-        <div className="search-flow-bar">
+        <div className={`search-flow-bar ${(selectedQueries.length > 0 || selectedLocations.length > 0) ? "has-chips" : ""}`}>
 
           {/* 1. Type Selector Dropdown: Internships / Jobs / Courses */}
           <div className="search-flow-type-container">
@@ -538,30 +674,53 @@ export default function SearchWorkflow({
           {/* Vertical Divider */}
           <div className="search-flow-divider" />
 
-          {/* 2. Search Input */}
-          <div className="search-flow-input-wrap">
+          {/* 2. Search Input (Multi-select) */}
+          <div
+            className={`search-flow-input-wrap ${showSuggestions ? "dropdown-open" : ""}`}
+            onClick={() => inputRef.current?.focus()}
+          >
             <SearchOutlined className="search-flow-icon" />
-            <input
-              ref={inputRef}
-              type="text"
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setShowSuggestions(Boolean(e.target.value.trim()));
-                setActiveIndex(-1);
-              }}
-              onFocus={() => {
-                if (searchTerm.trim()) setShowSuggestions(true);
-              }}
-              onKeyDown={handleInputKeyDown}
-              placeholder={getPlaceholderText()}
-              className="search-flow-input"
-              autoComplete="off"
-            />
-            {searchTerm && (
+            <div className="search-flow-multi-area">
+              {selectedQueries.map((tag, idx) => (
+                <span key={`qtag-${idx}-${tag}`} className="search-flow-selected-chip">
+                  <span className="search-flow-selected-chip-text">{tag}</span>
+                  <button
+                    type="button"
+                    className="search-flow-selected-chip-remove"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedQueries((prev) => prev.filter((_, i) => i !== idx));
+                      inputRef.current?.focus();
+                    }}
+                    aria-label={`Remove ${tag}`}
+                    title={`Remove ${tag}`}
+                  >
+                    <LucideX size={12} />
+                  </button>
+                </span>
+              ))}
+              <input
+                ref={inputRef}
+                type="text"
+                value={searchTerm}
+                onChange={handleQueryInputChange}
+                onFocus={() => {
+                  if (searchTerm.trim()) setShowSuggestions(true);
+                }}
+                onKeyDown={handleInputKeyDown}
+                placeholder={getPlaceholderText()}
+                className={`search-flow-input ${selectedQueries.length > 0 ? "has-chips" : ""}`}
+                autoComplete="off"
+              />
+            </div>
+            {(selectedQueries.length > 0 || searchTerm) && (
               <button
                 type="button"
-                onClick={() => {
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedQueries([]);
                   setSearchTerm("");
                   setShowSuggestions(false);
                   inputRef.current?.focus();
@@ -580,15 +739,18 @@ export default function SearchWorkflow({
                   const isHighlighted = activeIndex === idx;
                   const label = typeof item === "string" ? item : (item.label || item.name || "");
                   const badge = item.type || (item.role ? "Role" : item.skill ? "Skill" : item.company ? "Company" : "");
+                  const isAlreadySelected = selectedQueries.some(
+                    (q) => q.toLowerCase() === label.toLowerCase()
+                  );
                   return (
                     <div
                       key={`sug-${idx}`}
-                      className={`search-flow-suggestion-item ${isHighlighted ? "active" : ""}`}
-                      onMouseDown={(e) => {
+                      className={`search-flow-suggestion-item ${isHighlighted ? "active" : ""} ${isAlreadySelected ? "selected" : ""}`}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={(e) => {
                         e.preventDefault();
-                        setSearchTerm(label);
-                        setShowSuggestions(false);
-                        executeSearch({ query: label });
+                        e.stopPropagation();
+                        toggleSelectedQuery(label);
                       }}
                       onMouseEnter={() => setActiveIndex(idx)}
                     >
@@ -598,9 +760,14 @@ export default function SearchWorkflow({
                           {highlightMatch(label, searchTerm)}
                         </span>
                       </div>
-                      {badge && (
-                        <span className="search-flow-suggestion-badge">{badge}</span>
-                      )}
+                      <div className="search-flow-suggestion-right">
+                        {isAlreadySelected && (
+                          <LucideCheck size={14} className="search-flow-suggestion-check" />
+                        )}
+                        {badge && (
+                          <span className="search-flow-suggestion-badge">{badge}</span>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
@@ -608,35 +775,56 @@ export default function SearchWorkflow({
             )}
           </div>
 
-          {/* 2b. Location Search Filter (Mobile View Only) */}
+          {/* 2b. Location Search Filter (Mobile View Only - Multi-select) */}
           <div className="search-flow-divider search-flow-divider-mobile-only" />
 
           <div
-            className="search-flow-input-wrap search-flow-location-wrap-mobile-only"
+            className={`search-flow-input-wrap search-flow-location-wrap-mobile-only ${showLocSuggestions ? "dropdown-open" : ""}`}
             ref={locWrapRef}
+            onClick={() => locInputRef.current?.focus()}
           >
             <MapPin size={17} className="search-flow-icon search-flow-loc-icon" />
-            <input
-              ref={locInputRef}
-              type="text"
-              value={locationTerm}
-              onChange={(e) => {
-                setLocationTerm(e.target.value);
-                setShowLocSuggestions(Boolean(e.target.value.trim()));
-                setActiveLocIndex(-1);
-              }}
-              onFocus={() => {
-                setShowLocSuggestions(true);
-              }}
-              onKeyDown={handleLocInputKeyDown}
-              placeholder="Search by city, area, or 'Remote'..."
-              className="search-flow-input"
-              autoComplete="off"
-            />
-            {locationTerm && (
+            <div className="search-flow-multi-area">
+              {selectedLocations.map((loc, idx) => (
+                <span key={`ltag-${idx}-${loc}`} className="search-flow-selected-chip">
+                  <span className="search-flow-selected-chip-text">{loc}</span>
+                  <button
+                    type="button"
+                    className="search-flow-selected-chip-remove"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedLocations((prev) => prev.filter((_, i) => i !== idx));
+                      locInputRef.current?.focus();
+                    }}
+                    aria-label={`Remove ${loc}`}
+                    title={`Remove ${loc}`}
+                  >
+                    <LucideX size={12} />
+                  </button>
+                </span>
+              ))}
+              <input
+                ref={locInputRef}
+                type="text"
+                value={locationTerm}
+                onChange={handleLocationInputChange}
+                onFocus={() => {
+                  setShowLocSuggestions(true);
+                }}
+                onKeyDown={handleLocInputKeyDown}
+                placeholder={selectedLocations.length > 0 ? "Add another city..." : "Search by city, area, or 'Remote'..."}
+                className={`search-flow-input ${selectedLocations.length > 0 ? "has-chips" : ""}`}
+                autoComplete="off"
+              />
+            </div>
+            {(selectedLocations.length > 0 || locationTerm) && (
               <button
                 type="button"
-                onClick={() => {
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedLocations([]);
                   setLocationTerm("");
                   setShowLocSuggestions(false);
                   locInputRef.current?.focus();
@@ -654,15 +842,18 @@ export default function SearchWorkflow({
                 {currentLocationList.map((item, idx) => {
                   const isHighlighted = activeLocIndex === idx;
                   const label = typeof item === "string" ? item : (item.label || item.name || "");
+                  const isAlreadySelected = selectedLocations.some(
+                    (l) => l.toLowerCase() === label.toLowerCase()
+                  );
                   return (
                     <div
                       key={`loc-sug-${idx}`}
-                      className={`search-flow-suggestion-item ${isHighlighted ? "active" : ""}`}
-                      onMouseDown={(e) => {
+                      className={`search-flow-suggestion-item ${isHighlighted ? "active" : ""} ${isAlreadySelected ? "selected" : ""}`}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={(e) => {
                         e.preventDefault();
-                        setLocationTerm(label);
-                        setShowLocSuggestions(false);
-                        executeSearch({ location: label });
+                        e.stopPropagation();
+                        toggleSelectedLocation(label);
                       }}
                       onMouseEnter={() => setActiveLocIndex(idx)}
                     >
@@ -672,6 +863,11 @@ export default function SearchWorkflow({
                           {highlightMatch(label, locationTerm)}
                         </span>
                       </div>
+                      {isAlreadySelected && (
+                        <div className="search-flow-suggestion-right">
+                          <LucideCheck size={14} className="search-flow-suggestion-check" />
+                        </div>
+                      )}
                     </div>
                   );
                 })}

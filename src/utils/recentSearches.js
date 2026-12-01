@@ -67,14 +67,21 @@ export const buildSearchLabel = ({ skills = "", location = "", experience = "", 
 /**
  * Build job-filter URL from search criteria
  */
-export const buildSearchUrl = ({ skills = "", location = "", experience = "", job_nature = "" }) => {
+export const buildSearchUrl = ({ skills = "", skillsList = null, location = "", experience = "", job_nature = "" }) => {
+    const cleanSkillsList = Array.isArray(skillsList)
+        ? skillsList.map(s => String(s || "").trim()).filter(Boolean)
+        : [];
     const cleanSkills = (skills || "").trim();
     const cleanLoc = (location || "").trim();
     const cleanExp = experience !== null && experience !== undefined ? String(experience).trim() : "";
     const cleanNature = (job_nature || "").trim();
 
     const queryParams = [];
-    if (cleanSkills) queryParams.push(`q=${encodeURIComponent(cleanSkills)}`);
+    if (cleanSkillsList.length > 0) {
+        cleanSkillsList.forEach(s => queryParams.push(`q=${encodeURIComponent(s)}`));
+    } else if (cleanSkills) {
+        queryParams.push(`q=${encodeURIComponent(cleanSkills)}`);
+    }
     if (cleanLoc) {
         cleanLoc.split(",").map(l => l.trim()).filter(Boolean).forEach(l => {
             queryParams.push(`l=${encodeURIComponent(l)}`);
@@ -100,7 +107,10 @@ export const fetchLiveCountForSearch = async (item) => {
     if (!item) return null;
     try {
         const payload = { limit: 1 };
-        if (item.skills && item.skills.trim()) {
+        if (Array.isArray(item.skillsList) && item.skillsList.length > 0) {
+            payload.searchTerms = item.skillsList;
+            payload.searchTerm = item.skillsList.join(", ");
+        } else if (item.skills && item.skills.trim()) {
             payload.searchTerm = item.skills.trim();
         }
         if (item.location && item.location.trim()) {
@@ -134,10 +144,13 @@ export const fetchLiveCountForSearch = async (item) => {
 /**
  * Save a new search criteria to recent searches dynamically
  */
-export const saveRecentSearch = ({ skills = "", location = "", experience = "", job_nature = "", count = null }) => {
+export const saveRecentSearch = ({ skills = "", skillsList = null, location = "", experience = "", job_nature = "", count = null }) => {
     if (typeof window === "undefined") return [];
 
-    const cleanSkills = (skills || "").trim();
+    const cleanSkillsList = Array.isArray(skillsList)
+        ? skillsList.map(s => String(s || "").trim()).filter(Boolean)
+        : [];
+    const cleanSkills = (skills || "").trim() || cleanSkillsList.join(", ");
     const cleanLoc = (location || "").trim();
     const cleanExp = experience !== null && experience !== undefined ? String(experience).trim() : "";
     const cleanNature = (job_nature || "").trim();
@@ -145,7 +158,7 @@ export const saveRecentSearch = ({ skills = "", location = "", experience = "", 
     if (!cleanSkills && !cleanLoc && !cleanExp && !cleanNature) return [];
 
     const label = buildSearchLabel({ skills: cleanSkills, location: cleanLoc, experience: cleanExp, job_nature: cleanNature });
-    const url = buildSearchUrl({ skills: cleanSkills, location: cleanLoc, experience: cleanExp, job_nature: cleanNature });
+    const url = buildSearchUrl({ skills: cleanSkills, skillsList: cleanSkillsList, location: cleanLoc, experience: cleanExp, job_nature: cleanNature });
 
     try {
         const existing = getRecentSearches();
@@ -161,6 +174,7 @@ export const saveRecentSearch = ({ skills = "", location = "", experience = "", 
             id: `${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
             label,
             skills: cleanSkills,
+            ...(cleanSkillsList.length > 0 ? { skillsList: cleanSkillsList } : {}),
             location: cleanLoc,
             experience: cleanExp,
             job_nature: cleanNature,
