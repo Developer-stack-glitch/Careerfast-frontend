@@ -1447,29 +1447,185 @@ export default function JobFilter() {
     }
   };
 
-  const displayCourses = useMemo(() => {
-    const rawList = Array.isArray(courses) && courses.length > 0
-      ? courses
-      : (courses?.data && Array.isArray(courses.data) ? courses.data : DEFAULT_SIDEBAR_COURSES);
-    const list = rawList.length > 0 ? rawList : DEFAULT_SIDEBAR_COURSES;
+  const scoreCoursesForContext = useCallback((courseList, contextJobs = []) => {
+    const STOP_WORDS = new Set([
+      "developer", "engineer", "intern", "internship", "senior", "junior", "lead",
+      "manager", "associate", "executive", "specialist", "trainee", "jobs", "job",
+      "and", "for", "with", "the", "in", "of", "to", "role", "roles"
+    ]);
 
-    const q = (searchTerm || "").toLowerCase().trim();
-    const cat = selectedCategories && selectedCategories.length > 0 ? selectedCategories[0].toLowerCase() : "";
+    const DOMAIN_SYNONYMS = {
+      frontend: ["web development", "full stack", "frontend", "react", "javascript", "ui"],
+      react: ["web development", "full stack", "frontend", "react", "javascript"],
+      angular: ["web development", "full stack", "frontend", "javascript"],
+      vue: ["web development", "full stack", "frontend", "javascript"],
+      javascript: ["web development", "full stack", "javascript", "frontend"],
+      typescript: ["web development", "full stack", "javascript", "frontend", "backend"],
+      backend: ["full stack", "web development", "backend", "node", "python", "java", "cloud"],
+      node: ["full stack", "web development", "backend", "node", "javascript"],
+      nodejs: ["full stack", "web development", "backend", "node", "javascript"],
+      java: ["full stack", "web development", "backend", "java"],
+      python: ["python", "data science", "machine learning", "web development", "ai"],
+      fullstack: ["full stack", "web development"],
+      "full stack": ["full stack", "web development"],
+      data: ["data science", "machine learning", "business analytics", "ai", "excel", "python"],
+      analytics: ["business analytics", "data science", "excel", "data"],
+      analyst: ["business analytics", "data science", "excel", "data"],
+      science: ["data science", "machine learning", "ai", "python"],
+      ml: ["machine learning", "data science", "ai", "python"],
+      ai: ["ai", "machine learning", "data science", "python"],
+      ui: ["ui/ux", "design", "product design"],
+      ux: ["ui/ux", "design", "product design"],
+      design: ["ui/ux", "design", "product design"],
+      figma: ["ui/ux", "design", "product design"],
+      marketing: ["digital marketing", "marketing", "growth"],
+      seo: ["digital marketing", "marketing"],
+      digital: ["digital marketing", "marketing"],
+      cloud: ["cloud", "devops", "aws", "full stack"],
+      aws: ["cloud", "devops", "aws"],
+      devops: ["devops", "cloud", "aws"],
+      hr: ["human resource", "hr"],
+      product: ["product management", "product"],
+      excel: ["excel", "business analytics"],
+      blockchain: ["blockchain", "web3"],
+      web3: ["blockchain", "web3"]
+    };
 
-    const scored = list.map((c) => {
+    const rawQueryTerms = (Array.isArray(searchTerms) && searchTerms.length > 0)
+      ? searchTerms
+      : (searchTerm ? String(searchTerm).split(",") : []);
+
+    const normalizedPhrases = rawQueryTerms
+      .map((t) => String(t || "").toLowerCase().trim())
+      .filter(Boolean);
+
+    const queryTokens = Array.from(
+      new Set(
+        normalizedPhrases
+          .flatMap((p) => p.split(/[\s,/&+-]+/))
+          .map((w) => w.trim())
+          .filter((w) => w.length >= 2 && !STOP_WORDS.has(w))
+      )
+    );
+
+    const expandedTerms = Array.from(
+      new Set(queryTokens.flatMap((tok) => DOMAIN_SYNONYMS[tok] || []))
+    );
+
+    const catList = (selectedCategories || [])
+      .map((c) => String(c || "").toLowerCase().trim())
+      .filter(Boolean);
+
+    const jobContextTokens = Array.from(
+      new Set(
+        (contextJobs || [])
+          .flatMap((j) => [
+            ...(Array.isArray(j.skills) ? j.skills : []),
+            ...(String(j.title || "").split(/[\s,/&+-]+/))
+          ])
+          .map((s) => String(s || "").toLowerCase().trim())
+          .filter((s) => s.length >= 2 && !STOP_WORDS.has(s))
+      )
+    ).slice(0, 18);
+
+    const jobExpandedTerms = Array.from(
+      new Set(jobContextTokens.flatMap((tok) => DOMAIN_SYNONYMS[tok] || []))
+    );
+
+    const scored = courseList.map((c) => {
       let score = 0;
       const title = (c.title || "").toLowerCase();
       const desc = (c.description || "").toLowerCase();
       const cCat = (c.category || c.course_type || "").toLowerCase();
-      if (q && (title.includes(q) || desc.includes(q) || cCat.includes(q))) score += 10;
-      if (cat && (title.includes(cat) || cCat.includes(cat))) score += 5;
-      if (jobNatureSelected === "Internship" && (title.includes("web") || title.includes("design") || title.includes("python"))) score += 2;
-      return { ...c, score };
+      const slug = (c.slug || "").toLowerCase();
+      const searchable = `${title} ${cCat} ${desc} ${slug}`;
+      const isPlaceholder = /(.)\1{2,}/i.test(title) || /(.)\1{2,}/i.test(cCat);
+
+      normalizedPhrases.forEach((phrase) => {
+        if (title.includes(phrase) || cCat.includes(phrase)) score += 20;
+        else if (desc.includes(phrase)) score += 12;
+      });
+
+      queryTokens.forEach((tok) => {
+        if (title.includes(tok) || cCat.includes(tok)) score += 12;
+        else if (searchable.includes(tok)) score += 7;
+      });
+
+      expandedTerms.forEach((syn) => {
+        if (title.includes(syn) || cCat.includes(syn)) score += 8;
+        else if (searchable.includes(syn)) score += 4;
+      });
+
+      catList.forEach((cat) => {
+        if (title.includes(cat) || cCat.includes(cat)) score += 8;
+        else if (searchable.includes(cat)) score += 4;
+      });
+
+      let jobMatches = 0;
+      jobContextTokens.forEach((jt) => {
+        if (jobMatches < 5 && (title.includes(jt) || cCat.includes(jt) || desc.includes(jt))) {
+          score += 3;
+          jobMatches += 1;
+        }
+      });
+
+      jobExpandedTerms.forEach((syn) => {
+        if (title.includes(syn) || cCat.includes(syn)) score += 2;
+      });
+
+      if (jobNatureSelected === "Internship" && (title.includes("web") || title.includes("design") || title.includes("python") || title.includes("data"))) {
+        score += 2;
+      }
+
+      if (isPlaceholder) {
+        score -= 50;
+      }
+
+      return { ...c, score, isPlaceholder, isRelevantMatch: score >= 7 };
     });
 
     scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, 3);
-  }, [courses, searchTerm, selectedCategories, jobNatureSelected]);
+    const validOnly = scored.filter((c) => !c.isPlaceholder);
+    return validOnly.length > 0 ? validOnly : scored;
+  }, [searchTerm, searchTerms, selectedCategories, jobNatureSelected]);
+
+  const resolvedCoursePool = useMemo(() => {
+    const rawList = Array.isArray(courses) && courses.length > 0
+      ? courses
+      : (courses?.data && Array.isArray(courses.data) ? courses.data : DEFAULT_SIDEBAR_COURSES);
+    return rawList.length > 0 ? rawList : DEFAULT_SIDEBAR_COURSES;
+  }, [courses]);
+
+  const displayCourses = useMemo(() => {
+    return scoreCoursesForContext(resolvedCoursePool, (jobs || []).slice(0, 5)).slice(0, 3);
+  }, [resolvedCoursePool, scoreCoursesForContext, jobs]);
+
+  // Pick a relevant, non-repeating course after every 5 job postings
+  const inlineCoursesByIndex = useMemo(() => {
+    const map = {};
+    if (!Array.isArray(jobs) || jobs.length === 0 || resolvedCoursePool.length === 0) {
+      return map;
+    }
+
+    const usedKeys = new Set();
+    const insertIndices = jobs.length >= 5
+      ? jobs.map((_, idx) => ((idx + 1) % 5 === 0 ? idx : -1)).filter((idx) => idx !== -1)
+      : [jobs.length - 1];
+
+    insertIndices.forEach((idx) => {
+      const start = Math.max(0, idx - 4);
+      const batchJobs = jobs.slice(start, idx + 1);
+      const ranked = scoreCoursesForContext(resolvedCoursePool, batchJobs);
+      if (ranked.length === 0) return;
+
+      const unused = ranked.find((c) => !usedKeys.has(String(c.id || c.slug || c.title)));
+      const chosen = unused || ranked[0];
+      usedKeys.add(String(chosen.id || chosen.slug || chosen.title));
+      map[idx] = chosen;
+    });
+
+    return map;
+  }, [jobs, resolvedCoursePool, scoreCoursesForContext]);
 
   /** -------------------- EFFECTS -------------------- **/
   useEffect(() => {
@@ -3252,17 +3408,120 @@ export default function JobFilter() {
                     </Card>
                   ) : (
                     <div className={`naukri-job-list ${loading ? 'naukri-job-list-loading' : ''}`}>
-                      {jobs.map((job) => (
-                        <JobCard
-                          key={job.id}
-                          job={job}
-                          jobNatureSelected={jobNatureSelected}
-                          isSaved={Boolean(savedJobs[job.id])}
-                          isSaving={Boolean(savingJobIds[job.id])}
-                          onSaveToggle={handleSaveJobToggle}
-                          navigate={navigate}
-                        />
-                      ))}
+                      {(() => {
+                        const showcaseTopic = (searchTerm && searchTerm.trim())
+                          ? searchTerm.trim()
+                          : (selectedCategories.length > 0 ? selectedCategories[0] : "");
+
+                        return jobs.map((job, idx) => {
+                          const course = inlineCoursesByIndex[idx];
+                          return (
+                          <React.Fragment key={job.id}>
+                            <JobCard
+                              job={job}
+                              jobNatureSelected={jobNatureSelected}
+                              isSaved={Boolean(savedJobs[job.id])}
+                              isSaving={Boolean(savingJobIds[job.id])}
+                              onSaveToggle={handleSaveJobToggle}
+                              navigate={navigate}
+                            />
+
+                            {course && (() => {
+                              const stats = getCourseStats(course.slug);
+                              const badgeLabel = showcaseTopic
+                                ? `Skill Boost for ${showcaseTopic}`
+                                : "Recommended Certification";
+                              const cleanDesc = course.description && !/(.)\1{2,}/i.test(course.description)
+                                ? course.description
+                                : "";
+
+                              return (
+                                <section
+                                  className="cf-course-spotlight"
+                                  aria-label="Relevant course spotlight"
+                                >
+                                  <div className="cf-spotlight-top">
+                                    <span className="cf-spotlight-pill">
+                                      <Sparkles size={12} />
+                                      <span>{badgeLabel}</span>
+                                    </span>
+
+                                    <a
+                                      href="/courses"
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="cf-spotlight-all-link"
+                                    >
+                                      <span>All Courses</span>
+                                      <ArrowRight size={12} />
+                                    </a>
+                                  </div>
+
+                                  <div className="cf-spotlight-main">
+                                    <a
+                                      href={`/courses/${course.slug || ""}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="cf-spotlight-media"
+                                    >
+                                      <img
+                                        src={course.image || "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&auto=format&fit=crop&q=60"}
+                                        alt={course.title}
+                                        className="cf-spotlight-img"
+                                        loading="lazy"
+                                        onError={(e) => {
+                                          e.target.onerror = null;
+                                          e.target.src = "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&auto=format&fit=crop&q=60";
+                                        }}
+                                      />
+                                    </a>
+
+                                    <div className="cf-spotlight-info">
+                                      <a
+                                        href={`/courses/${course.slug || ""}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="cf-spotlight-title"
+                                        title={course.title}
+                                      >
+                                        {course.title}
+                                      </a>
+
+                                      <div className="cf-spotlight-meta">
+                                        <span className="cf-spotlight-cat">
+                                          <GraduationCap size={12} />
+                                          <span>{course.category || course.course_type || "Certification"}</span>
+                                        </span>
+                                        <span className="cf-spotlight-dot">•</span>
+                                        <span className="cf-spotlight-rating">★ {course.rating || stats.rating}</span>
+                                        <span className="cf-spotlight-dot">•</span>
+                                        <span className="cf-spotlight-duration">{course.duration || stats.duration}</span>
+                                      </div>
+
+                                      {cleanDesc && (
+                                        <p className="cf-spotlight-desc">{cleanDesc}</p>
+                                      )}
+                                    </div>
+
+                                    <div className="cf-spotlight-cta-wrap">
+                                      <a
+                                        href={`/courses/${course.slug || ""}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="cf-spotlight-cta-btn"
+                                      >
+                                        <span>Explore Course</span>
+                                        <ArrowRight size={14} />
+                                      </a>
+                                    </div>
+                                  </div>
+                                </section>
+                              );
+                            })()}
+                          </React.Fragment>
+                          );
+                        });
+                      })()}
 
                       {/* Custom Modern Pagination Matching Screenshot */}
                       {totalPages > 1 && (
