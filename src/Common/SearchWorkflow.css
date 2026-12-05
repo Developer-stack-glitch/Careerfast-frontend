@@ -15,14 +15,14 @@
 
 /* Modal Container Mode */
 .search-flow-wrapper.mode-modal {
-  max-width: 860px;
+  max-width: 920px;
   margin: 0 auto;
   position: relative;
 }
 
 /* Hero Container Mode */
 .search-flow-wrapper.mode-hero {
-  max-width: 980px;
+  max-width: 1040px;
   margin: 0 auto;
 }
 
@@ -210,11 +210,143 @@
   flex: 1;
   min-width: 0;
   position: relative;
-  padding: 0px 10px;
+  padding: 0px 8px;
 }
 
-.search-flow-input-wrap.dropdown-open {
+.search-flow-keywords-wrap {
+  flex: 1.65;
+  min-width: 185px;
+}
+
+.search-flow-location-wrap {
+  flex: 0.9;
+  min-width: 135px;
+}
+
+.search-flow-input-wrap.dropdown-open,
+.search-flow-select-wrap.dropdown-open {
   z-index: 1250;
+}
+
+/* Experience / Months Duration Select Segment */
+.search-flow-select-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 162px;
+  display: flex;
+  align-items: center;
+}
+
+.search-flow-select-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  padding: 8px 8px;
+  height: 44px;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #0f172a;
+  user-select: none;
+  transition: color 0.15s ease;
+}
+
+.search-flow-select-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+
+.search-flow-select-text.is-placeholder {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.search-flow-select-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.search-flow-select-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: #94a3b8;
+  transition: all 0.15s ease;
+}
+
+.search-flow-select-clear:hover {
+  color: #ef4444;
+  background: #fee2e2;
+}
+
+.search-flow-select-arrow {
+  color: #64748b;
+  transition: transform 0.2s ease, color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.search-flow-select-btn:hover .search-flow-select-arrow,
+.search-flow-select-arrow.open {
+  color: #5f2eea;
+}
+
+.search-flow-select-arrow.open {
+  transform: rotate(180deg);
+}
+
+.search-flow-select-menu {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 0;
+  min-width: 225px;
+  max-height: 280px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #ede9fe;
+  border-radius: 16px;
+  box-shadow: 0 18px 45px -8px rgba(95, 46, 234, 0.18), 0 4px 16px rgba(0, 0, 0, 0.06);
+  padding: 6px;
+  z-index: 1260;
+  animation: searchFlowMenuFade 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.search-flow-select-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  user-select: none;
+}
+
+.search-flow-select-item:hover {
+  background: #f5f3ff;
+  color: #5f2eea;
+}
+
+.search-flow-select-item.selected {
+  background: #faf5ff;
+  color: #5f2eea;
+  font-weight: 600;
 }
 
 .search-flow-multi-area {
@@ -639,27 +771,47 @@
   background: #fee2e2;
 }
 
-/* ============================================================
-   Mobile-Only Location Filter
-   (Strictly hidden on desktop, visible on mobile <= 768px)
-   ============================================================ */
-.search-flow-divider-mobile-only {
-  display: none !important;
+.search-flow-loc-icon {
+  color: #7f5af0;
+  margin-right: 8px;
+  flex-shrink: 0;
 }
 
-.search-flow-location-wrap-mobile-only {
-  display: none !important;
+.search-flow-loc-suggestions {
+  top: calc(100% + 12px);
 }
 
 /* ============================================================
    Responsive Styles
    ============================================================ */
+@media (max-width: 960px) and (min-width: 769px) {
+  .search-flow-divider {
+    margin: 0 6px;
+  }
+
+  .search-flow-select-wrap {
+    min-width: 138px;
+  }
+
+  .search-flow-keywords-wrap {
+    min-width: 150px;
+  }
+
+  .search-flow-location-wrap {
+    min-width: 115px;
+  }
+
+  .search-flow-submit-btn {
+    padding: 0 20px !important;
+  }
+}
+
 @media (max-width: 768px) {
   .search-flow-bar {
     flex-direction: column;
     border-radius: 20px;
     padding: 12px;
-    gap: 10px;
+    gap: 8px;
   }
 
   .search-flow-type-container {
@@ -683,17 +835,30 @@
     margin: 2px 0;
   }
 
-  .search-flow-divider-mobile-only {
-    display: block !important;
+  .search-flow-input-wrap,
+  .search-flow-keywords-wrap,
+  .search-flow-location-wrap {
     width: 100%;
-    height: 1px;
-    background: #e2e8f0;
-    margin: 2px 0;
+    min-width: 0;
+    flex: none;
+    padding: 0 4px;
   }
 
-  .search-flow-input-wrap {
+  .search-flow-select-wrap {
     width: 100%;
-    padding: 0 4px;
+    min-width: 0;
+    flex: none;
+  }
+
+  .search-flow-select-btn {
+    width: 100%;
+    padding: 8px 6px;
+  }
+
+  .search-flow-select-menu {
+    width: 100%;
+    min-width: 100%;
+    top: calc(100% + 6px);
   }
 
   .search-flow-bar.has-chips {
@@ -712,20 +877,6 @@
   .search-flow-input.has-chips {
     min-width: 100px;
     flex: 1 1 100px;
-  }
-
-  .search-flow-location-wrap-mobile-only {
-    display: flex !important;
-    width: 100%;
-    padding: 0 4px;
-    align-items: center;
-    position: relative;
-  }
-
-  .search-flow-loc-icon {
-    color: #7f5af0;
-    margin-right: 10px;
-    flex-shrink: 0;
   }
 
   .search-flow-loc-suggestions {

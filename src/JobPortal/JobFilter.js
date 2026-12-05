@@ -61,6 +61,7 @@ import { isInternshipOpportunity, getJobDetailsUrl, getJobSlug, formatExperience
 import "../css/JobFilter.css";
 import "../css/naukri-ui-styles.css";
 import { Search, SearchX, CheckCircle2, Sparkles, GraduationCap, ArrowRight, ChevronRight, Briefcase } from "lucide-react";
+import JobsRefreshHighlightCard from "./JobsRefreshHighlightCard";
 
 // Default curated courses for high-converting job & internship skill recommendations
 const DEFAULT_SIDEBAR_COURSES = [
@@ -1350,6 +1351,8 @@ export default function JobFilter() {
   const [selectedStatus, setSelectedStatus] = useState("");
   const [selectedSort, setSelectedSort] = useState("recommended");
   const [selectedUserType, setSelectedUserType] = useState("");
+  const [selectedExperience, setSelectedExperience] = useState("");
+  const [selectedDuration, setSelectedDuration] = useState("");
   const [jobNatureSelected, setJobNatureSelected] = useState(() => {
     if (!isClient) return "Job";
     const qNature = new URLSearchParams(window.location.search).get('job_nature');
@@ -1600,7 +1603,7 @@ export default function JobFilter() {
     return scoreCoursesForContext(resolvedCoursePool, (jobs || []).slice(0, 5)).slice(0, 3);
   }, [resolvedCoursePool, scoreCoursesForContext, jobs]);
 
-  // Pick a relevant, non-repeating course after every 5 job postings
+  // Pick a relevant, non-repeating course after every 10 job postings
   const inlineCoursesByIndex = useMemo(() => {
     const map = {};
     if (!Array.isArray(jobs) || jobs.length === 0 || resolvedCoursePool.length === 0) {
@@ -1608,12 +1611,12 @@ export default function JobFilter() {
     }
 
     const usedKeys = new Set();
-    const insertIndices = jobs.length >= 5
-      ? jobs.map((_, idx) => ((idx + 1) % 5 === 0 ? idx : -1)).filter((idx) => idx !== -1)
+    const insertIndices = jobs.length >= 10
+      ? jobs.map((_, idx) => ((idx + 1) % 10 === 0 ? idx : -1)).filter((idx) => idx !== -1)
       : [jobs.length - 1];
 
     insertIndices.forEach((idx) => {
-      const start = Math.max(0, idx - 4);
+      const start = Math.max(0, idx - 9);
       const batchJobs = jobs.slice(start, idx + 1);
       const ranked = scoreCoursesForContext(resolvedCoursePool, batchJobs);
       if (ranked.length === 0) return;
@@ -1742,6 +1745,8 @@ export default function JobFilter() {
     let types = [];
     let diversity = [];
     let userType = "";
+    let experience = "";
+    let duration = "";
     let salaries = [];
 
     // Parse Nature
@@ -1757,6 +1762,7 @@ export default function JobFilter() {
     const qTypes = [...queryParams.getAll('t'), ...queryParams.getAll('type'), ...queryParams.getAll('workplace_type')];
     const qSalaries = [...queryParams.getAll('s'), ...queryParams.getAll('salary')];
     const qExperience = queryParams.get('experience');
+    const qDuration = queryParams.get('duration');
     const qUserType = queryParams.get('userType');
     const qSearches = queryParams.getAll('q').map(s => s.trim()).filter(Boolean);
     const qSearch = qSearches.join(', ');
@@ -1794,13 +1800,18 @@ export default function JobFilter() {
       });
     }
 
-    if (qExperience !== null && qExperience !== undefined) {
+    if (qDuration) {
+      duration = qDuration.trim();
+    }
+
+    if (qExperience !== null && qExperience !== undefined && qExperience !== "") {
       if (typeof qExperience === 'string' && qExperience.toLowerCase() === 'internship') {
         nature = "Internship";
       } else {
-        const expVal = parseInt(qExperience);
-        if (expVal === 0) userType = "Fresher";
-        else if (expVal > 0) userType = "Experienced";
+        experience = String(qExperience).trim();
+        if (experience === "0") {
+          userType = "Fresher";
+        }
       }
     }
 
@@ -1862,6 +1873,8 @@ export default function JobFilter() {
     setSelectedTypes(types);
     setSelectedDiversity(diversity);
     setSelectedUserType(userType);
+    setSelectedExperience(experience);
+    setSelectedDuration(duration);
     setSelectedCompanies(companiesParsed);
     setSelectedSalaries(salaries);
     setSelectedFreshness(qFreshness);
@@ -1869,7 +1882,7 @@ export default function JobFilter() {
     // Initial chosen order setup for active filters on reload
     const initialChosen = [];
     if (categories.length > 0) initialChosen.push('category');
-    if (userType) initialChosen.push('experience');
+    if (userType || experience) initialChosen.push('experience');
     if (types.length > 0) initialChosen.push('workMode');
     if (locations.length > 0) initialChosen.push('location');
     if (salaries.length > 0) initialChosen.push('salary');
@@ -1925,6 +1938,8 @@ export default function JobFilter() {
     const types = overrides.hasOwnProperty('types') ? overrides.types : selectedTypes;
     const diversity = overrides.hasOwnProperty('diversity') ? overrides.diversity : selectedDiversity;
     const userType = overrides.hasOwnProperty('userType') ? overrides.userType : selectedUserType;
+    const experience = overrides.hasOwnProperty('experience') ? overrides.experience : selectedExperience;
+    const duration = overrides.hasOwnProperty('duration') ? overrides.duration : selectedDuration;
     const companies = overrides.hasOwnProperty('companies') ? overrides.companies : selectedCompanies;
     const salaries = overrides.hasOwnProperty('salaries') ? overrides.salaries : selectedSalaries;
     const freshness = overrides.hasOwnProperty('freshness') ? overrides.freshness : selectedFreshness;
@@ -1946,6 +1961,8 @@ export default function JobFilter() {
       if (freshness) queryParams.set('freshness', freshness);
       if (sort && sort !== 'recommended') queryParams.set('sort', sort);
       if (userType) queryParams.set('userType', userType);
+      if (experience) queryParams.set('experience', experience);
+      if (duration) queryParams.set('duration', duration);
       if (searches && searches.length > 0) {
         searches.forEach(q => queryParams.append('q', q));
       } else if (search) {
@@ -2019,6 +2036,14 @@ export default function JobFilter() {
       queryParams.set('freshness', freshness);
     }
 
+    if (experience) {
+      queryParams.set('experience', experience);
+    }
+
+    if (duration) {
+      queryParams.set('duration', duration);
+    }
+
     if (sort && sort !== 'recommended') {
       queryParams.set('sort', sort);
     }
@@ -2061,6 +2086,8 @@ export default function JobFilter() {
       ...(selectedStatus ? { status: selectedStatus } : {}),
       ...(jobNatureSelected ? { job_nature: jobNatureSelected } : {}),
       ...(selectedUserType ? { experience_type: selectedUserType } : {}),
+      ...(selectedExperience ? { experience: selectedExperience } : {}),
+      ...(selectedDuration ? { duration_period: selectedDuration } : {}),
       ...(searchTerm ? { searchTerm: searchTerm } : {}),
       ...(searchTerms.length > 0 ? { searchTerms: searchTerms } : {}),
       ...(selectedCompanies.length > 0 ? { companies: selectedCompanies } : {}),
@@ -2090,6 +2117,8 @@ export default function JobFilter() {
     selectedSort,
     jobNatureSelected,
     selectedUserType,
+    selectedExperience,
+    selectedDuration,
     searchTerm,
     searchTerms.join("|"),
     selectedCompanies.join("|"),
@@ -2111,6 +2140,8 @@ export default function JobFilter() {
       if (selectedStatus) p.status = selectedStatus;
       if (jobNatureSelected) p.job_nature = jobNatureSelected;
       if (selectedUserType) p.experience_type = selectedUserType;
+      if (selectedExperience) p.experience = selectedExperience;
+      if (selectedDuration) p.duration_period = selectedDuration;
       if (searchTerm) p.searchTerm = searchTerm;
       if (searchTerms.length > 0) p.searchTerms = searchTerms;
       if (selectedCompanies.length > 0) p.companies = selectedCompanies;
@@ -2134,6 +2165,8 @@ export default function JobFilter() {
       selectedStatus,
       jobNatureSelected,
       selectedUserType,
+      selectedExperience,
+      selectedDuration,
       selectedSort,
       searchTerm,
       searchTerms,
@@ -2515,6 +2548,8 @@ export default function JobFilter() {
     setSelectedStatus("");
     setSelectedSort("recommended");
     setSelectedUserType("");
+    setSelectedExperience("");
+    setSelectedDuration("");
     setSelectedCompanies([]);
     setSelectedFreshness("");
     setSearchTerm("");
@@ -2571,7 +2606,7 @@ export default function JobFilter() {
       case 'category':
         return selectedCategories.length > 0;
       case 'experience':
-        return Boolean(selectedUserType);
+        return Boolean(selectedUserType || selectedExperience);
       case 'workMode':
         return selectedTypes.length > 0;
       case 'location':
@@ -2596,7 +2631,7 @@ export default function JobFilter() {
       case 'category':
         return selectedCategories.length;
       case 'experience':
-        return selectedUserType ? 1 : 0;
+        return (selectedUserType || selectedExperience) ? 1 : 0;
       case 'workMode':
         return selectedTypes.length;
       case 'location':
@@ -2619,7 +2654,8 @@ export default function JobFilter() {
   const totalAppliedCount = useMemo(() => {
     return (
       selectedCategories.length +
-      (selectedUserType ? 1 : 0) +
+      ((selectedUserType || selectedExperience) ? 1 : 0) +
+      (selectedDuration ? 1 : 0) +
       selectedTypes.length +
       selectedLocations.length +
       selectedSalaries.length +
@@ -2631,6 +2667,8 @@ export default function JobFilter() {
   }, [
     selectedCategories,
     selectedUserType,
+    selectedExperience,
+    selectedDuration,
     selectedTypes,
     selectedLocations,
     selectedSalaries,
@@ -2663,8 +2701,27 @@ export default function JobFilter() {
       });
     });
 
-    // 2. Experience
-    if (selectedUserType) {
+    // 2. Experience (from sidebar userType or search bar experience years)
+    if (selectedExperience) {
+      const expLabel = selectedExperience === "0"
+        ? "Fresher"
+        : `${selectedExperience} ${selectedExperience === "1" ? "Yr" : "Yrs"} Exp`;
+      list.push({
+        id: `exp-yrs-${selectedExperience}`,
+        label: expLabel,
+        count: undefined,
+        onRemove: () => {
+          setSelectedExperience('');
+          if (selectedExperience === "0") {
+            setSelectedUserType('');
+            syncFilterUrl({ experience: '', userType: '' });
+          } else {
+            syncFilterUrl({ experience: '' });
+          }
+          setChosenFilterOrder((prev) => prev.filter((k) => k !== 'experience'));
+        },
+      });
+    } else if (selectedUserType) {
       const label = isNaN(Number(selectedUserType))
         ? selectedUserType
         : `${selectedUserType} Yrs`;
@@ -2676,6 +2733,19 @@ export default function JobFilter() {
           setSelectedUserType('');
           setChosenFilterOrder((prev) => prev.filter((k) => k !== 'experience'));
           syncFilterUrl({ userType: '' });
+        },
+      });
+    }
+
+    // 2b. Internship Duration (in months)
+    if (selectedDuration) {
+      list.push({
+        id: `dur-${selectedDuration}`,
+        label: `Duration: ${selectedDuration}`,
+        count: undefined,
+        onRemove: () => {
+          setSelectedDuration('');
+          syncFilterUrl({ duration: '' });
         },
       });
     }
@@ -2806,6 +2876,8 @@ export default function JobFilter() {
     selectedCategories,
     allDepartmentOptions,
     selectedUserType,
+    selectedExperience,
+    selectedDuration,
     selectedTypes,
     selectedLocations,
     allLocationOptions,
@@ -2827,7 +2899,8 @@ export default function JobFilter() {
         break;
       case 'experience':
         setSelectedUserType('');
-        syncFilterUrl({ userType: '' });
+        setSelectedExperience('');
+        syncFilterUrl({ userType: '', experience: '' });
         break;
       case 'workMode':
         setSelectedTypes([]);
@@ -2891,6 +2964,7 @@ export default function JobFilter() {
     chosenFilterOrder,
     selectedCategories,
     selectedUserType,
+    selectedExperience,
     selectedTypes,
     selectedLocations,
     selectedSalaries,
@@ -2958,8 +3032,9 @@ export default function JobFilter() {
             value={selectedUserType}
             onChange={(e) => {
               setSelectedUserType(e.target.value);
+              setSelectedExperience('');
               markFilterChosen('experience');
-              syncFilterUrl({ userType: e.target.value });
+              syncFilterUrl({ userType: e.target.value, experience: '' });
             }}
             style={{ width: "100%" }}
           >
@@ -3408,6 +3483,7 @@ export default function JobFilter() {
                     </Card>
                   ) : (
                     <div className={`naukri-job-list ${loading ? 'naukri-job-list-loading' : ''}`}>
+                      <JobsRefreshHighlightCard jobNatureSelected={jobNatureSelected} />
                       {(() => {
                         const showcaseTopic = (searchTerm && searchTerm.trim())
                           ? searchTerm.trim()

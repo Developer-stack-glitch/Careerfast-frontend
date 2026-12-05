@@ -328,8 +328,8 @@ export default function BlogSingle({ initialData, serverSlug }) {
                                             </div>
                                         )}
 
-                                        {/* Actions for Admin (Only owner can edit/delete) */}
-                                        {loginDetails && loginDetails.id && blog?.userId && Number(loginDetails.id) === Number(blog.userId) && (
+                                        {/* Actions for Admin / Author (Never shown to candidates) */}
+                                        {loginDetails && Number(loginDetails.role_id) !== 2 && loginDetails.id && blog?.userId && (Number(loginDetails.id) === Number(blog.userId) || Number(loginDetails.role_id) === 1) && (
                                             <div className="singleblog-admin-actions">
                                                 <Tooltip title="Edit blog">
                                                     <button className="admin-btn edit" onClick={() => setEditMode(true)}>

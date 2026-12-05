@@ -188,7 +188,7 @@ export default function Blogs({ initialBlogs = [] }) {
                                                 <div className="blog-card-body">
                                                     <div className="blog-meta">
                                                         <span className="blog-date">
-                                                            <ClockCircleOutlined /> {new Date(tip.createdAt || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                                            <ClockCircleOutlined /> {new Date(tip.createdDate || tip.createdAt || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                                                         </span>
                                                         <span className="blog-read-time">
                                                             {tip.readingTime || "5 min read"}

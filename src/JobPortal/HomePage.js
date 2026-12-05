@@ -64,7 +64,7 @@ import MumbaiCity from "../images/mumbai.jpg";
 import DelhiCity from "../images/delhi.jpg";
 import HyderabadCity from "../images/Hyderabad.webp";
 import ChennaiCity from "../images/chennai.jpg";
-import RemoteCity from "../images/remote.jpg";
+import PuneCity from "../images/pune.jpg";
 import interviewImage from "../images/ab-interview-ot.png";
 import hireFreshers from "../images/hire-fresher.png";
 
@@ -626,20 +626,6 @@ export default function HomePage({ initialData = null }) {
         return parts[parts.length - 1].trim();
     };
 
-    // Helper to cleanly append or replace the active term with selected suggestion
-    const appendSuggestionToInput = (currentVal, suggestion) => {
-        if (!currentVal || !currentVal.trim()) {
-            return suggestion + ", ";
-        }
-        const parts = currentVal.split(",");
-        parts.pop(); // remove whatever was typed after the last comma
-        const cleanPrefix = parts.map(p => p.trim()).filter(Boolean);
-        if (!cleanPrefix.some(p => p.toLowerCase() === suggestion.toLowerCase())) {
-            cleanPrefix.push(suggestion);
-        }
-        return cleanPrefix.join(", ") + ", ";
-    };
-
     // Active query terms
     const activeSkillTerm = getLastQueryTerm(skills);
     const activeLocTerm = getLastQueryTerm(location);
@@ -1185,12 +1171,12 @@ export default function HomePage({ initialData = null }) {
     ];
 
     const cities = [
-        { name: "Bangalore", img: BangaloreCity, jobs: "25k+ Jobs" },
-        { name: "Mumbai", img: MumbaiCity, jobs: "18k+ Jobs" },
-        { name: "Delhi", img: DelhiCity, jobs: "22k+ Jobs" },
-        { name: "Hyderabad", img: HyderabadCity, jobs: "15k+ Jobs" },
+        { name: "Bengaluru", img: BangaloreCity, jobs: "25k+ Jobs" },
         { name: "Chennai", img: ChennaiCity, jobs: "12k+ Jobs" },
-        { name: "Remote", img: RemoteCity, jobs: "10k+ Jobs" }
+        { name: "Hyderabad", img: HyderabadCity, jobs: "15k+ Jobs" },
+        { name: "Pune", img: PuneCity, jobs: "14k+ Jobs" },
+        { name: "Delhi", img: DelhiCity, jobs: "22k+ Jobs" },
+        { name: "Mumbai", img: MumbaiCity, jobs: "18k+ Jobs" }
     ];
 
 

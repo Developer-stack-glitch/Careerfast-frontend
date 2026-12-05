@@ -56,7 +56,6 @@ import { IoChevronDownOutline } from "react-icons/io5";
 import { FaBookOpen, FaCalendarAlt, FaChalkboardTeacher, FaGraduationCap } from "react-icons/fa";
 import {
   Blocks,
-  BookAlert,
   LayoutDashboard,
   GraduationCap as LucideGraduationCap,
   ShieldCheck,
@@ -273,6 +272,7 @@ export default function Header({ noSticky = false, showSearch }) {
   const [quickKeywords, setQuickKeywords] = useState("");
   const [quickKeywordList, setQuickKeywordList] = useState([]);
   const [quickExperience, setQuickExperience] = useState(null);
+  const [quickDuration, setQuickDuration] = useState("");
   const [quickLocation, setQuickLocation] = useState("");
   const [quickLocationList, setQuickLocationList] = useState([]);
 
@@ -597,6 +597,7 @@ export default function Header({ noSticky = false, showSearch }) {
     const q = qList.join(", ");
     const l = lList.join(", ");
     const expParam = params.get("experience");
+    const durParam = params.get("duration");
     const userTypeParam = params.get("userType");
     const natureParam = params.get("job_nature");
 
@@ -604,7 +605,7 @@ export default function Header({ noSticky = false, showSearch }) {
     if (expParam !== null && expParam !== undefined && expParam !== "") {
       exp = expParam;
     } else if (userTypeParam === "Fresher") {
-      exp = 0;
+      exp = "0";
     } else if (natureParam === "Internship") {
       exp = "Internship";
     }
@@ -614,6 +615,7 @@ export default function Header({ noSticky = false, showSearch }) {
     setQuickLocation(l);
     setQuickLocationList(lList);
     setQuickExperience(exp);
+    setQuickDuration(durParam || "");
   }, [shouldShowSearch, location?.pathname, location?.search]);
 
   // Listen for clear filter event dispatched from JobFilter
@@ -624,6 +626,7 @@ export default function Header({ noSticky = false, showSearch }) {
       setQuickLocation("");
       setQuickLocationList([]);
       setQuickExperience(null);
+      setQuickDuration("");
       setShowSkillsDropdown(false);
       setShowLocationDropdown(false);
     };
@@ -637,6 +640,7 @@ export default function Header({ noSticky = false, showSearch }) {
     setQuickLocation("");
     setQuickLocationList([]);
     setQuickExperience(null);
+    setQuickDuration("");
     setShowSkillsDropdown(false);
     setShowLocationDropdown(false);
     if (typeof window !== "undefined") {
@@ -1359,20 +1363,6 @@ export default function Header({ noSticky = false, showSearch }) {
                                 </div>
                               </div>
                             </div>
-                            <div
-                              onClick={() => smartNavigate("/add-blog")}
-                              className="host-popup-item"
-                            >
-                              <div className="host-icon-wrapper" style={{ background: 'rgba(0, 86, 3, 0.1)', color: '#005603' }}>
-                                <BookAlert size={18} />
-                              </div>
-                              <div className="host-popup-text">
-                                <div className="host-popup-title">Post a Blog</div>
-                                <div className="host-popup-sub">
-                                  Insights & community stories
-                                </div>
-                              </div>
-                            </div>
                             <div className="host-popup-item" style={{ opacity: 0.6, cursor: 'not-allowed' }}>
                               <div className="host-icon-wrapper" style={{ background: 'rgba(99, 102, 241, 0.1)', color: '#6366f1' }}>
                                 <ProfileOutlined />
@@ -1435,14 +1425,22 @@ export default function Header({ noSticky = false, showSearch }) {
             }
           }}
         >
-          <div className="bg-white rounded-3xl shadow-[0_25px_60px_-15px_rgba(15,23,42,0.25)] border border-slate-200/90 max-w-4xl w-full p-4 sm:p-7 relative quick-job-search-modal">
+          <div className="bg-white rounded-3xl shadow-[0_25px_60px_-15px_rgba(15,23,42,0.25)] border border-slate-200/90 max-w-5xl w-full p-4 sm:p-7 relative quick-job-search-modal">
             <SearchWorkflow
               mode="modal"
               onClose={() => setQuickSearchOpen(false)}
               navigate={smartNavigate}
-              initialType="Jobs"
+              initialType={
+                currentPath.includes("/courses")
+                  ? "Short term courses"
+                  : (currentPath.includes("/internship") || String(quickExperience || "").toLowerCase() === "internship" || Boolean(quickDuration))
+                    ? "Internships"
+                    : "Jobs"
+              }
               initialQuery={quickKeywordList.length > 0 ? quickKeywordList : quickKeywords}
               initialLocation={quickLocationList.length > 0 ? quickLocationList : quickLocation}
+              initialExperience={String(quickExperience || "").toLowerCase() === "internship" ? "" : (quickExperience || "")}
+              initialDuration={quickDuration}
               showRecent={true}
             />
           </div>

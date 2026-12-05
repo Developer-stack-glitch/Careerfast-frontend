@@ -5,7 +5,7 @@ import Footer from "../Footer/Footer";
 import CommonLoader from "../Common/CommonLoader";
 import "../css/CourseSingle.css";
 import Link from "next/link";
-import { getAllCourses } from "../ApiService/action";
+import { getAllCourses, submitWebsiteLead } from "../ApiService/action";
 import {
     FaCheckCircle,
     FaRocket,
@@ -32,7 +32,10 @@ import {
     FaPhoneAlt,
     FaCode,
     FaChevronLeft,
-    FaChevronRight
+    FaChevronRight,
+    FaHeadset,
+    FaChevronUp,
+    FaPaperPlane
 } from "react-icons/fa";
 import {
     SiGooglecloud,
@@ -77,6 +80,7 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
     // Enquiry popup state
     const [showEnquiryPopup, setShowEnquiryPopup] = useState(false);
     const [enquiryLoading, setEnquiryLoading] = useState(false);
+    const [enquiryStatus, setEnquiryStatus] = useState({ type: '', text: '' });
     const [enquiryFormData, setEnquiryFormData] = useState({
         userName: '',
         userEmail: '',
@@ -85,8 +89,144 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
         trainingMode: 'Training Mode'
     });
 
+    // Hero "Book A Free Counselling Session" form state
+    const [counsellingLoading, setCounsellingLoading] = useState(false);
+    const [counsellingStatus, setCounsellingStatus] = useState({ type: '', text: '' });
+    const [counsellingFormData, setCounsellingFormData] = useState({
+        name: '',
+        email: '',
+        phone: '',
+        trainingMode: 'Training Mode',
+        course: initialCourse?.title || '',
+        comments: '',
+    });
+
+    // Floating bottom-right "Talk To Career Advisor" popup state (opens after ~2.5s on course page)
+    const [showAdvisorWidget, setShowAdvisorWidget] = useState(false);
+    const [isAdvisorExpanded, setIsAdvisorExpanded] = useState(false);
+
+    React.useEffect(() => {
+        const timer = setTimeout(() => {
+            setShowAdvisorWidget(true);
+            setIsAdvisorExpanded(true);
+        }, 2500);
+        return () => clearTimeout(timer);
+    }, []);
+
+    const CHENNAI_LOCATIONS = {
+        velachery: 'Velachery, Chennai',
+        anna_nagar: 'Anna Nagar, Chennai',
+        tambaram: 'Tambaram, Chennai',
+        porur: 'Porur, Chennai',
+        t_nagar: 'T Nagar, Chennai',
+        omr: 'OMR, Chennai',
+        siruseri: 'Siruseri, Chennai',
+        thiruvanmiyur: 'Thiruvanmiyur, Chennai',
+        maraimalai_nagar: 'Maraimalai Nagar, Chennai',
+    };
+
+    const BANGALORE_LOCATIONS = {
+        electronic_city: 'Electronic City, Bangalore',
+        btm_layout: 'BTM Layout, Bangalore',
+        marathahalli: 'Marathahalli, Bangalore',
+        hebbal: 'Hebbal, Bangalore',
+        rajaji_nagar: 'Rajaji Nagar, Bangalore',
+        jayanagar: 'Jayanagar, Bangalore',
+        kalyan_nagar: 'Kalyan Nagar, Bangalore',
+        indira_nagar: 'Indira Nagar, Bangalore',
+        hsr_layout: 'HSR Layout, Bangalore',
+    };
+
+    const buildWebsiteLeadPayload = ({ name, phone, email, course, comments, trainingMode }) => {
+        const mode = String(trainingMode || '').trim();
+        let training = '';
+        let location = '';
+        let corporate_training = 'No';
+
+        if (mode === 'online') {
+            training = 'Online Training';
+        } else if (mode === 'corporate') {
+            training = 'Corporate Training';
+            corporate_training = 'Yes';
+        } else if (CHENNAI_LOCATIONS[mode]) {
+            training = 'Classroom Training';
+            location = CHENNAI_LOCATIONS[mode];
+        } else if (BANGALORE_LOCATIONS[mode]) {
+            training = 'Classroom Training';
+            location = BANGALORE_LOCATIONS[mode];
+        }
+
+        return {
+            name: String(name || '').trim(),
+            phone: String(phone || '').trim(),
+            email: String(email || '').trim(),
+            course: String(course || courseData?.title || '').trim(),
+            comments: String(comments || '').trim(),
+            location,
+            training,
+            domain_origin: 'careerfast.in',
+            corporate_training,
+        };
+    };
+
+    const handleCounsellingInputChange = (e) => {
+        const { name, value } = e.target;
+        setCounsellingStatus({ type: '', text: '' });
+        setCounsellingFormData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
+    const handleCounsellingSubmit = async (e) => {
+        e.preventDefault();
+        setCounsellingStatus({ type: '', text: '' });
+
+        if (!counsellingFormData.name.trim()) {
+            setCounsellingStatus({ type: 'error', text: 'Please enter your name.' });
+            return;
+        }
+        if (!counsellingFormData.email.trim() && !counsellingFormData.phone.trim()) {
+            setCounsellingStatus({ type: 'error', text: 'Please enter your email or mobile number.' });
+            return;
+        }
+
+        setCounsellingLoading(true);
+        try {
+            const payload = buildWebsiteLeadPayload({
+                name: counsellingFormData.name,
+                phone: counsellingFormData.phone,
+                email: counsellingFormData.email,
+                course: counsellingFormData.course,
+                comments: counsellingFormData.comments,
+                trainingMode: counsellingFormData.trainingMode,
+            });
+            const res = await submitWebsiteLead(payload);
+            setCounsellingStatus({
+                type: 'success',
+                text: res?.message || 'Thank you! Our team will contact you soon.'
+            });
+            setCounsellingFormData({
+                name: '',
+                email: '',
+                phone: '',
+                trainingMode: 'Training Mode',
+                course: courseData?.title || '',
+                comments: '',
+            });
+        } catch (err) {
+            setCounsellingStatus({
+                type: 'error',
+                text: err?.response?.data?.message || 'Failed to submit enquiry. Please try again.'
+            });
+        } finally {
+            setCounsellingLoading(false);
+        }
+    };
+
     const handleEnquiryInputChange = (e) => {
         const { name, value } = e.target;
+        setEnquiryStatus({ type: '', text: '' });
         setEnquiryFormData(prev => ({
             ...prev,
             [name]: value
@@ -95,14 +235,35 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
 
     const handleEnquirySubmit = async (e) => {
         e.preventDefault();
+        setEnquiryStatus({ type: '', text: '' });
         setEnquiryLoading(true);
-        // Simulate API submission
-        setTimeout(() => {
-            setEnquiryLoading(false);
-            setShowEnquiryPopup(false);
+        try {
+            const payload = buildWebsiteLeadPayload({
+                name: enquiryFormData.userName,
+                phone: enquiryFormData.phoneNumber,
+                email: enquiryFormData.userEmail,
+                course: courseData?.title || '',
+                comments: enquiryFormData.message,
+                trainingMode: enquiryFormData.trainingMode,
+            });
+            const res = await submitWebsiteLead(payload);
             setEnquiryFormData({ userName: '', userEmail: '', phoneNumber: '', message: '', trainingMode: 'Training Mode' });
-            alert("Enquiry Sent Successfully! We will contact you soon.");
-        }, 1000);
+            setEnquiryStatus({
+                type: 'success',
+                text: res?.message || 'Enquiry Sent Successfully! We will contact you soon.'
+            });
+            setTimeout(() => {
+                setShowEnquiryPopup(false);
+                setEnquiryStatus({ type: '', text: '' });
+            }, 1500);
+        } catch (err) {
+            setEnquiryStatus({
+                type: 'error',
+                text: err?.response?.data?.message || 'Failed to send enquiry. Please try again.'
+            });
+        } finally {
+            setEnquiryLoading(false);
+        }
     };
 
     const certifications = [
@@ -173,6 +334,7 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                 }
 
                 if (currentCourse) {
+                    setCounsellingFormData(prev => (prev.course ? prev : { ...prev, course: currentCourse.title || '' }));
                     try {
                         const allCourses = await getAllCourses();
                         if (allCourses && allCourses.length > 0) {
@@ -397,6 +559,99 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
         return html.replace(/&nbsp;|\u00A0/g, " ");
     };
 
+    const renderCounsellingForm = ({ bodyClassName = "counselling-form-body", submitClassName = "counselling-submit-btn", showPaperPlane = false } = {}) => (
+        <form className={bodyClassName} onSubmit={handleCounsellingSubmit}>
+            <div className="form-group-compact">
+                <input
+                    type="text"
+                    name="name"
+                    placeholder="Your Name"
+                    value={counsellingFormData.name}
+                    onChange={handleCounsellingInputChange}
+                    disabled={counsellingLoading}
+                    required
+                />
+            </div>
+            <div className="form-group-compact">
+                <input
+                    type="email"
+                    name="email"
+                    placeholder="Your Email"
+                    value={counsellingFormData.email}
+                    onChange={handleCounsellingInputChange}
+                    disabled={counsellingLoading}
+                    required
+                />
+            </div>
+            <div className="form-row-compact">
+                <div className="form-group-compact">
+                    <input
+                        type="tel"
+                        name="phone"
+                        placeholder="Mobile Number"
+                        value={counsellingFormData.phone}
+                        onChange={handleCounsellingInputChange}
+                        disabled={counsellingLoading}
+                        required
+                    />
+                </div>
+                <div className="form-group-compact">
+                    <select
+                        name="trainingMode"
+                        value={counsellingFormData.trainingMode}
+                        onChange={handleCounsellingInputChange}
+                        disabled={counsellingLoading}
+                    >
+                        {trainingModeOptions}
+                    </select>
+                </div>
+            </div>
+            <div className="form-group-compact">
+                <input
+                    type="text"
+                    name="course"
+                    placeholder="Course Interested In"
+                    value={counsellingFormData.course}
+                    onChange={handleCounsellingInputChange}
+                    disabled={counsellingLoading}
+                />
+            </div>
+            <div className="form-group-compact">
+                <textarea
+                    name="comments"
+                    placeholder="Message"
+                    rows="2"
+                    value={counsellingFormData.comments}
+                    onChange={handleCounsellingInputChange}
+                    disabled={counsellingLoading}
+                ></textarea>
+            </div>
+            {counsellingStatus.text && (
+                <div
+                    style={{
+                        fontSize: '12.5px',
+                        padding: '8px 10px',
+                        borderRadius: '6px',
+                        marginBottom: '10px',
+                        backgroundColor: counsellingStatus.type === 'success' ? '#ecfdf5' : '#fef2f2',
+                        color: counsellingStatus.type === 'success' ? '#047857' : '#b91c1c',
+                        border: `1px solid ${counsellingStatus.type === 'success' ? '#a7f3d0' : '#fecaca'}`,
+                    }}
+                >
+                    {counsellingStatus.text}
+                </div>
+            )}
+            <button type="submit" className={submitClassName} disabled={counsellingLoading}>
+                {counsellingLoading ? 'SUBMITTING...' : 'SUBMIT'}{' '}
+                {showPaperPlane ? (
+                    <FaPaperPlane style={{ fontSize: '13px' }} />
+                ) : (
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" /></svg>
+                )}
+            </button>
+        </form>
+    );
+
     return (
         <>
             <Header noSticky />
@@ -507,10 +762,10 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                 <button onClick={() => setShowEnquiryPopup(true)} className="btn-call-orange">
                                     <FaPhoneAlt className="phone-icon" /> Request A Call Back
                                 </button>
-                                <a href="tel:+919345045466" className="btn-phone-white">
-                                    <FaPhoneAlt className="phone-icon" /> <span>93450 45466</span>
+                                <a href="tel:+917669100251" className="btn-phone-white">
+                                    <FaPhoneAlt className="phone-icon" /> <span>76691 00251</span>
                                 </a>
-                                <a href="https://wa.me/919345045466" className="whatsapp-blink-icon" target="_blank" rel="noopener noreferrer" title="Chat on WhatsApp">
+                                <a href="https://wa.me/917669100251" className="whatsapp-blink-icon" target="_blank" rel="noopener noreferrer" title="Chat on WhatsApp">
                                     <FaWhatsapp />
                                 </a>
                             </div>
@@ -521,33 +776,7 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                 <div className="counselling-form-header">
                                     <h3>Book A Free Counselling Session</h3>
                                 </div>
-                                <div className="counselling-form-body">
-                                    <div className="form-group-compact">
-                                        <input type="text" placeholder="Your Name" />
-                                    </div>
-                                    <div className="form-group-compact">
-                                        <input type="email" placeholder="Your Email" />
-                                    </div>
-                                    <div className="form-row-compact">
-                                        <div className="form-group-compact">
-                                            <input type="tel" placeholder="Mobile Number" />
-                                        </div>
-                                        <div className="form-group-compact">
-                                            <select defaultValue="Training Mode">
-                                                {trainingModeOptions}
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div className="form-group-compact">
-                                        <input type="text" placeholder="Course Interested In" />
-                                    </div>
-                                    <div className="form-group-compact">
-                                        <textarea placeholder="Message" rows="2"></textarea>
-                                    </div>
-                                    <button className="counselling-submit-btn">
-                                        SUBMIT <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" /></svg>
-                                    </button>
-                                </div>
+                                {renderCounsellingForm()}
                             </div>
 
                             <div style={{ display: "flex", justifyContent: "center", alignItems: "center" }}>
@@ -1371,10 +1600,10 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                         </div>
 
                         <div className="why-learn-actions">
-                            <a href="tel:+919345045466" className="btn-phone-white">
-                                <FaPhoneAlt className="phone-icon" /> <span>+91 93450 45466</span>
+                            <a href="tel:+917669100251" className="btn-phone-white">
+                                <FaPhoneAlt className="phone-icon" /> <span>+91 76691 00251</span>
                             </a>
-                            <a href="https://wa.me/919345045466" className="whatsapp-blink-icon" target="_blank" rel="noopener noreferrer" title="Chat on WhatsApp">
+                            <a href="https://wa.me/917669100251" className="whatsapp-blink-icon" target="_blank" rel="noopener noreferrer" title="Chat on WhatsApp">
                                 <FaWhatsapp />
                             </a>
                             <button onClick={() => setShowEnquiryPopup(true)} className="btn-call-orange">
@@ -2099,11 +2328,62 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                 disabled={enquiryLoading}
                                 required
                             ></textarea>
+                            {enquiryStatus.text && (
+                                <div
+                                    style={{
+                                        fontSize: '13px',
+                                        padding: '8px 10px',
+                                        borderRadius: '6px',
+                                        marginBottom: '10px',
+                                        backgroundColor: enquiryStatus.type === 'success' ? '#ecfdf5' : '#fef2f2',
+                                        color: enquiryStatus.type === 'success' ? '#047857' : '#b91c1c',
+                                        border: `1px solid ${enquiryStatus.type === 'success' ? '#a7f3d0' : '#fecaca'}`,
+                                    }}
+                                >
+                                    {enquiryStatus.text}
+                                </div>
+                            )}
                             <button type="submit" className="popup-submit" disabled={enquiryLoading}>
                                 {enquiryLoading ? 'Sending...' : 'Send Message'}
                             </button>
                         </form>
                     </div>
+                </div>
+            )}
+
+            {/* Floating Bottom-Right "Talk To Career Advisor" Popup (Course Page Only) */}
+            {showAdvisorWidget && (
+                <div className={`advisor-floating-widget ${isAdvisorExpanded ? 'expanded' : 'collapsed'}`}>
+                    <button
+                        type="button"
+                        className="advisor-widget-header"
+                        onClick={() => setIsAdvisorExpanded(prev => !prev)}
+                        aria-expanded={isAdvisorExpanded}
+                    >
+                        <span className="advisor-header-left">
+                            <FaHeadset className="advisor-header-icon" />
+                            <span>Talk To Career Advisor</span>
+                        </span>
+                        {isAdvisorExpanded ? (
+                            <FaChevronDown className="advisor-toggle-icon" />
+                        ) : (
+                            <FaChevronUp className="advisor-toggle-icon" />
+                        )}
+                    </button>
+
+                    {isAdvisorExpanded && (
+                        <div className="advisor-widget-body">
+                            <div className="advisor-widget-heading">
+                                <h4>Book a <span>FREE</span> Counseling</h4>
+                                <p>Lowest fees with top quality trainers</p>
+                            </div>
+                            {renderCounsellingForm({
+                                bodyClassName: "advisor-widget-form",
+                                submitClassName: "advisor-widget-submit-btn",
+                                showPaperPlane: true
+                            })}
+                        </div>
+                    )}
                 </div>
             )}
 

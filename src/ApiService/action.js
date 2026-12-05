@@ -1574,6 +1574,17 @@ export const getAllCourses = async (params) => {
   }
 };
 
+// ✅ Submit Website / Course Counselling Lead
+export const submitWebsiteLead = async (payload) => {
+  try {
+    const response = await api.post("/api/websiteLead", payload);
+    return response.data;
+  } catch (error) {
+    console.error("❌ Error submitting website lead:", error);
+    throw error;
+  }
+};
+
 
 // ===================== BLOGS =====================
 

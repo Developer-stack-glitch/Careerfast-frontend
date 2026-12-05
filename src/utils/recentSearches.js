@@ -26,19 +26,24 @@ export const getRecentSearches = () => {
 /**
  * Build human-readable display label from search criteria
  */
-export const buildSearchLabel = ({ skills = "", location = "", experience = "", job_nature = "" }) => {
+export const buildSearchLabel = ({ skills = "", location = "", experience = "", duration = "", job_nature = "", searchType = "" }) => {
     const cleanSkills = (skills || "").trim();
     const cleanLoc = (location || "").trim();
     const cleanExp = experience !== null && experience !== undefined ? String(experience).trim() : "";
+    const cleanDur = (duration || "").trim();
     const cleanNature = (job_nature || "").trim();
     const isInternship = cleanExp.toLowerCase() === "internship" || cleanNature.toLowerCase() === "internship";
+
+    if (searchType === "course") {
+        return cleanSkills ? `course: ${cleanSkills}` : "Short term courses";
+    }
 
     if (cleanSkills && cleanLoc) {
         return `${cleanSkills}, ${cleanLoc}`;
     }
 
     if (cleanSkills) {
-        if (isInternship) return `internship, ${cleanSkills}`;
+        if (isInternship) return cleanDur ? `internship, ${cleanSkills} (${cleanDur})` : `internship, ${cleanSkills}`;
         if (cleanExp) {
             const expLabel = cleanExp === "0" ? "Fresher" : `${cleanExp} ${cleanExp === "1" ? "Year" : "Years"}`;
             return `${cleanSkills} (${expLabel})`;
@@ -47,8 +52,12 @@ export const buildSearchLabel = ({ skills = "", location = "", experience = "", 
     }
 
     if (cleanLoc) {
-        if (isInternship) return `internship, ${cleanLoc}`;
+        if (isInternship) return cleanDur ? `internship (${cleanDur}), ${cleanLoc}` : `internship, ${cleanLoc}`;
         return `jobs, ${cleanLoc}`;
+    }
+
+    if (cleanDur && isInternship) {
+        return `internship (${cleanDur})`;
     }
 
     if (cleanExp) {
@@ -67,14 +76,24 @@ export const buildSearchLabel = ({ skills = "", location = "", experience = "", 
 /**
  * Build job-filter URL from search criteria
  */
-export const buildSearchUrl = ({ skills = "", skillsList = null, location = "", experience = "", job_nature = "" }) => {
+export const buildSearchUrl = ({ skills = "", skillsList = null, location = "", experience = "", duration = "", job_nature = "", searchType = "", urlOverride = "" }) => {
+    if (urlOverride) return urlOverride;
+
     const cleanSkillsList = Array.isArray(skillsList)
         ? skillsList.map(s => String(s || "").trim()).filter(Boolean)
         : [];
     const cleanSkills = (skills || "").trim();
     const cleanLoc = (location || "").trim();
     const cleanExp = experience !== null && experience !== undefined ? String(experience).trim() : "";
+    const cleanDur = (duration || "").trim();
     const cleanNature = (job_nature || "").trim();
+
+    if (searchType === "course") {
+        const courseParams = cleanSkillsList.length > 0
+            ? cleanSkillsList.map(s => `q=${encodeURIComponent(s)}`)
+            : (cleanSkills ? [`q=${encodeURIComponent(cleanSkills)}`] : []);
+        return `/courses${courseParams.length > 0 ? `?${courseParams.join("&")}` : ""}`;
+    }
 
     const queryParams = [];
     if (cleanSkillsList.length > 0) {
@@ -96,6 +115,9 @@ export const buildSearchUrl = ({ skills = "", skillsList = null, location = "", 
     } else if (cleanNature) {
         queryParams.push(`job_nature=${encodeURIComponent(cleanNature)}`);
     }
+    if (cleanDur) {
+        queryParams.push(`duration=${encodeURIComponent(cleanDur)}`);
+    }
 
     return `/job-filter?${queryParams.join("&")}`;
 };
@@ -104,7 +126,7 @@ export const buildSearchUrl = ({ skills = "", skillsList = null, location = "", 
  * Fetch live matching jobs count for a search item
  */
 export const fetchLiveCountForSearch = async (item) => {
-    if (!item) return null;
+    if (!item || item.searchType === "course") return null;
     try {
         const payload = { limit: 1 };
         if (Array.isArray(item.skillsList) && item.skillsList.length > 0) {
@@ -121,9 +143,12 @@ export const fetchLiveCountForSearch = async (item) => {
             const expStr = String(item.experience).toLowerCase();
             if (expStr === "internship") {
                 payload.job_nature = "Internship";
-            } else if (item.experience === 0 || item.experience === "0") {
-                payload.experience_type = "Fresher";
+            } else {
+                payload.experience = String(item.experience);
             }
+        }
+        if (item.duration) {
+            payload.duration_period = item.duration;
         }
         if (item.job_nature) {
             payload.job_nature = item.job_nature;
@@ -144,7 +169,7 @@ export const fetchLiveCountForSearch = async (item) => {
 /**
  * Save a new search criteria to recent searches dynamically
  */
-export const saveRecentSearch = ({ skills = "", skillsList = null, location = "", experience = "", job_nature = "", count = null }) => {
+export const saveRecentSearch = ({ skills = "", skillsList = null, location = "", experience = "", duration = "", job_nature = "", searchType = "", urlOverride = "", count = null }) => {
     if (typeof window === "undefined") return [];
 
     const cleanSkillsList = Array.isArray(skillsList)
@@ -153,12 +178,13 @@ export const saveRecentSearch = ({ skills = "", skillsList = null, location = ""
     const cleanSkills = (skills || "").trim() || cleanSkillsList.join(", ");
     const cleanLoc = (location || "").trim();
     const cleanExp = experience !== null && experience !== undefined ? String(experience).trim() : "";
+    const cleanDur = (duration || "").trim();
     const cleanNature = (job_nature || "").trim();
 
-    if (!cleanSkills && !cleanLoc && !cleanExp && !cleanNature) return [];
+    if (!cleanSkills && !cleanLoc && !cleanExp && !cleanDur && !cleanNature) return [];
 
-    const label = buildSearchLabel({ skills: cleanSkills, location: cleanLoc, experience: cleanExp, job_nature: cleanNature });
-    const url = buildSearchUrl({ skills: cleanSkills, skillsList: cleanSkillsList, location: cleanLoc, experience: cleanExp, job_nature: cleanNature });
+    const label = buildSearchLabel({ skills: cleanSkills, location: cleanLoc, experience: cleanExp, duration: cleanDur, job_nature: cleanNature, searchType });
+    const url = buildSearchUrl({ skills: cleanSkills, skillsList: cleanSkillsList, location: cleanLoc, experience: cleanExp, duration: cleanDur, job_nature: cleanNature, searchType, urlOverride });
 
     try {
         const existing = getRecentSearches();
@@ -177,7 +203,9 @@ export const saveRecentSearch = ({ skills = "", skillsList = null, location = ""
             ...(cleanSkillsList.length > 0 ? { skillsList: cleanSkillsList } : {}),
             location: cleanLoc,
             experience: cleanExp,
+            duration: cleanDur,
             job_nature: cleanNature,
+            ...(searchType ? { searchType } : {}),
             url,
             count: typeof count === "number" ? count : null,
             isNew: true,
@@ -191,7 +219,7 @@ export const saveRecentSearch = ({ skills = "", skillsList = null, location = ""
         window.dispatchEvent(new CustomEvent(RECENT_SEARCHES_EVENT, { detail: updated }));
 
         // Asynchronously update count if not provided
-        if (newEntry.count === null) {
+        if (newEntry.count === null && searchType !== "course") {
             fetchLiveCountForSearch(newEntry).then(liveCount => {
                 if (typeof liveCount === "number") {
                     updateRecentSearchCount(newEntry.id, liveCount);

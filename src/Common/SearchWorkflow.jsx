@@ -43,12 +43,12 @@ const POPULAR_SEARCH_KEYWORDS = [
 
 // Locations from workflow
 const POPULAR_LOCATIONS = [
-  "Mumbai", "Hyderabad", "Chennai", "Kolkata", "Bangalore", "Delhi", "Pune"
+  "Bengaluru", "Chennai", "Hyderabad", "Pune", "Delhi", "Mumbai", "Ahmedabad"
 ];
 
 // Comprehensive fallback locations list for 0ms suggestions
 const ALL_LOCATIONS_LIST = [
-  "Bangalore", "Chennai", "Hyderabad", "Mumbai", "Delhi", "Noida", "Gurgaon", "Pune", "Kolkata",
+  "Bengaluru", "Bangalore", "Chennai", "Hyderabad", "Mumbai", "Delhi", "Noida", "Gurgaon", "Pune", "Kolkata",
   "Ahmedabad", "Coimbatore", "Kochi", "Jaipur", "Indore", "Chandigarh", "Visakhapatnam",
   "Nagpur", "Surat", "Lucknow", "Bhubaneswar", "Trivandrum", "Vadodara", "Bhopal", "Patna",
   "Madurai", "Trichy", "Salem", "Vijayawada", "Mysore", "Nashik", "Remote", "Work from Home"
@@ -73,6 +73,38 @@ const TYPE_OPTIONS = [
   { label: "Short term courses", id: "courses", icon: BookOpen }
 ];
 
+// Experience options for Jobs
+const JOB_EXPERIENCE_OPTIONS = [
+  { value: "0", label: "Fresher (less than 1 year)", shortLabel: "Fresher" },
+  { value: "1", label: "1 year", shortLabel: "1 year" },
+  { value: "2", label: "2 years", shortLabel: "2 years" },
+  { value: "3", label: "3 years", shortLabel: "3 years" },
+  { value: "4", label: "4 years", shortLabel: "4 years" },
+  { value: "5", label: "5 years", shortLabel: "5 years" },
+  { value: "6", label: "6 years", shortLabel: "6 years" },
+  { value: "7", label: "7 years", shortLabel: "7 years" },
+  { value: "8", label: "8 years", shortLabel: "8 years" },
+  { value: "9", label: "9 years", shortLabel: "9 years" },
+  { value: "10", label: "10 years", shortLabel: "10 years" },
+  { value: "10+", label: "10+ years", shortLabel: "10+ years" }
+];
+
+// Duration options in months for Internships
+const INTERNSHIP_MONTH_OPTIONS = [
+  { value: "1 Month", label: "1 Month" },
+  { value: "2 Months", label: "2 Months" },
+  { value: "3 Months", label: "3 Months" },
+  { value: "4 Months", label: "4 Months" },
+  { value: "5 Months", label: "5 Months" },
+  { value: "6 Months", label: "6 Months" },
+  { value: "7 Months", label: "7 Months" },
+  { value: "8 Months", label: "8 Months" },
+  { value: "9 Months", label: "9 Months" },
+  { value: "10 Months", label: "10 Months" },
+  { value: "11 Months", label: "11 Months" },
+  { value: "12 Months", label: "12 Months" }
+];
+
 export default function SearchWorkflow({
   mode = "hero", // "modal" | "hero"
   onClose = null,
@@ -80,6 +112,8 @@ export default function SearchWorkflow({
   initialType = "Jobs",
   initialQuery = "",
   initialLocation = "",
+  initialExperience = "",
+  initialDuration = "",
   showRecent = true
 }) {
   const parseInitialTerms = (raw) => {
@@ -101,7 +135,16 @@ export default function SearchWorkflow({
   const [activeIndex, setActiveIndex] = useState(-1);
   const [recentSearches, setRecentSearches] = useState([]);
 
-  // Mobile-only location filter state (multi-select)
+  // Experience (Jobs) & Duration in Months (Internships)
+  const [selectedExperience, setSelectedExperience] = useState(() =>
+    initialExperience !== null && initialExperience !== undefined ? String(initialExperience) : ""
+  );
+  const [selectedDuration, setSelectedDuration] = useState(() =>
+    initialDuration ? String(initialDuration) : ""
+  );
+  const [showExpDropdown, setShowExpDropdown] = useState(false);
+
+  // Location filter state (multi-select, shown for Jobs & Internships)
   const [selectedLocations, setSelectedLocations] = useState(() => parseInitialTerms(initialLocation));
   const [locationTerm, setLocationTerm] = useState("");
   const [showLocSuggestions, setShowLocSuggestions] = useState(false);
@@ -110,6 +153,7 @@ export default function SearchWorkflow({
 
   const barRef = useRef(null);
   const typeMenuRef = useRef(null);
+  const expWrapRef = useRef(null);
   const inputRef = useRef(null);
   const latestQueryRef = useRef("");
   const locWrapRef = useRef(null);
@@ -140,18 +184,21 @@ export default function SearchWorkflow({
     }
   };
 
+  const isCourses = selectedType === "Short term courses";
+  const isInternship = selectedType === "Internships";
+
   // Helper to get contextual placeholder based on selected mode
   const getPlaceholderText = () => {
     if (selectedQueries.length > 0) {
-      return "Add more skills, roles, or companies...";
+      return "Add more...";
     }
-    if (selectedType === "Short term courses") {
+    if (isCourses) {
       return "Search courses, technologies, or skills (e.g. Full Stack, AI, Marketing)...";
     }
-    if (selectedType === "Internships") {
-      return "Search internships by role, company, or skills (e.g. Web Dev, Design)...";
+    if (isInternship) {
+      return "Enter skills / roles / companies";
     }
-    return "Search jobs by title, skills, or company (e.g. React, Java, Google)...";
+    return "Enter skills / designations / companies";
   };
 
   // Get active type object
@@ -170,15 +217,19 @@ export default function SearchWorkflow({
     }
   };
 
-  // Close type dropdown on click outside
+  // Close dropdowns on click outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (typeMenuRef.current && !typeMenuRef.current.contains(e.target) && !e.target.closest(".search-flow-type-btn")) {
         setShowTypeDropdown(false);
       }
+      if (expWrapRef.current && !expWrapRef.current.contains(e.target)) {
+        setShowExpDropdown(false);
+      }
       if (barRef.current && !barRef.current.contains(e.target)) {
         setShowSuggestions(false);
         setShowLocSuggestions(false);
+        setShowExpDropdown(false);
       }
       if (locWrapRef.current && !locWrapRef.current.contains(e.target)) {
         setShowLocSuggestions(false);
@@ -194,6 +245,8 @@ export default function SearchWorkflow({
       if (e.key === "Escape") {
         if (showTypeDropdown) {
           setShowTypeDropdown(false);
+        } else if (showExpDropdown) {
+          setShowExpDropdown(false);
         } else if (showSuggestions) {
           setShowSuggestions(false);
         } else if (showLocSuggestions) {
@@ -205,7 +258,7 @@ export default function SearchWorkflow({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [showTypeDropdown, showSuggestions, showLocSuggestions, onClose]);
+  }, [showTypeDropdown, showExpDropdown, showSuggestions, showLocSuggestions, onClose]);
 
   // Load and sync recent searches from localStorage
   useEffect(() => {
@@ -432,26 +485,46 @@ export default function SearchWorkflow({
 
     const queryParts = [];
 
-    // Type 1: Short term courses
+    // Type 1: Short term courses (search field only)
     if (selectedType === "Short term courses") {
       queryList.forEach((q) => queryParts.push(`q=${encodeURIComponent(q)}`));
-      locationList.forEach((l) => queryParts.push(`l=${encodeURIComponent(l)}`));
       if (category) queryParts.push(`c=${encodeURIComponent(category)}`);
       const url = `/courses${queryParts.length > 0 ? `?${queryParts.join("&")}` : ""}`;
+      if (queryDisplay || category) {
+        saveRecentSearch({
+          skills: queryDisplay || category || "",
+          skillsList: queryList.length > 0 ? queryList : (category ? [category] : []),
+          searchType: "course",
+          urlOverride: url
+        });
+      }
       doNavigate(url);
       return;
     }
 
-    // Type 2: Internships
-    // Type 3: Jobs
-    const isInternship = selectedType === "Internships";
-    if (isInternship) {
+    // Type 2: Internships (with duration in months + location)
+    // Type 3: Jobs (with experience in years + location)
+    const isInternshipSearch = selectedType === "Internships";
+    const activeExp = !isInternshipSearch
+      ? (params.experience !== undefined ? params.experience : selectedExperience)
+      : "";
+    const activeDuration = isInternshipSearch
+      ? (params.duration !== undefined ? params.duration : selectedDuration)
+      : "";
+
+    if (isInternshipSearch) {
       queryParts.push("job_nature=Internship");
     }
 
     queryList.forEach((q) => {
       queryParts.push(`q=${encodeURIComponent(q)}`);
     });
+    if (activeExp !== "" && activeExp !== null && activeExp !== undefined) {
+      queryParts.push(`experience=${encodeURIComponent(activeExp)}`);
+    }
+    if (activeDuration) {
+      queryParts.push(`duration=${encodeURIComponent(activeDuration)}`);
+    }
     locationList.forEach((loc) => {
       queryParts.push(`l=${encodeURIComponent(loc)}`);
     });
@@ -462,9 +535,17 @@ export default function SearchWorkflow({
       queryParts.push(`t=${encodeURIComponent(workMode)}`);
     }
 
-    if (queryParts.length === 0 || (isInternship && queryParts.length === 1 && queryList.length === 0 && locationList.length === 0 && !category && !workMode)) {
+    const hasAnyFilter =
+      queryList.length > 0 ||
+      locationList.length > 0 ||
+      Boolean(category) ||
+      Boolean(workMode) ||
+      (activeExp !== "" && activeExp !== null && activeExp !== undefined) ||
+      Boolean(activeDuration);
+
+    if (!hasAnyFilter) {
       // If user submitted completely blank search: navigate to full list
-      const emptyTarget = isInternship ? "/internship-filter" : "/job-filter";
+      const emptyTarget = isInternshipSearch ? "/internship-filter" : "/job-filter";
       doNavigate(emptyTarget);
       return;
     }
@@ -474,7 +555,9 @@ export default function SearchWorkflow({
       skills: queryDisplay || category || "",
       skillsList: queryList.length > 0 ? queryList : (category ? [category] : []),
       location: locationDisplay,
-      job_nature: isInternship ? "Internship" : ""
+      experience: activeExp,
+      duration: activeDuration,
+      job_nature: isInternshipSearch ? "Internship" : ""
     });
 
     const targetUrl = `/job-filter?${queryParts.join("&")}`;
@@ -485,6 +568,7 @@ export default function SearchWorkflow({
     if (e && e.preventDefault) e.preventDefault();
     setShowSuggestions(false);
     setShowLocSuggestions(false);
+    setShowExpDropdown(false);
     executeSearch();
   };
 
@@ -654,6 +738,9 @@ export default function SearchWorkflow({
                       onClick={() => {
                         setSelectedType(opt.label);
                         setShowTypeDropdown(false);
+                        setShowExpDropdown(false);
+                        setShowSuggestions(false);
+                        setShowLocSuggestions(false);
                         inputRef.current?.focus();
                       }}
                     >
@@ -676,7 +763,7 @@ export default function SearchWorkflow({
 
           {/* 2. Search Input (Multi-select) */}
           <div
-            className={`search-flow-input-wrap ${showSuggestions ? "dropdown-open" : ""}`}
+            className={`search-flow-input-wrap search-flow-keywords-wrap ${showSuggestions ? "dropdown-open" : ""}`}
             onClick={() => inputRef.current?.focus()}
           >
             <SearchOutlined className="search-flow-icon" />
@@ -707,6 +794,8 @@ export default function SearchWorkflow({
                 onChange={handleQueryInputChange}
                 onFocus={() => {
                   if (searchTerm.trim()) setShowSuggestions(true);
+                  setShowExpDropdown(false);
+                  setShowLocSuggestions(false);
                 }}
                 onKeyDown={handleInputKeyDown}
                 placeholder={getPlaceholderText()}
@@ -775,105 +864,201 @@ export default function SearchWorkflow({
             )}
           </div>
 
-          {/* 2b. Location Search Filter (Mobile View Only - Multi-select) */}
-          <div className="search-flow-divider search-flow-divider-mobile-only" />
+          {/* 2a & 2b: Shown only for Jobs (Experience + Location) and Internships (Months + Location); hidden for Courses */}
+          {!isCourses && (
+            <>
+              <div className="search-flow-divider" />
 
-          <div
-            className={`search-flow-input-wrap search-flow-location-wrap-mobile-only ${showLocSuggestions ? "dropdown-open" : ""}`}
-            ref={locWrapRef}
-            onClick={() => locInputRef.current?.focus()}
-          >
-            <MapPin size={17} className="search-flow-icon search-flow-loc-icon" />
-            <div className="search-flow-multi-area">
-              {selectedLocations.map((loc, idx) => (
-                <span key={`ltag-${idx}-${loc}`} className="search-flow-selected-chip">
-                  <span className="search-flow-selected-chip-text">{loc}</span>
+              {/* Experience (Jobs) OR Duration in Months (Internships) */}
+              <div
+                className={`search-flow-select-wrap ${showExpDropdown ? "dropdown-open" : ""}`}
+                ref={expWrapRef}
+              >
+                <button
+                  type="button"
+                  className="search-flow-select-btn"
+                  onClick={() => {
+                    setShowExpDropdown((prev) => !prev);
+                    setShowSuggestions(false);
+                    setShowLocSuggestions(false);
+                    setShowTypeDropdown(false);
+                  }}
+                  aria-expanded={showExpDropdown}
+                >
+                  {(() => {
+                    if (isInternship) {
+                      return (
+                        <span className={`search-flow-select-text ${!selectedDuration ? "is-placeholder" : ""}`}>
+                          {selectedDuration || "Select months"}
+                        </span>
+                      );
+                    }
+                    const matchedExp = JOB_EXPERIENCE_OPTIONS.find((o) => o.value === selectedExperience);
+                    return (
+                      <span className={`search-flow-select-text ${!matchedExp ? "is-placeholder" : ""}`}>
+                        {matchedExp ? matchedExp.shortLabel : "Select experience"}
+                      </span>
+                    );
+                  })()}
+                  <span className="search-flow-select-actions">
+                    {(isInternship ? Boolean(selectedDuration) : Boolean(selectedExperience)) && (
+                      <span
+                        role="button"
+                        tabIndex={-1}
+                        className="search-flow-select-clear"
+                        title="Clear"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (isInternship) {
+                            setSelectedDuration("");
+                          } else {
+                            setSelectedExperience("");
+                          }
+                        }}
+                      >
+                        <LucideX size={13} />
+                      </span>
+                    )}
+                    <IoChevronDownOutline
+                      size={14}
+                      className={`search-flow-select-arrow ${showExpDropdown ? "open" : ""}`}
+                    />
+                  </span>
+                </button>
+
+                {showExpDropdown && (
+                  <div className="search-flow-select-menu">
+                    {(isInternship ? INTERNSHIP_MONTH_OPTIONS : JOB_EXPERIENCE_OPTIONS).map((opt) => {
+                      const activeVal = isInternship ? selectedDuration : selectedExperience;
+                      const isSelected = activeVal === opt.value;
+                      return (
+                        <div
+                          key={opt.value}
+                          className={`search-flow-select-item ${isSelected ? "selected" : ""}`}
+                          onClick={() => {
+                            if (isInternship) {
+                              setSelectedDuration(opt.value);
+                            } else {
+                              setSelectedExperience(opt.value);
+                            }
+                            setShowExpDropdown(false);
+                          }}
+                        >
+                          <span>{opt.label}</span>
+                          {isSelected && (
+                            <LucideCheck size={14} className="search-flow-type-check" />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="search-flow-divider" />
+
+              {/* Location Search Filter (Jobs & Internships - Desktop & Mobile) */}
+              <div
+                className={`search-flow-input-wrap search-flow-location-wrap ${showLocSuggestions ? "dropdown-open" : ""}`}
+                ref={locWrapRef}
+                onClick={() => locInputRef.current?.focus()}
+              >
+                <MapPin size={16} className="search-flow-icon search-flow-loc-icon" />
+                <div className="search-flow-multi-area">
+                  {selectedLocations.map((loc, idx) => (
+                    <span key={`ltag-${idx}-${loc}`} className="search-flow-selected-chip">
+                      <span className="search-flow-selected-chip-text">{loc}</span>
+                      <button
+                        type="button"
+                        className="search-flow-selected-chip-remove"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedLocations((prev) => prev.filter((_, i) => i !== idx));
+                          locInputRef.current?.focus();
+                        }}
+                        aria-label={`Remove ${loc}`}
+                        title={`Remove ${loc}`}
+                      >
+                        <LucideX size={12} />
+                      </button>
+                    </span>
+                  ))}
+                  <input
+                    ref={locInputRef}
+                    type="text"
+                    value={locationTerm}
+                    onChange={handleLocationInputChange}
+                    onFocus={() => {
+                      setShowLocSuggestions(true);
+                      setShowSuggestions(false);
+                      setShowExpDropdown(false);
+                    }}
+                    onKeyDown={handleLocInputKeyDown}
+                    placeholder={selectedLocations.length > 0 ? "Add city..." : "Enter location"}
+                    className={`search-flow-input ${selectedLocations.length > 0 ? "has-chips" : ""}`}
+                    autoComplete="off"
+                  />
+                </div>
+                {(selectedLocations.length > 0 || locationTerm) && (
                   <button
                     type="button"
-                    className="search-flow-selected-chip-remove"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={(e) => {
                       e.stopPropagation();
-                      setSelectedLocations((prev) => prev.filter((_, i) => i !== idx));
+                      setSelectedLocations([]);
+                      setLocationTerm("");
+                      setShowLocSuggestions(false);
                       locInputRef.current?.focus();
                     }}
-                    aria-label={`Remove ${loc}`}
-                    title={`Remove ${loc}`}
+                    className="search-flow-clear-btn"
+                    title="Clear location"
                   >
-                    <LucideX size={12} />
+                    <CloseCircleFilled />
                   </button>
-                </span>
-              ))}
-              <input
-                ref={locInputRef}
-                type="text"
-                value={locationTerm}
-                onChange={handleLocationInputChange}
-                onFocus={() => {
-                  setShowLocSuggestions(true);
-                }}
-                onKeyDown={handleLocInputKeyDown}
-                placeholder={selectedLocations.length > 0 ? "Add another city..." : "Search by city, area, or 'Remote'..."}
-                className={`search-flow-input ${selectedLocations.length > 0 ? "has-chips" : ""}`}
-                autoComplete="off"
-              />
-            </div>
-            {(selectedLocations.length > 0 || locationTerm) && (
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSelectedLocations([]);
-                  setLocationTerm("");
-                  setShowLocSuggestions(false);
-                  locInputRef.current?.focus();
-                }}
-                className="search-flow-clear-btn"
-                title="Clear location"
-              >
-                <CloseCircleFilled />
-              </button>
-            )}
+                )}
 
-            {/* Location Auto-suggestions Popover */}
-            {showLocSuggestions && currentLocationList.length > 0 && (
-              <div className="search-flow-suggestions search-flow-loc-suggestions">
-                {currentLocationList.map((item, idx) => {
-                  const isHighlighted = activeLocIndex === idx;
-                  const label = typeof item === "string" ? item : (item.label || item.name || "");
-                  const isAlreadySelected = selectedLocations.some(
-                    (l) => l.toLowerCase() === label.toLowerCase()
-                  );
-                  return (
-                    <div
-                      key={`loc-sug-${idx}`}
-                      className={`search-flow-suggestion-item ${isHighlighted ? "active" : ""} ${isAlreadySelected ? "selected" : ""}`}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        toggleSelectedLocation(label);
-                      }}
-                      onMouseEnter={() => setActiveLocIndex(idx)}
-                    >
-                      <div className="search-flow-suggestion-left">
-                        <MapPin size={13} className="search-flow-suggestion-icon loc-accent" />
-                        <span className="search-flow-suggestion-text">
-                          {highlightMatch(label, locationTerm)}
-                        </span>
-                      </div>
-                      {isAlreadySelected && (
-                        <div className="search-flow-suggestion-right">
-                          <LucideCheck size={14} className="search-flow-suggestion-check" />
+                {/* Location Auto-suggestions Popover */}
+                {showLocSuggestions && currentLocationList.length > 0 && (
+                  <div className="search-flow-suggestions search-flow-loc-suggestions">
+                    {currentLocationList.map((item, idx) => {
+                      const isHighlighted = activeLocIndex === idx;
+                      const label = typeof item === "string" ? item : (item.label || item.name || "");
+                      const isAlreadySelected = selectedLocations.some(
+                        (l) => l.toLowerCase() === label.toLowerCase()
+                      );
+                      return (
+                        <div
+                          key={`loc-sug-${idx}`}
+                          className={`search-flow-suggestion-item ${isHighlighted ? "active" : ""} ${isAlreadySelected ? "selected" : ""}`}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            toggleSelectedLocation(label);
+                          }}
+                          onMouseEnter={() => setActiveLocIndex(idx)}
+                        >
+                          <div className="search-flow-suggestion-left">
+                            <MapPin size={13} className="search-flow-suggestion-icon loc-accent" />
+                            <span className="search-flow-suggestion-text">
+                              {highlightMatch(label, locationTerm)}
+                            </span>
+                          </div>
+                          {isAlreadySelected && (
+                            <div className="search-flow-suggestion-right">
+                              <LucideCheck size={14} className="search-flow-suggestion-check" />
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </>
+          )}
 
           {/* 3. Search Button (CareerFast Theme) */}
           <button type="submit" className="search-flow-submit-btn">
@@ -886,26 +1071,28 @@ export default function SearchWorkflow({
       {/* Workflow Pills Section: Popular Locations + Popular Categories */}
       <div className="search-flow-content">
 
-        {/* Row 1: Popular Locations */}
-        <div className="search-flow-group search-flow-locations-group">
-          <div className="search-flow-group-badge">
-            <MapPin size={13} className="search-flow-group-icon loc-accent" />
-            <span>Popular Cities</span>
+        {/* Row 1: Popular Locations (Hidden when Short term courses is selected) */}
+        {!isCourses && (
+          <div className="search-flow-group search-flow-locations-group">
+            <div className="search-flow-group-badge">
+              <MapPin size={13} className="search-flow-group-icon loc-accent" />
+              <span>Popular Cities</span>
+            </div>
+            <div className="search-flow-pills-row">
+              {POPULAR_LOCATIONS.map((loc, idx) => (
+                <button
+                  type="button"
+                  key={`loc-${idx}`}
+                  className="search-flow-pill search-flow-pill-location"
+                  onClick={() => handleLocationClick(loc)}
+                  title={`Explore ${isInternship ? "internships" : "jobs"} in ${loc}`}
+                >
+                  <span>{loc}</span>
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="search-flow-pills-row">
-            {POPULAR_LOCATIONS.map((loc, idx) => (
-              <button
-                type="button"
-                key={`loc-${idx}`}
-                className="search-flow-pill search-flow-pill-location"
-                onClick={() => handleLocationClick(loc)}
-                title={`Explore jobs in ${loc}`}
-              >
-                <span>{loc}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+        )}
 
         {/* Row 3: Recent Searches */}
         {showRecent && recentSearches.length > 0 && (

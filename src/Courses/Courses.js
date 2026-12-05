@@ -108,6 +108,7 @@ export default function Courses() {
     const [courses, setCourses] = useState([]);
     const [loading, setLoading] = useState(true);
     const [activeCategory, setActiveCategory] = useState("All Courses");
+    const [searchQueries, setSearchQueries] = useState([]);
 
     const scrollToCourses = () => {
         const el = document.getElementById('courses-section');
@@ -117,6 +118,7 @@ export default function Courses() {
     };
 
     const handleCategoryClick = (categoryName) => {
+        setSearchQueries([]);
         const matched = categories.find(
             c => c.toLowerCase() === categoryName.toLowerCase() ||
                 c.toLowerCase().includes(categoryName.toLowerCase()) ||
@@ -129,6 +131,21 @@ export default function Courses() {
     };
 
     useEffect(() => {
+        if (typeof window !== "undefined") {
+            const params = new URLSearchParams(window.location.search);
+            const qList = params.getAll("q").map((q) => q.trim()).filter(Boolean);
+            const cParam = params.get("c");
+            if (qList.length > 0) {
+                setSearchQueries(qList);
+                setTimeout(() => {
+                    const el = document.getElementById('courses-section');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                }, 400);
+            }
+            if (cParam) {
+                setActiveCategory(cParam);
+            }
+        }
         async function fetchCourses() {
             try {
                 const res = await getAllCourses();
@@ -150,9 +167,18 @@ export default function Courses() {
     }, [courses]);
 
     const filteredCourses = useMemo(() => {
-        if (activeCategory === "All Courses") return courses;
-        return courses.filter(c => c.category === activeCategory);
-    }, [courses, activeCategory]);
+        let list = courses;
+        if (activeCategory !== "All Courses") {
+            list = list.filter(c => c.category === activeCategory);
+        }
+        if (searchQueries.length > 0) {
+            list = list.filter((c) => {
+                const haystack = `${c.title || ""} ${c.category || ""} ${c.description || ""} ${c.slug || ""}`.toLowerCase();
+                return searchQueries.some((q) => haystack.includes(q.toLowerCase()));
+            });
+        }
+        return list;
+    }, [courses, activeCategory, searchQueries]);
 
     const instructors = [
         {
@@ -397,8 +423,35 @@ export default function Courses() {
 
                         {/* Grid Area */}
                         <div className="courses-grid-container">
-                            <div className="grid-header">
-                                <h2>{activeCategory} ({filteredCourses.length})</h2>
+                            <div className="grid-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                                <h2>
+                                    {searchQueries.length > 0
+                                        ? `Search results for "${searchQueries.join(', ')}" (${filteredCourses.length})`
+                                        : `${activeCategory} (${filteredCourses.length})`}
+                                </h2>
+                                {searchQueries.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSearchQueries([]);
+                                            if (typeof window !== "undefined") {
+                                                window.history.replaceState(null, '', '/courses');
+                                            }
+                                        }}
+                                        style={{
+                                            background: '#f5f3ff',
+                                            color: '#5f2eea',
+                                            border: '1px solid #ddd6fe',
+                                            borderRadius: '9999px',
+                                            padding: '6px 14px',
+                                            fontSize: '13px',
+                                            fontWeight: 600,
+                                            cursor: 'pointer'
+                                        }}
+                                    >
+                                        Clear Search &times;
+                                    </button>
+                                )}
                             </div>
 
                             {loading ? (
@@ -423,6 +476,18 @@ export default function Courses() {
                                             const courseContent = typeof course.content === 'string' ? JSON.parse(course.content) : course.content;
                                             const discountedPrice = courseContent?.hero?.prices?.discounted || "3,499";
                                             const originalPrice = courseContent?.hero?.prices?.original || "3,999";
+                                            const rawDescription = course.description || courseContent?.aboutCourse?.description || "";
+                                            const cleanDescription = String(rawDescription)
+                                                .replace(/<[^>]+>/g, " ")
+                                                .replace(/&nbsp;/gi, " ")
+                                                .replace(/&amp;/gi, "&")
+                                                .replace(/&#39;/g, "'")
+                                                .replace(/&quot;/gi, '"')
+                                                .replace(/\s+/g, " ")
+                                                .trim();
+                                            const shortDescription = cleanDescription.length > 80
+                                                ? `${cleanDescription.slice(0, 80).trim()}...`
+                                                : cleanDescription;
 
                                             return (
                                                 <motion.div
@@ -451,9 +516,11 @@ export default function Courses() {
                                                             </div>
 
                                                             <h3 className="course-name">{course.title}</h3>
-                                                            <p className="course-short-desc">
-                                                                {course.description?.slice(0, 80)}...
-                                                            </p>
+                                                            {shortDescription && (
+                                                                <p className="course-short-desc">
+                                                                    {shortDescription}
+                                                                </p>
+                                                            )}
 
                                                             <div className="course-stats">
                                                                 <span className="stat">8 weeks</span>

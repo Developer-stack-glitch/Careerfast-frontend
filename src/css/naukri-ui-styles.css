@@ -2386,7 +2386,7 @@
 }
 
 /* ==========================================================================
-   Inline Single Course Spotlight (After 5th Job Card - Web & Mobile)
+   Inline Single Course Spotlight (After Every 10th Job Card - Web & Mobile)
    ========================================================================== */
 .cf-course-spotlight {
   position: relative;
@@ -2614,5 +2614,281 @@
     padding: 9px 14px;
     border-radius: 10px;
     font-size: 13px;
+  }
+}
+
+/* ==========================================================================
+   Jobs Page Rotating Refresh Highlight Card
+   ========================================================================== */
+.cf-refresh-promo-card {
+  position: relative;
+  border-radius: 14px;
+  padding: 20px 24px;
+  margin-bottom: 14px;
+  background: #ffffff;
+  border: 1px solid #eaeef4;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.045);
+  overflow: hidden;
+  animation: fadeIn 0.35s ease-out both;
+  transition: box-shadow 0.22s ease, transform 0.22s ease, border-color 0.22s ease;
+}
+
+.cf-refresh-promo-card:hover {
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.075);
+  transform: translateY(-1px);
+}
+
+.cf-refresh-promo-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+}
+
+/* CareerFast theme variants */
+.cf-refresh-promo-card {
+  border-color: #ede9fe;
+}
+
+.cf-refresh-promo-card:hover {
+  border-color: #ddd6fe;
+  box-shadow: 0 8px 22px rgba(95, 46, 234, 0.085);
+}
+
+.cf-refresh-promo-card::before {
+  background: linear-gradient(180deg, #7f5af0 0%, #5f2eea 100%);
+}
+
+
+.cf-refresh-promo-violet-clean {
+  background: linear-gradient(135deg, #ffffff 0%, #ffffff 70%, #faf8ff 100%);
+}
+
+.cf-refresh-promo-badge {
+  background: #f5f3ff;
+  border: 1px solid #ede9fe;
+  color: #6d28d9;
+}
+
+.cf-refresh-promo-bullet-icon {
+  color: #5f2eea;
+}
+
+.cf-refresh-promo-cta-solid {
+  background: linear-gradient(135deg, #7f5af0 0%, #5f2eea 100%);
+  color: #ffffff;
+}
+
+.cf-refresh-promo-cta-solid:hover {
+  filter: brightness(1.06);
+  color: #ffffff;
+}
+
+.cf-refresh-promo-cta-link {
+  color: #5f2eea;
+}
+
+.cf-refresh-promo-cta-link:hover {
+  color: #4c1d95;
+}
+
+/* Card content layout */
+.cf-refresh-promo-header {
+  margin-bottom: 14px;
+}
+
+.cf-refresh-promo-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 8px 0;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.cf-refresh-promo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.cf-refresh-promo-bullets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cf-refresh-promo-bullet {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 13.5px;
+  color: #334155;
+  line-height: 1.45;
+}
+
+.cf-refresh-promo-bullet strong {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.cf-refresh-promo-bullet-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.cf-refresh-promo-divider {
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  margin: 15px 0 13px;
+}
+
+.cf-refresh-promo-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.cf-refresh-promo-partners-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.cf-refresh-promo-footer-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.cf-refresh-promo-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cf-refresh-promo-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 42px;
+  padding: 6px 14px;
+  background: #ffffff;
+  border: 1px solid #ede9fe;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1e293b;
+  text-decoration: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease, background-color 0.16s ease;
+}
+
+.cf-refresh-promo-chip:hover {
+  border-color: #c4b5fd;
+  background: #ffffff;
+  color: #5f2eea;
+}
+
+.cf-refresh-promo-logo-img {
+  width: auto;
+  max-width: 118px;
+  object-fit: contain;
+  display: block;
+}
+
+.cf-refresh-promo-extra {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #64748b;
+  text-decoration: none;
+  padding-left: 2px;
+  transition: color 0.15s ease;
+}
+
+.cf-refresh-promo-extra:hover {
+  color: #5f2eea;
+}
+
+.cf-refresh-promo-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, filter 0.16s ease, background-color 0.16s ease, gap 0.16s ease;
+}
+
+.cf-refresh-promo-cta-solid {
+  padding: 9px 20px;
+  border-radius: 8px;
+}
+
+.cf-refresh-promo-cta-link {
+  padding: 6px 2px;
+}
+
+.cf-refresh-promo-cta:hover {
+  gap: 7px;
+}
+
+@media (max-width: 768px) {
+  .cf-refresh-promo-card {
+    padding: 16px 16px 16px 20px;
+  }
+
+  .cf-refresh-promo-title {
+    font-size: 16.5px;
+  }
+
+  .cf-refresh-promo-badge {
+    font-size: 12px;
+    padding: 3px 10px;
+  }
+
+  .cf-refresh-promo-bullet {
+    font-size: 13px;
+  }
+
+  .cf-refresh-promo-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .cf-refresh-promo-chip {
+    height: 36px;
+    padding: 5px 11px;
+    font-size: 12px;
+  }
+
+  .cf-refresh-promo-logo-img {
+    max-width: 96px;
+    max-height: 19px;
+  }
+
+  .cf-refresh-promo-cta-solid {
+    width: 100%;
+    padding: 10px 16px;
+  }
+
+  .cf-refresh-promo-cta-link {
+    align-self: flex-end;
   }
 }
