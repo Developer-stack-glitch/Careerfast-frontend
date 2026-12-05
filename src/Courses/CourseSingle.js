@@ -202,6 +202,13 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                 trainingMode: counsellingFormData.trainingMode,
             });
             const res = await submitWebsiteLead(payload);
+            if (!res?.success) {
+                setCounsellingStatus({
+                    type: 'error',
+                    text: res?.message || 'Failed to submit enquiry. Please try again.'
+                });
+                return;
+            }
             setCounsellingStatus({
                 type: 'success',
                 text: res?.message || 'Thank you! Our team will contact you soon.'
@@ -247,6 +254,13 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                 trainingMode: enquiryFormData.trainingMode,
             });
             const res = await submitWebsiteLead(payload);
+            if (!res?.success) {
+                setEnquiryStatus({
+                    type: 'error',
+                    text: res?.message || 'Failed to send enquiry. Please try again.'
+                });
+                return;
+            }
             setEnquiryFormData({ userName: '', userEmail: '', phoneNumber: '', message: '', trainingMode: 'Training Mode' });
             setEnquiryStatus({
                 type: 'success',

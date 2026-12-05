@@ -587,12 +587,14 @@
     border-top: 1px solid #ffe9d6;
     border-bottom: 1px solid #ffe9d6;
     padding: 20px 0 60px;
+    scroll-margin-top: 84px;
 }
 
 .courses-page-v2 .main-content-layout {
     max-width: 1240px;
     margin: 40px auto 0;
     display: flex;
+    align-items: flex-start;
     gap: 30px;
     padding: 0 24px;
 }
@@ -604,7 +606,10 @@
     background: #fff;
     padding: 22px;
     border-radius: 16px;
-    height: fit-content;
+    height: auto;
+    max-height: calc(100vh - 110px);
+    display: flex;
+    flex-direction: column;
     position: sticky;
     top: 90px;
     border: 1px solid #eee;
@@ -618,12 +623,17 @@
     margin-bottom: 18px;
     padding-bottom: 12px;
     border-bottom: 1px solid #f1f5f9;
+    flex-shrink: 0;
 }
 
 .courses-page-v2 .category-list {
     display: flex;
     flex-direction: column;
     gap: 6px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+    padding-right: 4px;
 }
 
 .courses-page-v2 .category-item {
@@ -1402,13 +1412,17 @@
     .courses-page-v2 .courses-sidebar {
         width: 100%;
         position: static;
+        max-height: none;
+        display: block;
         padding: 16px 20px;
     }
 
     .courses-page-v2 .category-list {
         flex-direction: row;
         overflow-x: auto;
+        overflow-y: visible;
         padding-bottom: 6px;
+        padding-right: 0;
         scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
     }

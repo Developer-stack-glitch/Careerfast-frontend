@@ -5,22 +5,13 @@ import { SearchOutlined, CloseCircleFilled, HistoryOutlined } from "@ant-design/
 import {
   Check as LucideCheck,
   X as LucideX,
-  Sparkles,
   MapPin,
-  Building2,
   Briefcase,
-  Laptop,
-  Clock,
   GraduationCap,
-  Code,
-  Palette,
-  Database,
-  Flame,
   Search,
   BookOpen
 } from "lucide-react";
 import { IoChevronDownOutline } from "react-icons/io5";
-import { message } from "antd";
 import { getSearchSuggestions, searchLocationsAPI } from "@/ApiService/action";
 import {
   saveRecentSearch,
@@ -55,16 +46,16 @@ const ALL_LOCATIONS_LIST = [
 ];
 
 // Categories from workflow
-const POPULAR_CATEGORIES = [
-  { label: "Big brands", type: "query", value: "Big brands" },
-  { label: "Work from home", type: "workMode", value: "Work From Home" },
-  { label: "Part-time", type: "query", value: "Part-time" },
-  { label: "MBA", type: "category", value: "MBA" },
-  { label: "Engineering", type: "category", value: "Engineering" },
-  { label: "Media", type: "category", value: "Media" },
-  { label: "Design", type: "category", value: "Design" },
-  { label: "Data Science", type: "category", value: "Data Science" }
-];
+// const POPULAR_CATEGORIES = [
+//   { label: "Big brands", type: "query", value: "Big brands" },
+//   { label: "Work from home", type: "workMode", value: "Work From Home" },
+//   { label: "Part-time", type: "query", value: "Part-time" },
+//   { label: "MBA", type: "category", value: "MBA" },
+//   { label: "Engineering", type: "category", value: "Engineering" },
+//   { label: "Media", type: "category", value: "Media" },
+//   { label: "Design", type: "category", value: "Design" },
+//   { label: "Data Science", type: "category", value: "Data Science" }
+// ];
 
 // Workflow type options with dedicated icons
 const TYPE_OPTIONS = [
@@ -89,22 +80,6 @@ const JOB_EXPERIENCE_OPTIONS = [
   { value: "10+", label: "10+ years", shortLabel: "10+ years" }
 ];
 
-// Duration options in months for Internships
-const INTERNSHIP_MONTH_OPTIONS = [
-  { value: "1 Month", label: "1 Month" },
-  { value: "2 Months", label: "2 Months" },
-  { value: "3 Months", label: "3 Months" },
-  { value: "4 Months", label: "4 Months" },
-  { value: "5 Months", label: "5 Months" },
-  { value: "6 Months", label: "6 Months" },
-  { value: "7 Months", label: "7 Months" },
-  { value: "8 Months", label: "8 Months" },
-  { value: "9 Months", label: "9 Months" },
-  { value: "10 Months", label: "10 Months" },
-  { value: "11 Months", label: "11 Months" },
-  { value: "12 Months", label: "12 Months" }
-];
-
 export default function SearchWorkflow({
   mode = "hero", // "modal" | "hero"
   onClose = null,
@@ -113,7 +88,6 @@ export default function SearchWorkflow({
   initialQuery = "",
   initialLocation = "",
   initialExperience = "",
-  initialDuration = "",
   showRecent = true
 }) {
   const parseInitialTerms = (raw) => {
@@ -135,12 +109,9 @@ export default function SearchWorkflow({
   const [activeIndex, setActiveIndex] = useState(-1);
   const [recentSearches, setRecentSearches] = useState([]);
 
-  // Experience (Jobs) & Duration in Months (Internships)
+  // Experience (Jobs)
   const [selectedExperience, setSelectedExperience] = useState(() =>
     initialExperience !== null && initialExperience !== undefined ? String(initialExperience) : ""
-  );
-  const [selectedDuration, setSelectedDuration] = useState(() =>
-    initialDuration ? String(initialDuration) : ""
   );
   const [showExpDropdown, setShowExpDropdown] = useState(false);
 
@@ -159,30 +130,6 @@ export default function SearchWorkflow({
   const locWrapRef = useRef(null);
   const locInputRef = useRef(null);
   const latestLocQueryRef = useRef("");
-
-  // Helper to render intuitive category icons
-  const renderCategoryIcon = (label) => {
-    switch (label) {
-      case "Big brands":
-        return <Building2 size={13} className="search-flow-pill-icon icon-building" />;
-      case "Work from home":
-        return <Laptop size={13} className="search-flow-pill-icon icon-laptop" />;
-      case "Part-time":
-        return <Clock size={13} className="search-flow-pill-icon icon-clock" />;
-      case "MBA":
-        return <GraduationCap size={13} className="search-flow-pill-icon icon-grad" />;
-      case "Engineering":
-        return <Code size={13} className="search-flow-pill-icon icon-code" />;
-      case "Media":
-        return <Sparkles size={13} className="search-flow-pill-icon icon-media" />;
-      case "Design":
-        return <Palette size={13} className="search-flow-pill-icon icon-palette" />;
-      case "Data Science":
-        return <Database size={13} className="search-flow-pill-icon icon-data" />;
-      default:
-        return <Briefcase size={13} className="search-flow-pill-icon icon-default" />;
-    }
-  };
 
   const isCourses = selectedType === "Short term courses";
   const isInternship = selectedType === "Internships";
@@ -326,7 +273,7 @@ export default function SearchWorkflow({
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Instant in-memory location suggestions + API enrichment (Mobile-only location filter)
+  // Instant in-memory location suggestions + API enrichment (Indian locations only)
   const instantLocationMatches = useMemo(() => {
     if (!locationTerm || !locationTerm.trim()) {
       return POPULAR_LOCATIONS;
@@ -336,10 +283,26 @@ export default function SearchWorkflow({
   }, [locationTerm]);
 
   const currentLocationList = useMemo(() => {
-    if (locSuggestions.length > 0 && latestLocQueryRef.current === locationTerm.toLowerCase().trim()) {
-      return locSuggestions.slice(0, 8);
+    const cleanLoc = locationTerm.toLowerCase().trim();
+    if (!cleanLoc) {
+      return instantLocationMatches.map(label => ({ label }));
     }
-    return instantLocationMatches.map(label => ({ label }));
+    const combined = [];
+    const seen = new Set();
+    const addLabel = (label) => {
+      const clean = String(label || "").trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        combined.push({ label: clean });
+      }
+    };
+    instantLocationMatches.forEach(addLabel);
+    if (locSuggestions.length > 0 && latestLocQueryRef.current === cleanLoc) {
+      locSuggestions.forEach(item => addLabel(typeof item === "string" ? item : item.label));
+    }
+    return combined.slice(0, 8);
   }, [locationTerm, locSuggestions, instantLocationMatches]);
 
   useEffect(() => {
@@ -354,12 +317,25 @@ export default function SearchWorkflow({
       try {
         const res = await searchLocationsAPI(cleanLoc);
         if (latestLocQueryRef.current === cleanLoc && Array.isArray(res)) {
+          const seen = new Set();
           const formatted = res
+            .filter(item => {
+              if (!item) return false;
+              if (typeof item === "string") return true;
+              if (item.type === "custom") return false;
+              if (item.country && item.country.trim().toLowerCase() !== "india") return false;
+              return true;
+            })
             .map(item => (typeof item === "string" ? { label: item } : { label: item.name || item.city || item.display_name || "" }))
-            .filter(item => Boolean(item.label));
-          if (formatted.length > 0) {
-            setLocSuggestions(formatted);
-          }
+            .filter(item => {
+              const label = (item.label || "").trim();
+              if (!label || !label.toLowerCase().includes(cleanLoc)) return false;
+              const key = label.toLowerCase();
+              if (seen.has(key)) return false;
+              seen.add(key);
+              return true;
+            });
+          setLocSuggestions(formatted);
         }
       } catch (err) {
         // Keep fallback
@@ -502,14 +478,11 @@ export default function SearchWorkflow({
       return;
     }
 
-    // Type 2: Internships (with duration in months + location)
+    // Type 2: Internships (location only)
     // Type 3: Jobs (with experience in years + location)
     const isInternshipSearch = selectedType === "Internships";
     const activeExp = !isInternshipSearch
       ? (params.experience !== undefined ? params.experience : selectedExperience)
-      : "";
-    const activeDuration = isInternshipSearch
-      ? (params.duration !== undefined ? params.duration : selectedDuration)
       : "";
 
     if (isInternshipSearch) {
@@ -521,9 +494,6 @@ export default function SearchWorkflow({
     });
     if (activeExp !== "" && activeExp !== null && activeExp !== undefined) {
       queryParts.push(`experience=${encodeURIComponent(activeExp)}`);
-    }
-    if (activeDuration) {
-      queryParts.push(`duration=${encodeURIComponent(activeDuration)}`);
     }
     locationList.forEach((loc) => {
       queryParts.push(`l=${encodeURIComponent(loc)}`);
@@ -540,8 +510,7 @@ export default function SearchWorkflow({
       locationList.length > 0 ||
       Boolean(category) ||
       Boolean(workMode) ||
-      (activeExp !== "" && activeExp !== null && activeExp !== undefined) ||
-      Boolean(activeDuration);
+      (activeExp !== "" && activeExp !== null && activeExp !== undefined);
 
     if (!hasAnyFilter) {
       // If user submitted completely blank search: navigate to full list
@@ -556,7 +525,6 @@ export default function SearchWorkflow({
       skillsList: queryList.length > 0 ? queryList : (category ? [category] : []),
       location: locationDisplay,
       experience: activeExp,
-      duration: activeDuration,
       job_nature: isInternshipSearch ? "Internship" : ""
     });
 
@@ -864,97 +832,85 @@ export default function SearchWorkflow({
             )}
           </div>
 
-          {/* 2a & 2b: Shown only for Jobs (Experience + Location) and Internships (Months + Location); hidden for Courses */}
+          {/* 2a & 2b: Experience (Jobs only) + Location (Jobs & Internships); hidden for Courses */}
           {!isCourses && (
             <>
-              <div className="search-flow-divider" />
+              {!isInternship && (
+                <>
+                  <div className="search-flow-divider" />
 
-              {/* Experience (Jobs) OR Duration in Months (Internships) */}
-              <div
-                className={`search-flow-select-wrap ${showExpDropdown ? "dropdown-open" : ""}`}
-                ref={expWrapRef}
-              >
-                <button
-                  type="button"
-                  className="search-flow-select-btn"
-                  onClick={() => {
-                    setShowExpDropdown((prev) => !prev);
-                    setShowSuggestions(false);
-                    setShowLocSuggestions(false);
-                    setShowTypeDropdown(false);
-                  }}
-                  aria-expanded={showExpDropdown}
-                >
-                  {(() => {
-                    if (isInternship) {
-                      return (
-                        <span className={`search-flow-select-text ${!selectedDuration ? "is-placeholder" : ""}`}>
-                          {selectedDuration || "Select months"}
-                        </span>
-                      );
-                    }
-                    const matchedExp = JOB_EXPERIENCE_OPTIONS.find((o) => o.value === selectedExperience);
-                    return (
-                      <span className={`search-flow-select-text ${!matchedExp ? "is-placeholder" : ""}`}>
-                        {matchedExp ? matchedExp.shortLabel : "Select experience"}
+                  {/* Experience (Jobs) */}
+                  <div
+                    className={`search-flow-select-wrap ${showExpDropdown ? "dropdown-open" : ""}`}
+                    ref={expWrapRef}
+                  >
+                    <button
+                      type="button"
+                      className="search-flow-select-btn"
+                      onClick={() => {
+                        setShowExpDropdown((prev) => !prev);
+                        setShowSuggestions(false);
+                        setShowLocSuggestions(false);
+                        setShowTypeDropdown(false);
+                      }}
+                      aria-expanded={showExpDropdown}
+                    >
+                      {(() => {
+                        const matchedExp = JOB_EXPERIENCE_OPTIONS.find((o) => o.value === selectedExperience);
+                        return (
+                          <span className={`search-flow-select-text ${!matchedExp ? "is-placeholder" : ""}`}>
+                            {matchedExp ? matchedExp.shortLabel : "Select experience"}
+                          </span>
+                        );
+                      })()}
+                      <span className="search-flow-select-actions">
+                        {Boolean(selectedExperience) && (
+                          <span
+                            role="button"
+                            tabIndex={-1}
+                            className="search-flow-select-clear"
+                            title="Clear"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedExperience("");
+                            }}
+                          >
+                            <LucideX size={13} />
+                          </span>
+                        )}
+                        <IoChevronDownOutline
+                          size={14}
+                          className={`search-flow-select-arrow ${showExpDropdown ? "open" : ""}`}
+                        />
                       </span>
-                    );
-                  })()}
-                  <span className="search-flow-select-actions">
-                    {(isInternship ? Boolean(selectedDuration) : Boolean(selectedExperience)) && (
-                      <span
-                        role="button"
-                        tabIndex={-1}
-                        className="search-flow-select-clear"
-                        title="Clear"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (isInternship) {
-                            setSelectedDuration("");
-                          } else {
-                            setSelectedExperience("");
-                          }
-                        }}
-                      >
-                        <LucideX size={13} />
-                      </span>
+                    </button>
+
+                    {showExpDropdown && (
+                      <div className="search-flow-select-menu">
+                        {JOB_EXPERIENCE_OPTIONS.map((opt) => {
+                          const isSelected = selectedExperience === opt.value;
+                          return (
+                            <div
+                              key={opt.value}
+                              className={`search-flow-select-item ${isSelected ? "selected" : ""}`}
+                              onClick={() => {
+                                setSelectedExperience(opt.value);
+                                setShowExpDropdown(false);
+                              }}
+                            >
+                              <span>{opt.label}</span>
+                              {isSelected && (
+                                <LucideCheck size={14} className="search-flow-type-check" />
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
                     )}
-                    <IoChevronDownOutline
-                      size={14}
-                      className={`search-flow-select-arrow ${showExpDropdown ? "open" : ""}`}
-                    />
-                  </span>
-                </button>
-
-                {showExpDropdown && (
-                  <div className="search-flow-select-menu">
-                    {(isInternship ? INTERNSHIP_MONTH_OPTIONS : JOB_EXPERIENCE_OPTIONS).map((opt) => {
-                      const activeVal = isInternship ? selectedDuration : selectedExperience;
-                      const isSelected = activeVal === opt.value;
-                      return (
-                        <div
-                          key={opt.value}
-                          className={`search-flow-select-item ${isSelected ? "selected" : ""}`}
-                          onClick={() => {
-                            if (isInternship) {
-                              setSelectedDuration(opt.value);
-                            } else {
-                              setSelectedExperience(opt.value);
-                            }
-                            setShowExpDropdown(false);
-                          }}
-                        >
-                          <span>{opt.label}</span>
-                          {isSelected && (
-                            <LucideCheck size={14} className="search-flow-type-check" />
-                          )}
-                        </div>
-                      );
-                    })}
                   </div>
-                )}
-              </div>
+                </>
+              )}
 
               <div className="search-flow-divider" />
 

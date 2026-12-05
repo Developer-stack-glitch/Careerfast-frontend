@@ -40,6 +40,7 @@ api.interceptors.request.use(
         const isPublicPath =
           !currentPath ||
           currentPath === "/" ||
+          currentPath.startsWith("/courses") ||
           currentPath.startsWith("/pricing") ||
           currentPath.startsWith("/recruiter-pricing") ||
           currentPath.startsWith("/about") ||
@@ -439,20 +440,27 @@ export const searchLocationsAPI = async (query = "") => {
     console.warn("Backend location search failed, trying fallback:", backendError.message);
   }
 
-  // Fallback directly to Photon API
+  // Fallback directly to Photon API (Indian locations only)
   try {
     const q = (query || "").trim();
     if (!q || q.length < 2) return [];
-    const photonRes = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=en&limit=20`);
+    const photonRes = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=en&lat=20.5937&lon=78.9629&bbox=68.1,6.5,97.4,35.7&limit=40`);
     if (photonRes.ok) {
       const data = await photonRes.json();
       return (data.features || []).map(f => {
         const p = f.properties || {};
         if (!p.name) return null;
+        const cc = (p.countrycode || '').trim().toUpperCase();
+        const c = (p.country || '').trim().toLowerCase();
+        if (cc !== 'IN' && c !== 'india') return null;
+        const isPlace = (p.osm_key === 'place' || p.osm_key === 'boundary' ||
+          ['city', 'town', 'village', 'suburb', 'neighbourhood', 'locality', 'district', 'state', 'province'].includes(p.osm_value)) &&
+          p.osm_value !== 'country';
+        if (!isPlace) return null;
         const name = p.name;
         const city = p.city && p.city.toLowerCase() !== name.toLowerCase() ? p.city : null;
         const state = p.state && p.state.toLowerCase() !== name.toLowerCase() ? p.state : null;
-        const country = p.country;
+        const country = p.country || 'India';
         const fullParts = [name];
         if (city && !fullParts.includes(city)) fullParts.push(city);
         if (state && !fullParts.includes(state)) fullParts.push(state);
@@ -465,7 +473,7 @@ export const searchLocationsAPI = async (query = "") => {
           subText: [state, country].filter(Boolean).join(', ') || country || '',
           city: city || name,
           state: state || '',
-          country: country || ''
+          country
         };
       }).filter(Boolean);
     }
@@ -1574,10 +1582,12 @@ export const getAllCourses = async (params) => {
   }
 };
 
-// ✅ Submit Website / Course Counselling Lead
+// ✅ Submit Website / Course Counselling Lead (bypass auth interceptor so expired tokens never block public leads)
 export const submitWebsiteLead = async (payload) => {
   try {
-    const response = await api.post("/api/websiteLead", payload);
+    const response = await axios.post(`${resolveApiBaseUrl()}/api/websiteLead`, payload, {
+      headers: { "Content-Type": "application/json" },
+    });
     return response.data;
   } catch (error) {
     console.error("❌ Error submitting website lead:", error);
