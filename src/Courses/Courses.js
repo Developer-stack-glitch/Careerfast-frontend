@@ -1,9 +1,8 @@
 'use client';
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { getAllCourses } from "../ApiService/action";
 import {
     FaClock,
-    FaExclamationCircle,
     FaStar,
     FaUsers,
     FaGlobe,
@@ -22,7 +21,9 @@ import {
     FaRocket,
     FaUserTie,
     FaHeadset,
-    FaPhoneAlt
+    FaPhoneAlt,
+    FaSearch,
+    FaTimes
 } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
 import "../css/PostCourse.css";
@@ -126,12 +127,23 @@ const TestimonialsColumn = ({ testimonials, duration = 10, className = "" }) => 
     );
 };
 
+const COURSES_PAGE_SIZE = 10;
+
 export default function Courses() {
     const [courses, setCourses] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [page, setPage] = useState(1);
+    const [totalCourses, setTotalCourses] = useState(0);
+    const [hasMore, setHasMore] = useState(false);
+    const [allCategories, setAllCategories] = useState(["All Courses"]);
     const [activeCategory, setActiveCategory] = useState("All Courses");
     const [searchQueries, setSearchQueries] = useState([]);
+    const [courseSearchTerm, setCourseSearchTerm] = useState("");
+    const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
+    const [filtersReady, setFiltersReady] = useState(false);
     const [openFaqIndex, setOpenFaqIndex] = useState(0);
+    const fetchRequestIdRef = useRef(0);
 
     const scrollToCourses = () => {
         const el = document.getElementById('courses-section');
@@ -142,6 +154,8 @@ export default function Courses() {
 
     const handleCategoryClick = (categoryName) => {
         setSearchQueries([]);
+        setCourseSearchTerm("");
+        setDebouncedSearchTerm("");
         const matched = categories.find(
             c => c.toLowerCase() === categoryName.toLowerCase() ||
                 c.toLowerCase().includes(categoryName.toLowerCase()) ||
@@ -169,39 +183,133 @@ export default function Courses() {
                 setActiveCategory(cParam);
             }
         }
-        async function fetchCourses() {
-            try {
-                const res = await getAllCourses();
-                setCourses(res || []);
-            } catch (error) {
-                console.error("❌ Error fetching courses:", error);
-            } finally {
-                setTimeout(() => {
-                    setLoading(false);
-                }, 800);
-            }
-        }
-        fetchCourses();
+        setFiltersReady(true);
     }, []);
 
-    const categories = useMemo(() => {
-        const cats = ["All Courses", ...new Set(courses.map(c => c.category).filter(Boolean))];
-        return cats;
-    }, [courses]);
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearchTerm(courseSearchTerm.trim());
+        }, 250);
+        return () => clearTimeout(timer);
+    }, [courseSearchTerm]);
 
-    const filteredCourses = useMemo(() => {
-        let list = courses;
-        if (activeCategory !== "All Courses") {
-            list = list.filter(c => c.category === activeCategory);
+    const combinedSearchParam = useMemo(() => {
+        const parts = [...searchQueries];
+        if (debouncedSearchTerm) {
+            parts.push(debouncedSearchTerm);
         }
-        if (searchQueries.length > 0) {
-            list = list.filter((c) => {
-                const haystack = `${c.title || ""} ${c.category || ""} ${c.description || ""} ${c.slug || ""}`.toLowerCase();
-                return searchQueries.some((q) => haystack.includes(q.toLowerCase()));
-            });
+        return parts.join(", ");
+    }, [searchQueries, debouncedSearchTerm]);
+
+    const fetchCoursesPage = useCallback(async (targetPage = 1, append = false) => {
+        const requestId = ++fetchRequestIdRef.current;
+        if (append) {
+            setLoadingMore(true);
+        } else {
+            setLoading(true);
         }
-        return list;
-    }, [courses, activeCategory, searchQueries]);
+
+        try {
+            const params = {
+                page: targetPage,
+                limit: COURSES_PAGE_SIZE,
+            };
+            if (activeCategory && activeCategory !== "All Courses") {
+                params.category = activeCategory;
+            }
+            if (combinedSearchParam) {
+                params.q = combinedSearchParam;
+            }
+
+            const res = await getAllCourses(params);
+            if (requestId !== fetchRequestIdRef.current) return;
+
+            if (res && !Array.isArray(res) && Array.isArray(res.data)) {
+                const incoming = res.data;
+                const meta = res.meta || {};
+                setCourses((prev) => {
+                    if (!append) return incoming;
+                    const seen = new Set(prev.map((c) => c.id || c.slug || c.title));
+                    const next = [...prev];
+                    incoming.forEach((c) => {
+                        const key = c.id || c.slug || c.title;
+                        if (!seen.has(key)) {
+                            seen.add(key);
+                            next.push(c);
+                        }
+                    });
+                    return next;
+                });
+                setPage(meta.page || targetPage);
+                setTotalCourses(typeof meta.total === "number" ? meta.total : incoming.length);
+                setHasMore(Boolean(meta.hasMore));
+                if (Array.isArray(meta.categories) && meta.categories.length > 0) {
+                    setAllCategories(["All Courses", ...meta.categories]);
+                }
+            } else {
+                // Fallback if API returns an unpaginated array
+                let list = Array.isArray(res) ? res : [];
+                const catSet = new Set();
+                const uniqueCats = [];
+                list.forEach((c) => {
+                    const cat = String(c.category || "").trim();
+                    if (cat && !catSet.has(cat.toLowerCase())) {
+                        catSet.add(cat.toLowerCase());
+                        uniqueCats.push(cat);
+                    }
+                });
+                if (uniqueCats.length > 0) {
+                    setAllCategories(["All Courses", ...uniqueCats]);
+                }
+                if (activeCategory !== "All Courses") {
+                    list = list.filter((c) => String(c.category || "").trim().toLowerCase() === activeCategory.toLowerCase());
+                }
+                if (searchQueries.length > 0) {
+                    list = list.filter((c) => {
+                        const haystack = `${c.title || ""} ${c.category || ""} ${c.description || ""} ${c.slug || ""}`.toLowerCase();
+                        return searchQueries.some((q) => haystack.includes(q.toLowerCase()));
+                    });
+                }
+                if (debouncedSearchTerm) {
+                    const qLower = debouncedSearchTerm.toLowerCase();
+                    list = list.filter((c) => {
+                        const haystack = `${c.title || ""} ${c.category || ""} ${c.description || ""} ${c.slug || ""}`.toLowerCase();
+                        return haystack.includes(qLower);
+                    });
+                }
+                const sliced = list.slice(0, targetPage * COURSES_PAGE_SIZE);
+                setCourses(sliced);
+                setPage(targetPage);
+                setTotalCourses(list.length);
+                setHasMore(sliced.length < list.length);
+            }
+        } catch (error) {
+            console.error("❌ Error fetching courses:", error);
+            if (!append) {
+                setCourses([]);
+                setTotalCourses(0);
+                setHasMore(false);
+            }
+        } finally {
+            if (requestId === fetchRequestIdRef.current) {
+                setLoading(false);
+                setLoadingMore(false);
+            }
+        }
+    }, [activeCategory, combinedSearchParam, searchQueries, debouncedSearchTerm]);
+
+    useEffect(() => {
+        if (!filtersReady) return;
+        fetchCoursesPage(1, false);
+    }, [filtersReady, fetchCoursesPage]);
+
+    const handleShowMoreCourses = () => {
+        if (loadingMore || !hasMore) return;
+        fetchCoursesPage(page + 1, true);
+    };
+
+    const categories = allCategories;
+    const filteredCourses = courses;
 
     const instructors = [
         {
@@ -568,35 +676,50 @@ export default function Courses() {
 
                         {/* Grid Area */}
                         <div className="courses-grid-container">
-                            <div className="grid-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-                                <h2>
-                                    {searchQueries.length > 0
-                                        ? `Search results for "${searchQueries.join(', ')}" (${filteredCourses.length})`
-                                        : `${activeCategory} (${filteredCourses.length})`}
-                                </h2>
-                                {searchQueries.length > 0 && (
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setSearchQueries([]);
-                                            if (typeof window !== "undefined") {
-                                                window.history.replaceState(null, '', '/courses');
-                                            }
-                                        }}
-                                        style={{
-                                            background: '#f5f3ff',
-                                            color: '#5f2eea',
-                                            border: '1px solid #ddd6fe',
-                                            borderRadius: '9999px',
-                                            padding: '6px 14px',
-                                            fontSize: '13px',
-                                            fontWeight: 600,
-                                            cursor: 'pointer'
-                                        }}
-                                    >
-                                        Clear Search &times;
-                                    </button>
-                                )}
+                            <div className="grid-header">
+                                <div className="grid-header-left">
+                                    <h2>
+                                        {searchQueries.length > 0
+                                            ? `Search results for "${searchQueries.join(', ')}" (${totalCourses})`
+                                            : `${activeCategory} (${totalCourses})`}
+                                    </h2>
+                                    {searchQueries.length > 0 && (
+                                        <button
+                                            type="button"
+                                            className="clear-url-search-btn"
+                                            onClick={() => {
+                                                setSearchQueries([]);
+                                                if (typeof window !== "undefined") {
+                                                    window.history.replaceState(null, '', '/courses');
+                                                }
+                                            }}
+                                        >
+                                            Clear Search &times;
+                                        </button>
+                                    )}
+                                </div>
+
+                                <div className="courses-search-box">
+                                    <FaSearch className="courses-search-icon" />
+                                    <input
+                                        type="text"
+                                        value={courseSearchTerm}
+                                        onChange={(e) => setCourseSearchTerm(e.target.value)}
+                                        placeholder="Search courses (e.g. Python, AWS, UI/UX)..."
+                                        aria-label="Search courses"
+                                    />
+                                    {courseSearchTerm && (
+                                        <button
+                                            type="button"
+                                            className="courses-search-clear"
+                                            onClick={() => setCourseSearchTerm("")}
+                                            aria-label="Clear course search"
+                                            title="Clear search"
+                                        >
+                                            <FaTimes />
+                                        </button>
+                                    )}
+                                </div>
                             </div>
 
                             {loading ? (
@@ -605,86 +728,139 @@ export default function Courses() {
                                 </div>
                             ) : filteredCourses.length === 0 ? (
                                 <div className="no-results">
-                                    <FaExclamationCircle />
-                                    <h3>No courses found in this category</h3>
-                                    <p>Try selecting another category or check back later.</p>
+                                    <div className="no-results-icon">
+                                        <FaSearch />
+                                    </div>
+                                    <h3>
+                                        {courseSearchTerm.trim()
+                                            ? `No courses matching "${courseSearchTerm.trim()}"`
+                                            : "No courses found in this category"}
+                                    </h3>
+                                    <p>Try a different keyword, switch categories, or reset filters to browse all programs.</p>
+                                    {(courseSearchTerm.trim() || searchQueries.length > 0 || activeCategory !== "All Courses") && (
+                                        <button
+                                            type="button"
+                                            className="reset-courses-btn"
+                                            onClick={() => {
+                                                setCourseSearchTerm("");
+                                                setSearchQueries([]);
+                                                setActiveCategory("All Courses");
+                                                if (typeof window !== "undefined") {
+                                                    window.history.replaceState(null, '', '/courses');
+                                                }
+                                            }}
+                                        >
+                                            Show All Courses
+                                        </button>
+                                    )}
                                 </div>
                             ) : (
-                                <motion.div
-                                    variants={containerVariants}
-                                    initial="hidden"
-                                    animate="visible"
-                                    className="courses-grid-v2"
-                                >
-                                    <AnimatePresence mode='popLayout'>
-                                        {filteredCourses.map((course, index) => {
-                                            const courseContent = typeof course.content === 'string' ? JSON.parse(course.content) : course.content;
-                                            const discountedPrice = courseContent?.hero?.prices?.discounted || "3,499";
-                                            const originalPrice = courseContent?.hero?.prices?.original || "3,999";
-                                            const rawDescription = course.description || courseContent?.aboutCourse?.description || "";
-                                            const cleanDescription = String(rawDescription)
-                                                .replace(/<[^>]+>/g, " ")
-                                                .replace(/&nbsp;/gi, " ")
-                                                .replace(/&amp;/gi, "&")
-                                                .replace(/&#39;/g, "'")
-                                                .replace(/&quot;/gi, '"')
-                                                .replace(/\s+/g, " ")
-                                                .trim();
-                                            const shortDescription = cleanDescription.length > 80
-                                                ? `${cleanDescription.slice(0, 80).trim()}...`
-                                                : cleanDescription;
+                                <>
+                                    <motion.div
+                                        variants={containerVariants}
+                                        initial="hidden"
+                                        animate="visible"
+                                        className="courses-grid-v2"
+                                    >
+                                        <AnimatePresence mode='popLayout'>
+                                            {filteredCourses.map((course, index) => {
+                                                const courseContent = typeof course.content === 'string' ? JSON.parse(course.content) : course.content;
+                                                const discountedPrice = courseContent?.hero?.prices?.discounted || "3,499";
+                                                const originalPrice = courseContent?.hero?.prices?.original || "3,999";
+                                                const rawDescription = course.description || courseContent?.aboutCourse?.description || "";
+                                                const cleanDescription = String(rawDescription)
+                                                    .replace(/<[^>]+>/g, " ")
+                                                    .replace(/&nbsp;/gi, " ")
+                                                    .replace(/&amp;/gi, "&")
+                                                    .replace(/&#39;/g, "'")
+                                                    .replace(/&quot;/gi, '"')
+                                                    .replace(/\s+/g, " ")
+                                                    .trim();
+                                                const shortDescription = cleanDescription.length > 80
+                                                    ? `${cleanDescription.slice(0, 80).trim()}...`
+                                                    : cleanDescription;
 
-                                            return (
-                                                <motion.div
-                                                    key={course.id || index}
-                                                    variants={itemVariants}
-                                                    layout
-                                                    className="course-card-v2"
-                                                >
-                                                    <Link href={`/courses/${course.slug}`} className="card-inner" target="_blank">
-                                                        <div className="card-banner">
-                                                            {index % 3 === 0 && <div className="new-badge">Newly Updated</div>}
-                                                            <img
-                                                                src={course.image || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3'}
-                                                                alt={course.title}
-                                                            />
-                                                        </div>
+                                                return (
+                                                    <motion.div
+                                                        key={course.id || index}
+                                                        variants={itemVariants}
+                                                        layout
+                                                        className="course-card-v2"
+                                                    >
+                                                        <Link href={`/courses/${course.slug}`} className="card-inner" target="_blank">
+                                                            <div className="card-banner">
+                                                                {index % 3 === 0 && <div className="new-badge">Newly Updated</div>}
+                                                                <img
+                                                                    src={course.image || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3'}
+                                                                    alt={course.title}
+                                                                />
+                                                            </div>
 
-                                                        <div className="card-body">
-                                                            <div className="card-badges-row" style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
-                                                                <div className="badge rating">
-                                                                    <FaStar style={{ fontSize: '10px' }} /> 4.5
+                                                            <div className="card-body">
+                                                                <div className="card-badges-row" style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
+                                                                    <div className="badge rating">
+                                                                        <FaStar style={{ fontSize: '10px' }} /> 4.5
+                                                                    </div>
+                                                                    <div className="badge learners">
+                                                                        1,28,094 learners
+                                                                    </div>
                                                                 </div>
-                                                                <div className="badge learners">
-                                                                    1,28,094 learners
+
+                                                                <h3 className="course-name">{course.title}</h3>
+                                                                {shortDescription && (
+                                                                    <p className="course-short-desc">
+                                                                        {shortDescription}
+                                                                    </p>
+                                                                )}
+
+                                                                <div className="course-stats">
+                                                                    <span className="stat">8 weeks</span>
+                                                                    <span className="stat-separator">•</span>
+                                                                    <span className="stat">English, हिन्दी</span>
                                                                 </div>
                                                             </div>
 
-                                                            <h3 className="course-name">{course.title}</h3>
-                                                            {shortDescription && (
-                                                                <p className="course-short-desc">
-                                                                    {shortDescription}
-                                                                </p>
-                                                            )}
-
-                                                            <div className="course-stats">
-                                                                <span className="stat">8 weeks</span>
-                                                                <span className="stat-separator">•</span>
-                                                                <span className="stat">English, हिन्दी</span>
+                                                            <div className="card-footer-v2">
+                                                                <div className="know-more">
+                                                                    Know more <FaChevronRight style={{ fontSize: '10px' }} />
+                                                                </div>
                                                             </div>
-                                                        </div>
+                                                        </Link>
+                                                    </motion.div>
+                                                );
+                                            })}
+                                        </AnimatePresence>
+                                    </motion.div>
 
-                                                        <div className="card-footer-v2">
-                                                            <div className="know-more">
-                                                                Know more <FaChevronRight style={{ fontSize: '10px' }} />
-                                                            </div>
-                                                        </div>
-                                                    </Link>
-                                                </motion.div>
-                                            );
-                                        })}
-                                    </AnimatePresence>
-                                </motion.div>
+                                    {hasMore && (
+                                        <div className="courses-load-more-wrap">
+                                            <p className="courses-showing-count">
+                                                Showing <strong>{filteredCourses.length}</strong> of <strong>{totalCourses}</strong> courses
+                                            </p>
+                                            <button
+                                                type="button"
+                                                className="show-more-courses-btn"
+                                                onClick={handleShowMoreCourses}
+                                                disabled={loadingMore}
+                                            >
+                                                {loadingMore ? (
+                                                    <>
+                                                        <span className="btn-mini-spinner" aria-hidden="true" />
+                                                        <span>Loading more courses...</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <span>Show More Courses</span>
+                                                        <span className="show-more-badge">
+                                                            +{Math.min(COURSES_PAGE_SIZE, Math.max(0, totalCourses - filteredCourses.length))}
+                                                        </span>
+                                                        <FaChevronDown className="show-more-chevron" />
+                                                    </>
+                                                )}
+                                            </button>
+                                        </div>
+                                    )}
+                                </>
                             )}
                         </div>
                     </div>
