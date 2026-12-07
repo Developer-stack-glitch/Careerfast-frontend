@@ -63,6 +63,27 @@ import { motion, AnimatePresence } from "framer-motion";
 import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
+
+const MONTH_SHORT_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Format a batch date deterministically across server and client locales/timezones. */
+function formatBatchDate(dateValue) {
+    if (typeof dateValue === "string") {
+        const isoDateMatch = dateValue.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (isoDateMatch) {
+            const year = Number(isoDateMatch[1]);
+            const monthIndex = Number(isoDateMatch[2]) - 1;
+            const day = Number(isoDateMatch[3]);
+            if (monthIndex >= 0 && monthIndex < 12) {
+                return `${day}-${MONTH_SHORT_NAMES[monthIndex]}-${year}`;
+            }
+        }
+    }
+    const parsed = new Date(dateValue);
+    if (isNaN(parsed.getTime())) return dateValue;
+    return `${parsed.getUTCDate()}-${MONTH_SHORT_NAMES[parsed.getUTCMonth()]}-${parsed.getUTCFullYear()}`;
+}
+
 export default function CourseSingle({ initialCourse = null, initialRelatedCourses = [] }) {
     const params = useParams();
     const { slug } = params;
@@ -287,7 +308,7 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
             image: "https://www.learnovita.com/wp-content/uploads/2026/05/careerfast-certificate-new.jpeg"
         },
         {
-            title: "Course Completion Certificate",
+            title: "Internship Completion Certificate",
             subtitle: "Validates your skill acquisition",
             image: "https://www.learnovita.com/wp-content/uploads/2026/05/qubinex-certificate-new.jpeg"
         },
@@ -1664,7 +1685,7 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                         <img src="https://qubinex.com/wp-content/uploads/2025/01/q-logo.png" alt="Qubinex" />
                                     </div>
                                     <div className="collab-logo-wrapper1">
-                                        <img src="https://www.linkplux.com/wp-content/uploads/2023/11/cropped-Linkplux-Chennai.png" alt="LINKPLUX" />
+                                        <img src="https://www.careerfast.in/_next/static/media/careerfastlogofinal.0nplzw.k4hsr8.png" alt="LINKPLUX" />
                                     </div>
                                 </div>
                             </div>
@@ -1727,9 +1748,7 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                         { date: '2026-06-15', type: 'Weekday', days: 'MON - FRI', slot: 'Mor | Aft | Eve - Slot' },
                                         { date: '2026-06-10', type: 'Weekday', days: 'MON - FRI', slot: 'Mor | Aft | Eve - Slot' }
                                     ]).map((batch, idx) => {
-                                        // Formatting the date
-                                        const d = new Date(batch.date);
-                                        const formattedDate = isNaN(d.getTime()) ? batch.date : `${d.getDate()}-${d.toLocaleString('default', { month: 'short' })}-${d.getFullYear()}`;
+                                        const formattedDate = formatBatchDate(batch.date);
                                         return (
                                             <div className="batch-item-pro" key={idx}>
                                                 <div className="batch-date-col">
@@ -2145,7 +2164,7 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                 <div className="promo-enquiry-text">Need custom pricing?</div>
                                 <div className="promo-enquiry-actions">
                                     <button className="promo-enquiry-btn" onClick={() => setShowEnquiryPopup(true)}>ENQUIRY NOW</button>
-                                    <a href="https://wa.me/919711526942" className="promo-whatsapp-btn" target="_blank" rel="noopener noreferrer">
+                                    <a href="https://wa.me/917669100251" className="promo-whatsapp-btn" target="_blank" rel="noopener noreferrer">
                                         <FaWhatsapp className="promo-wa-icon" />
                                     </a>
                                 </div>

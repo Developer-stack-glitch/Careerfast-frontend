@@ -307,7 +307,7 @@ export default function UserProfile() {
               ) : sideBar === "viewed" ? (
                 <RecentlyViewed />
               ) : sideBar === "settings" ? (
-                <Settings />
+                <Settings hideHeader />
               ) : sideBar === "accountsettings" ? (
                 <AccountSettings />
               ) : sideBar === "applied" ? (

@@ -1914,6 +1914,34 @@ export const deleteUser = async (id) => {
   }
 };
 
+export const updateCandidateProfileStatus = async (payload) => {
+  try {
+    const token = localStorage.getItem("AccessToken");
+    if (!token) throw new Error("No AccessToken found");
+    const response = await api.put("/api/candidate/profile-status", payload, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    clearApiCache("/api/getUserProfile");
+    return response;
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const deleteCandidateProfile = async () => {
+  try {
+    const token = localStorage.getItem("AccessToken");
+    if (!token) throw new Error("No AccessToken found");
+    const response = await api.delete("/api/candidate/profile", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    clearApiCache("/api/getUserProfile");
+    return response;
+  } catch (error) {
+    throw error;
+  }
+};
+
 export const searchCandidatesAPI = async (payload) => {
   try {
     const response = await api.get("/api/candidates/search", { params: payload });

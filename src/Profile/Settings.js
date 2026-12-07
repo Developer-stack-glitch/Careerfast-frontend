@@ -13,6 +13,7 @@ import {
   Divider,
   Space,
   Tabs,
+  Tag,
 } from "antd";
 import {
   EyeInvisibleOutlined,
@@ -21,10 +22,18 @@ import {
   LockOutlined,
   UserOutlined,
   SafetyOutlined,
+  PauseCircleOutlined,
+  PlayCircleOutlined,
+  DeleteOutlined,
 } from "@ant-design/icons";
 import { motion } from "framer-motion";
-import { changePassword } from "../ApiService/action";
+import { changePassword, getUserProfile, updateVisibility } from "../ApiService/action";
 import { confirmPasswordValidation, passwordValidator } from "../Common/Validation";
+import {
+  DeactivateProfileModal,
+  DeleteProfileModal,
+  activateCandidateProfile,
+} from "./CandidateAccountActionsModal";
 
 const { Title, Text } = Typography;
 
@@ -160,14 +169,27 @@ const PasswordInput = (props) => (
 );
 
 /* ---------- Component ---------- */
-export default function Settings() {
+export default function Settings({ hideHeader = false }) {
   const [loginUserId, setLoginUserId] = useState(null);
+  const [userEmail, setUserEmail] = useState("");
+  const [roleId, setRoleId] = useState(null);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [activeTab, setActiveTab] = useState("notifications");
   const [newPasswordError, setNewPasswordError] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
+  const [visibilityMode, setVisibilityMode] = useState("Limited");
+  const [hiddenCompanies, setHiddenCompanies] = useState([]);
+  const [allowContact, setAllowContact] = useState(true);
+  const [showInSearch, setShowInSearch] = useState(true);
+  const [savingVisibility, setSavingVisibility] = useState(false);
+  const [isProfileActive, setIsProfileActive] = useState(true);
+  const [profileDeactivatedAt, setProfileDeactivatedAt] = useState(null);
+  const [profileDeactivationReason, setProfileDeactivationReason] = useState(null);
+  const [isDeactivateModalOpen, setIsDeactivateModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isActivatingProfile, setIsActivatingProfile] = useState(false);
 
   useEffect(() => {
     try {
@@ -175,11 +197,75 @@ export default function Settings() {
       if (stored) {
         const loginDetails = JSON.parse(stored);
         setLoginUserId(loginDetails.id);
+        setUserEmail(loginDetails.email || "");
+        setRoleId(loginDetails.role_id || null);
       }
     } catch (error) {
       console.error("Invalid JSON in localStorage", error);
     }
   }, []);
+
+  useEffect(() => {
+    if (!loginUserId) return;
+    const loadProfileSettings = async () => {
+      try {
+        const res = await getUserProfile({ user_id: loginUserId });
+        const profile = res?.data?.data;
+        if (profile) {
+          setUserEmail(profile.email || "");
+          setVisibilityMode(profile.visibility_mode || "Limited");
+          setHiddenCompanies(Array.isArray(profile.hidden_companies) ? profile.hidden_companies : []);
+          setAllowContact(profile.allow_contact !== undefined ? Boolean(profile.allow_contact) : true);
+          setShowInSearch(profile.show_in_search !== undefined ? Boolean(profile.show_in_search) : true);
+          setIsProfileActive(
+            profile.is_profile_active === undefined || profile.is_profile_active === null
+              ? true
+              : Boolean(profile.is_profile_active)
+          );
+          setProfileDeactivatedAt(profile.profile_deactivated_at || null);
+          setProfileDeactivationReason(profile.profile_deactivation_reason || null);
+        }
+      } catch (err) {
+        console.error("Failed to fetch profile settings:", err);
+      }
+    };
+    loadProfileSettings();
+  }, [loginUserId]);
+
+  const handleVisibilityChange = async (nextMode) => {
+    setVisibilityMode(nextMode);
+    if (!loginUserId) return;
+    try {
+      setSavingVisibility(true);
+      await updateVisibility({
+        visibility_mode: nextMode,
+        hidden_companies: hiddenCompanies,
+        allow_contact: allowContact,
+        show_in_search: showInSearch,
+        user_id: loginUserId,
+      });
+      message.success(`Profile visibility updated to ${nextMode}`);
+    } catch (err) {
+      message.error("Failed to update profile visibility");
+    } finally {
+      setSavingVisibility(false);
+    }
+  };
+
+  const handleActivateProfile = async () => {
+    try {
+      setIsActivatingProfile(true);
+      await activateCandidateProfile();
+      setIsProfileActive(true);
+      setProfileDeactivatedAt(null);
+      setProfileDeactivationReason(null);
+      message.success("Profile activated successfully! Recruiters can now discover you.");
+    } catch (err) {
+      message.error(err?.response?.data?.message || "Failed to activate profile.");
+    } finally {
+      setIsActivatingProfile(false);
+    }
+  };
 
   const handleChangePassword = async () => {
     if (!currentPassword || currentPassword.trim() === "") {
@@ -224,7 +310,7 @@ export default function Settings() {
 
   return (
     <div>
-      <Header />
+      {!hideHeader && <Header />}
       <SettingsContainer
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -395,22 +481,104 @@ export default function Settings() {
               ),
               children: (
                 <SettingCard>
-                  <SettingItem style={{ borderBottom: 'none' }}>
+                  <SettingItem>
                     <SettingContent>
                       <SettingTitle>Profile Visibility</SettingTitle>
                       <SettingDescription>
-                        Choose whether your profile is visible to search engines.
+                        Choose who can discover your profile in recruiter and search engine results.
                       </SettingDescription>
                     </SettingContent>
                     <Select
-                      defaultValue="Public"
-                      style={{ width: 140 }}
+                      value={visibilityMode}
+                      onChange={handleVisibilityChange}
+                      loading={savingVisibility}
+                      style={{ width: 150 }}
                       options={[
                         { value: "Public", label: "Public" },
+                        { value: "Limited", label: "Limited" },
                         { value: "Private", label: "Private" },
                       ]}
                     />
                   </SettingItem>
+
+                  {Number(roleId) !== 1 && (
+                    <>
+                      <SettingItem>
+                        <SettingContent>
+                          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+                            <SettingTitle style={{ marginBottom: 0 }}>
+                              Profile Status
+                            </SettingTitle>
+                            <Tag
+                              color={isProfileActive ? "success" : "warning"}
+                              style={{ borderRadius: 999, fontWeight: 600 }}
+                            >
+                              {isProfileActive ? "Active" : "Temporarily Deactivated"}
+                            </Tag>
+                          </div>
+                          <SettingDescription>
+                            {isProfileActive
+                              ? "Temporarily deactivate your profile to hide it from recruiters while keeping your applications, resume, and saved jobs intact."
+                              : `Your profile is hidden from recruiters${profileDeactivationReason ? ` (Reason: ${profileDeactivationReason})` : ""}. Activate it anytime to resume receiving opportunities.`}
+                          </SettingDescription>
+                        </SettingContent>
+                        {isProfileActive ? (
+                          <Button
+                            icon={<PauseCircleOutlined />}
+                            onClick={() => setIsDeactivateModalOpen(true)}
+                            style={{
+                              borderColor: "#fdba74",
+                              color: "#c2410c",
+                              background: "#fff7ed",
+                              fontWeight: 600,
+                              height: 40,
+                              borderRadius: 8,
+                            }}
+                          >
+                            Temporarily Deactivate
+                          </Button>
+                        ) : (
+                          <Button
+                            type="primary"
+                            icon={<PlayCircleOutlined />}
+                            loading={isActivatingProfile}
+                            onClick={handleActivateProfile}
+                            style={{
+                              background: "#16a34a",
+                              borderColor: "#16a34a",
+                              fontWeight: 600,
+                              height: 40,
+                              borderRadius: 8,
+                            }}
+                          >
+                            Activate Profile
+                          </Button>
+                        )}
+                      </SettingItem>
+
+                      <SettingItem style={{ borderBottom: "none", paddingBottom: 4 }}>
+                        <SettingContent>
+                          <SettingTitle style={{ color: "#dc2626" }}>Delete Profile</SettingTitle>
+                          <SettingDescription>
+                            Permanently delete your candidate profile, resume, job applications, saved jobs, and account credentials from our database. This cannot be undone.
+                          </SettingDescription>
+                        </SettingContent>
+                        <Button
+                          danger
+                          type="primary"
+                          icon={<DeleteOutlined />}
+                          onClick={() => setIsDeleteModalOpen(true)}
+                          style={{
+                            fontWeight: 600,
+                            height: 40,
+                            borderRadius: 8,
+                          }}
+                        >
+                          Delete Profile
+                        </Button>
+                      </SettingItem>
+                    </>
+                  )}
                 </SettingCard>
               ),
             },
@@ -451,6 +619,22 @@ export default function Settings() {
         />
 
       </SettingsContainer>
+
+      <DeactivateProfileModal
+        open={isDeactivateModalOpen}
+        onClose={() => setIsDeactivateModalOpen(false)}
+        onSuccess={(updated) => {
+          setIsProfileActive(false);
+          setProfileDeactivatedAt(updated?.profile_deactivated_at || new Date().toISOString());
+          setProfileDeactivationReason(updated?.profile_deactivation_reason || null);
+        }}
+      />
+
+      <DeleteProfileModal
+        open={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        userEmail={userEmail}
+      />
     </div>
   );
 }

@@ -17,7 +17,13 @@ import {
   Empty,
   Skeleton,
   Alert,
+  Dropdown,
 } from "antd";
+import {
+  DeactivateProfileModal,
+  DeleteProfileModal,
+  activateCandidateProfile,
+} from "./CandidateAccountActionsModal";
 import toast from "react-hot-toast";
 import { CommonToaster } from "../Common/CommonToaster";
 
@@ -96,6 +102,11 @@ import {
   Trash2,
   X,
   BarChart,
+  PauseCircle,
+  PlayCircle,
+  MoreVertical,
+  Settings as SettingsIcon,
+  AlertTriangle,
 } from "lucide-react";
 import {
   CheckCircleFilled,
@@ -266,6 +277,28 @@ export default function MainProfile() {
   const [newInterest, setNewInterest] = useState("");
   const [editingEduId, setEditingEduId] = useState(null);
   const [editingProjId, setEditingProjId] = useState(null);
+  const [isProfileActive, setIsProfileActive] = useState(true);
+  const [profileDeactivatedAt, setProfileDeactivatedAt] = useState(null);
+  const [profileDeactivationReason, setProfileDeactivationReason] = useState(null);
+  const [isDeactivateModalOpen, setIsDeactivateModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isActivatingProfile, setIsActivatingProfile] = useState(false);
+
+  const handleActivateProfile = async () => {
+    try {
+      setIsActivatingProfile(true);
+      const updated = await activateCandidateProfile();
+      setIsProfileActive(true);
+      setProfileDeactivatedAt(null);
+      setProfileDeactivationReason(null);
+      message.success("Your profile is now active and visible to recruiters!");
+      return updated;
+    } catch (error) {
+      message.error(error?.response?.data?.message || "Failed to activate profile.");
+    } finally {
+      setIsActivatingProfile(false);
+    }
+  };
 
   //
   const [form] = Form.useForm();
@@ -737,6 +770,13 @@ export default function MainProfile() {
         setExperienceType(profile.experince_type || "");
         setUserTypeActiveButton(profile.user_type || "");
         setGenderActiveButton(profile.gender || "");
+        setIsProfileActive(
+          profile.is_profile_active === undefined || profile.is_profile_active === null
+            ? true
+            : Boolean(profile.is_profile_active)
+        );
+        setProfileDeactivatedAt(profile.profile_deactivated_at || null);
+        setProfileDeactivationReason(profile.profile_deactivation_reason || null);
 
 
 
@@ -4750,6 +4790,71 @@ export default function MainProfile() {
   return (
     <>
       <div className="candidate-profile-page-wrapper">
+        {!isProfileActive && (
+          <div
+            style={{
+              background: "linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%)",
+              border: "1px solid #fdba74",
+              borderRadius: 16,
+              padding: "14px 18px",
+              marginBottom: 18,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 16,
+              flexWrap: "wrap",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, minWidth: 240 }}>
+              <div
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
+                  background: "#ea580c",
+                  color: "#ffffff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <PauseCircle size={20} />
+              </div>
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: "#9a3412" }}>
+                  Your profile is temporarily deactivated
+                </div>
+                <div style={{ fontSize: 12.5, color: "#7c2d12", marginTop: 2 }}>
+                  Your profile is hidden from recruiters and job invites. Your saved data and applications are safe.
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleActivateProfile}
+              disabled={isActivatingProfile}
+              style={{
+                background: "#16a34a",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: 10,
+                padding: "9px 18px",
+                fontSize: 13,
+                fontWeight: 600,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 7,
+                cursor: isActivatingProfile ? "not-allowed" : "pointer",
+                opacity: isActivatingProfile ? 0.7 : 1,
+                boxShadow: "0 2px 8px rgba(22, 163, 74, 0.25)",
+              }}
+            >
+              <PlayCircle size={15} />
+              <span>{isActivatingProfile ? "Activating..." : "Activate Profile"}</span>
+            </button>
+          </div>
+        )}
         {/* TOP PROFILE HEADER CARD */}
         <div className="profile-hero-card">
           {/* Subtle Decorative Ambient Background Glows */}
@@ -4855,9 +4960,23 @@ export default function MainProfile() {
                   <span className="profile-verified-badge" title="Verified Candidate">
                     <CheckCircle2 size={16} fill="#6800ad" color="#ffffff" />
                   </span>
-                  <span className="profile-status-badge">
-                    <span className="profile-status-dot" />
-                    Active
+                  <span
+                    className="profile-status-badge"
+                    style={
+                      !isProfileActive
+                        ? {
+                          backgroundColor: "#fff7ed",
+                          color: "#c2410c",
+                          borderColor: "#fdba74",
+                        }
+                        : undefined
+                    }
+                  >
+                    <span
+                      className="profile-status-dot"
+                      style={!isProfileActive ? { backgroundColor: "#ea580c" } : undefined}
+                    />
+                    {isProfileActive ? "Active" : "Deactivated"}
                   </span>
                 </div>
 
@@ -5003,6 +5122,45 @@ export default function MainProfile() {
                   <MdEdit size={14} />
                   <span>Edit Profile</span>
                 </button>
+
+                <Dropdown
+                  trigger={["click"]}
+                  placement="bottomRight"
+                  menu={{
+                    items: [
+                      isProfileActive
+                        ? {
+                          key: "deactivate",
+                          icon: <PauseCircle size={15} color="#ea580c" />,
+                          label: "Temporarily Deactivate Profile",
+                          onClick: () => setIsDeactivateModalOpen(true),
+                        }
+                        : {
+                          key: "activate",
+                          icon: <PlayCircle size={15} color="#16a34a" />,
+                          label: isActivatingProfile ? "Activating..." : "Activate Profile",
+                          onClick: handleActivateProfile,
+                        },
+                      { type: "divider" },
+                      {
+                        key: "delete",
+                        danger: true,
+                        icon: <Trash2 size={15} />,
+                        label: "Delete Profile",
+                        onClick: () => setIsDeleteModalOpen(true),
+                      },
+                    ],
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="profile-btn-icon"
+                    title="Profile Status & Account Options"
+                    aria-label="Profile Status & Account Options"
+                  >
+                    <MoreVertical size={16} />
+                  </button>
+                </Dropdown>
               </div>
 
               {updatedAt && (
@@ -6423,6 +6581,103 @@ export default function MainProfile() {
               </div>
             </div>
 
+            {/* 7. Profile Status & Account Management Card */}
+            <div className="section-card">
+              <div className="section-card-header">
+                <div className="section-title-wrap">
+                  <ShieldCheck size={16} className="section-header-icon" />
+                  <h3 className="section-title">Profile Status & Account</h3>
+                </div>
+                <Tag
+                  color={isProfileActive ? "success" : "warning"}
+                  style={{ margin: 0, borderRadius: 999, fontWeight: 600 }}
+                >
+                  {isProfileActive ? "Active" : "Deactivated"}
+                </Tag>
+              </div>
+
+              <p style={{ fontSize: 12.5, color: "#64748b", lineHeight: 1.55, marginBottom: 14 }}>
+                {isProfileActive
+                  ? "Your profile is currently active and discoverable by recruiters. You can temporarily pause visibility or permanently delete your account."
+                  : `Your profile is temporarily deactivated${profileDeactivationReason ? ` (${profileDeactivationReason})` : ""} and hidden from recruiters.`}
+              </p>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {isProfileActive ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsDeactivateModalOpen(true)}
+                    style={{
+                      width: "100%",
+                      padding: "9px 14px",
+                      borderRadius: 10,
+                      border: "1px solid #fed7aa",
+                      background: "#fff7ed",
+                      color: "#c2410c",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 7,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <PauseCircle size={15} />
+                    <span>Temporarily Deactivate Profile</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleActivateProfile}
+                    disabled={isActivatingProfile}
+                    style={{
+                      width: "100%",
+                      padding: "9px 14px",
+                      borderRadius: 10,
+                      border: "1px solid #86efac",
+                      background: "#16a34a",
+                      color: "#ffffff",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 7,
+                      cursor: isActivatingProfile ? "not-allowed" : "pointer",
+                      opacity: isActivatingProfile ? 0.7 : 1,
+                    }}
+                  >
+                    <PlayCircle size={15} />
+                    <span>{isActivatingProfile ? "Activating..." : "Activate Profile"}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setIsDeleteModalOpen(true)}
+                  style={{
+                    width: "100%",
+                    padding: "9px 14px",
+                    borderRadius: 10,
+                    border: "1px solid #fecaca",
+                    background: "#fef2f2",
+                    color: "#dc2626",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 7,
+                    cursor: "pointer",
+                  }}
+                >
+                  <Trash2 size={15} />
+                  <span>Delete Profile</span>
+                </button>
+              </div>
+            </div>
+
           </div>
         </div>
       </div>
@@ -6529,6 +6784,22 @@ export default function MainProfile() {
           </div>
         )}
       </Drawer>
+
+      <DeactivateProfileModal
+        open={isDeactivateModalOpen}
+        onClose={() => setIsDeactivateModalOpen(false)}
+        onSuccess={(updated) => {
+          setIsProfileActive(false);
+          setProfileDeactivatedAt(updated?.profile_deactivated_at || new Date().toISOString());
+          setProfileDeactivationReason(updated?.profile_deactivation_reason || null);
+        }}
+      />
+
+      <DeleteProfileModal
+        open={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        userEmail={email}
+      />
     </>
   );
 }

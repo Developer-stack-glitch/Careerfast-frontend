@@ -1550,7 +1550,7 @@ export default function Header({ noSticky = false, showSearch }) {
                     ? [
                       { title: "Dashboard", path: "/candidate-profile/mainprofile", icon: <LayoutDashboard size={18} /> },
                       { title: "Wishlist", path: "/candidate-profile/wishlist", icon: <HeartOutlined /> },
-                      { title: "Account Settings", path: "/candidate-profile/accountsettings", icon: <SettingOutlined /> },
+                      { title: "Account Settings", path: "/candidate-profile/settings", icon: <SettingOutlined /> },
                       { title: "Applied Jobs", path: "/candidate-profile/applied", icon: <UserAddOutlined />, showArrow: true },
                       { title: "Job Invites (Nvites)", path: "/candidate-profile/invites", icon: <FileCheck />, showArrow: true, badge: nvitesCount },
                     ]

@@ -588,6 +588,7 @@
   overflow-y: auto;
   scrollbar-width: none;
 }
+
 .drawer-sidebar::-webkit-scrollbar {
   display: none;
 }
@@ -624,6 +625,7 @@
   color: #64748b;
   transition: all 0.2s ease;
 }
+
 .drawer-close-btn:hover {
   background: #f1f5f9;
   color: #0f172a;
@@ -657,6 +659,7 @@
   transition: all 0.15s ease;
   position: relative;
 }
+
 .drawer-nav-item:hover {
   background: #f1f5f9;
 }
@@ -722,6 +725,7 @@
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
+
 .drawer-content-body::-webkit-scrollbar {
   display: none;
 }
@@ -732,9 +736,11 @@
     width: 220px;
     min-width: 220px;
   }
+
   .drawer-content-body {
     padding: 20px 16px 32px;
   }
+
   .drawer-content-header {
     padding: 16px 16px 12px;
   }
@@ -1808,7 +1814,6 @@
 
 .card-inner {
   display: flex;
-  padding: 20px 20px;
   gap: 1.75rem;
 }
 

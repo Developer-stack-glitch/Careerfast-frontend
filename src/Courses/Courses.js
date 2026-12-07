@@ -1,7 +1,29 @@
 'use client';
 import React, { useEffect, useState, useMemo } from "react";
 import { getAllCourses } from "../ApiService/action";
-import { FaClock, FaExclamationCircle, FaStar, FaUsers, FaGlobe, FaChevronRight, FaTelegramPlane, FaBolt, FaCheck, FaBriefcase, FaPlayCircle } from "react-icons/fa";
+import {
+    FaClock,
+    FaExclamationCircle,
+    FaStar,
+    FaUsers,
+    FaGlobe,
+    FaChevronRight,
+    FaChevronDown,
+    FaArrowRight,
+    FaTelegramPlane,
+    FaBolt,
+    FaCheck,
+    FaBriefcase,
+    FaPlayCircle,
+    FaLaptopCode,
+    FaAward,
+    FaCompass,
+    FaCode,
+    FaRocket,
+    FaUserTie,
+    FaHeadset,
+    FaPhoneAlt
+} from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
 import "../css/PostCourse.css";
 import Header from "../Header/Header";
@@ -109,6 +131,7 @@ export default function Courses() {
     const [loading, setLoading] = useState(true);
     const [activeCategory, setActiveCategory] = useState("All Courses");
     const [searchQueries, setSearchQueries] = useState([]);
+    const [openFaqIndex, setOpenFaqIndex] = useState(0);
 
     const scrollToCourses = () => {
         const el = document.getElementById('courses-section');
@@ -186,28 +209,142 @@ export default function Courses() {
             role: "Educator, Web Development",
             details: ["Ex-CodeChef, Internshala", "NIT Durgapur alumnus"],
             exp: "12",
-            image: "https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=400&h=400&auto=format&fit=crop"
+            image: "/images/educators/anuj-kalbalia.jpg"
         },
         {
             name: "Tripta Singh (Ex-McKinsey)",
             role: "Educator, Advanced Excel",
             details: ["Ex-Director of Content Development, Knowledge Platform", "LSE Alumna"],
             exp: "11",
-            image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=400&h=400&auto=format&fit=crop"
+            image: "/images/educators/tripta-singh.jpg"
         },
         {
             name: "Kunal Jain (Ex-Capital One)",
             role: "Educator, Data Science",
             details: ["Ex-Aviva, IIT Bombay alumnus", "Founder of Analytics Vidhya"],
             exp: "15",
-            image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?q=80&w=400&h=400&auto=format&fit=crop"
+            image: "/images/educators/kunal-jain.jpg"
         },
         {
             name: "Geetika Singh (Ex-HSBC)",
             role: "Educator, Human Resource Management",
             details: ["Ex-Accenture, Google, Uber, & Hero MotoCorp.", "University of Essex alumna"],
             exp: "12",
-            image: "https://images.unsplash.com/photo-1580489944761-15a19d654956?q=80&w=400&h=400&auto=format&fit=crop"
+            image: "/images/educators/geetika-singh.jpg"
+        }
+    ];
+
+    const heroTracks = [
+        {
+            themeClass: "blue-theme",
+            badgeClass: "blue",
+            badge: "MOST POPULAR",
+            title: "Get certified",
+            description: "Master in-demand skills with industry-recognized certifications.",
+            tags: ["Web Development", "Python", "Data Science", "Digital Marketing"],
+            features: ["100% Online", "Certificate Included", "Practical Projects"],
+            ctaLabel: "Explore Certification Courses",
+            btnClass: "blue-btn",
+            imageSrc: "https://training-uploads.internshala.com/homepage/media/new_stt_banner/banner-1920.png?v=v2",
+            imageAlt: "Certified learner holding training certificate"
+        },
+        {
+            themeClass: "yellow-theme",
+            badgeClass: "orange",
+            badge: "CAREER TRANSFORMATION",
+            title: "Get hired faster",
+            description: "Accelerate your career journey with Job-Guaranteed programs.",
+            tags: ["Full Stack Developer", "Data Science", "Digital Marketing", "HR Management"],
+            features: ["Placement Guarantee", "1-on-1 Mentorship", "Mock Interviews"],
+            ctaLabel: "Explore Career Launchpads",
+            btnClass: "orange-btn",
+            imageSrc: "https://training-uploads.internshala.com/homepage/media/new_pgc_banner/banner-1920.png?v=v2",
+            imageAlt: "Graduate holding offer letter"
+        }
+    ];
+
+    const advantages = [
+        {
+            tag: "01 · Curriculum",
+            tone: "indigo",
+            icon: <FaLaptopCode />,
+            title: "Industry-grade content",
+            description: "Structured modules built with practitioners from Google, IBM, and McKinsey so every concept translates directly to real workflows.",
+            highlight: "Hands-on practical learning"
+        },
+        {
+            tag: "02 · Career Support",
+            tone: "orange",
+            icon: <FaBriefcase />,
+            title: "100% Placement Assistance",
+            description: "Dedicated resume optimization, mock technical interviews, and curated hiring referrals designed to help you land interviews faster.",
+            highlight: "To help you launch your career"
+        },
+        {
+            tag: "03 · Credentials",
+            tone: "emerald",
+            icon: <FaAward />,
+            title: "Excellence Certified",
+            description: "Earn a verifiable, industry-recognized completion certificate that signals job readiness across technical and business roles.",
+            highlight: "Recognized by 180K+ companies"
+        }
+    ];
+
+    const learningJourney = [
+        {
+            step: "Step 01",
+            icon: <FaCompass />,
+            title: "Choose your track",
+            description: "Select a certification course or job-ready launchpad aligned with your target role and current skill level.",
+            outcome: "Guided skill path"
+        },
+        {
+            step: "Step 02",
+            icon: <FaCode />,
+            title: "Master core concepts",
+            description: "Learn through concise video lessons, interactive exercises, and weekly milestones built for busy schedules.",
+            outcome: "Mentor doubt support"
+        },
+        {
+            step: "Step 03",
+            icon: <FaRocket />,
+            title: "Ship real projects",
+            description: "Apply everything by building industry-grade capstone projects and a recruiter-ready portfolio on GitHub or live web.",
+            outcome: "Verified capstone work"
+        },
+        {
+            step: "Step 04",
+            icon: <FaUserTie />,
+            title: "Crack interviews",
+            description: "Refine your resume, run 1-on-1 mock interviews, and connect directly with CareerFast hiring partners.",
+            outcome: "Placement assistance"
+        }
+    ];
+
+    const courseFaqs = [
+        {
+            question: "Are CareerFast courses suitable for complete beginners?",
+            answer: "Yes. Every foundational track starts from first principles with step-by-step walkthroughs, downloadable cheat sheets, and guided assignments before progressing to advanced real-world projects."
+        },
+        {
+            question: "Will I receive an industry-recognized certificate upon completion?",
+            answer: "Yes. Once you complete the modules and submit your final project or assessment, you receive a verified CareerFast digital certificate that you can attach directly to your LinkedIn profile and resume."
+        },
+        {
+            question: "How does the 100% Placement Assistance work?",
+            answer: "Our career services team supports you with ATS-friendly resume reviews, LinkedIn & portfolio audits, mock interview sessions, and priority access to relevant job and internship openings from our 180K+ hiring partner network."
+        },
+        {
+            question: "Are the classes self-paced, and how long can I access the material?",
+            answer: "Courses are designed with flexible, 100% online scheduling so college students and working professionals can learn at their own pace without sacrificing depth or project practice."
+        },
+        {
+            question: "What kind of practical projects will I build during training?",
+            answer: "Depending on your track, you will build production-style web applications, automated Python workflows, end-to-end data analytics dashboards, or full-funnel digital marketing campaigns."
+        },
+        {
+            question: "How are technical doubts and blockers resolved?",
+            answer: "You get dedicated Q&A and mentor support inside the learning portal so you never stay stuck on a bug, assignment, or concept for long."
         }
     ];
 
@@ -240,93 +377,101 @@ export default function Courses() {
                 <div className="courses-hero-v2">
                     <div className="hero-container">
                         <div className="hero-header-text">
-                            <motion.h1
-                                initial={{ opacity: 0, y: -20 }}
+                            <motion.div
+                                initial={{ opacity: 0, y: -10 }}
                                 animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.4 }}
+                                className="hero-eyebrow"
+                            >
+                                <span className="eyebrow-dot" />
+                                <span>CareerFast Learning Ecosystem</span>
+                            </motion.div>
+                            <motion.h1
+                                initial={{ opacity: 0, y: -16 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.45, delay: 0.05 }}
                                 className="main-title-new"
                             >
-                                Give the <span className="highlight-text">Best Start<svg className="underline-svg" viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M0,15 Q50,5 100,15 T200,15" fill="none" stroke="#5f2eea" strokeWidth="8" strokeLinecap="round" /></svg></span> to your Career
+                                Give the{" "}
+                                <span className="highlight-text">
+                                    Best Start
+                                    <svg className="underline-svg" viewBox="0 0 220 18" preserveAspectRatio="none" aria-hidden="true">
+                                        <defs>
+                                            <linearGradient id="bestStartUnderline" x1="0%" y1="0%" x2="100%" y2="0%">
+                                                <stop offset="0%" stopColor="#5f2eea" />
+                                                <stop offset="100%" stopColor="#7c3aed" />
+                                            </linearGradient>
+                                        </defs>
+                                        <path d="M4,13 C58,4 162,4 216,12" fill="none" stroke="url(#bestStartUnderline)" strokeWidth="4.5" strokeLinecap="round" />
+                                    </svg>
+                                </span>{" "}
+                                to your Career
                             </motion.h1>
+                            <motion.p
+                                initial={{ opacity: 0, y: 8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.45, delay: 0.12 }}
+                                className="hero-subtitle-new"
+                            >
+                                Choose a structured learning path designed with industry mentors to build job-ready skills and accelerate your placement.
+                            </motion.p>
                         </div>
 
-                        <div className="hero-cta-cards-new">
-                            {/* Card 1: Certification Courses */}
-                            <div className="hero-card-new blue-theme">
-                                <div className="card-content-left">
-                                    <div className="card-badge-new blue">MOST POPULAR</div>
-                                    <h2>Get certified</h2>
-                                    <p className="card-desc">Master in-demand skills with industry-recognized certifications.</p>
+                        <motion.div
+                            initial={{ opacity: 0, y: 18 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.5, delay: 0.16 }}
+                            className="hero-cta-cards-new"
+                        >
+                            {heroTracks.map((track) => (
+                                <div key={track.title} className={`hero-card-new ${track.themeClass}`}>
+                                    <div className="card-content-left">
+                                        <div className={`card-badge-new ${track.badgeClass}`}>
+                                            <span className="badge-dot" />
+                                            {track.badge}
+                                        </div>
+                                        <h2>{track.title}</h2>
+                                        <p className="card-desc">{track.description}</p>
 
-                                    <div className="card-tags">
-                                        <div className="tag-pill" onClick={() => handleCategoryClick("Web Development")}>
-                                            <span>Web Development</span> <FaChevronRight className="tag-chevron" />
+                                        <div className="card-tags">
+                                            {track.tags.map((tag) => (
+                                                <button
+                                                    key={tag}
+                                                    type="button"
+                                                    className="tag-pill"
+                                                    onClick={() => handleCategoryClick(tag)}
+                                                >
+                                                    <span>{tag}</span>
+                                                    <FaChevronRight className="tag-chevron" />
+                                                </button>
+                                            ))}
                                         </div>
-                                        <div className="tag-pill" onClick={() => handleCategoryClick("Python")}>
-                                            <span>Python</span> <FaChevronRight className="tag-chevron" />
+
+                                        <div className="card-features">
+                                            {track.features.map((feat) => (
+                                                <div key={feat} className="feature-item">
+                                                    <span className="feature-check">
+                                                        <FaCheck />
+                                                    </span>
+                                                    <span>{feat}</span>
+                                                </div>
+                                            ))}
                                         </div>
-                                        <div className="tag-pill" onClick={() => handleCategoryClick("Data Science")}>
-                                            <span>Data Science</span> <FaChevronRight className="tag-chevron" />
-                                        </div>
-                                        <div className="tag-pill" onClick={() => handleCategoryClick("Digital Marketing")}>
-                                            <span>Digital Marketing</span> <FaChevronRight className="tag-chevron" />
-                                        </div>
+
+                                        <button type="button" className={`explore-btn ${track.btnClass}`} onClick={scrollToCourses}>
+                                            <span>{track.ctaLabel}</span>
+                                            <FaArrowRight className="btn-arrow" />
+                                        </button>
                                     </div>
-
-                                    <div className="card-features">
-                                        <div className="feature-item"><FaCheck /> 100% Online</div>
-                                        <div className="feature-item"><FaCheck /> Certificate Included</div>
-                                        <div className="feature-item"><FaCheck /> Practical Projects</div>
+                                    <div className="card-image-right">
+                                        <img src={track.imageSrc} alt={track.imageAlt} />
                                     </div>
-
-                                    <button type="button" className="explore-btn blue-btn" onClick={scrollToCourses}>
-                                        Explore Certification Courses
-                                    </button>
                                 </div>
-                                <div className="card-image-right">
-                                    <img src="https://training-uploads.internshala.com/homepage/media/new_stt_banner/banner-1920.png?v=v2" alt="Certified Person" />
-                                </div>
-                            </div>
-
-                            {/* Card 2: Placement Programs */}
-                            <div className="hero-card-new yellow-theme">
-                                <div className="card-content-left">
-                                    <div className="card-badge-new orange">CAREER TRANSFORMATION</div>
-                                    <h2>Get hired faster</h2>
-                                    <p className="card-desc">Accelerate your career journey with Job-Guaranteed programs.</p>
-
-                                    <div className="card-tags">
-                                        <div className="tag-pill" onClick={() => handleCategoryClick("Full Stack Developer")}>
-                                            <span>Full Stack Developer</span> <FaChevronRight className="tag-chevron" />
-                                        </div>
-                                        <div className="tag-pill" onClick={() => handleCategoryClick("Data Science")}>
-                                            <span>Data Science</span> <FaChevronRight className="tag-chevron" />
-                                        </div>
-                                        <div className="tag-pill" onClick={() => handleCategoryClick("Digital Marketing")}>
-                                            <span>Digital Marketing</span> <FaChevronRight className="tag-chevron" />
-                                        </div>
-                                        <div className="tag-pill" onClick={() => handleCategoryClick("HR Management")}>
-                                            <span>HR Management</span> <FaChevronRight className="tag-chevron" />
-                                        </div>
-                                    </div>
-
-                                    <div className="card-features">
-                                        <div className="feature-item"><FaCheck /> Placement Guarantee</div>
-                                        <div className="feature-item"><FaCheck /> 1-on-1 Mentorship</div>
-                                        <div className="feature-item"><FaCheck /> Mock Interviews</div>
-                                    </div>
-
-                                    <button type="button" className="explore-btn orange-btn" onClick={scrollToCourses}>
-                                        Explore Career Launchpads
-                                    </button>
-                                </div>
-                                <div className="card-image-right">
-                                    <img src="https://training-uploads.internshala.com/homepage/media/new_pgc_banner/banner-1920.png?v=v2" alt="Hired Person" />
-                                </div>
-                            </div>
-                        </div>
+                            ))}
+                        </motion.div>
 
                         <div className="hiring-banner">
-                            <p className="hiring-title">Top companies hiring from us</p>
+                            <p className="hiring-title">Trusted by graduates hired at leading companies</p>
                             <div className="hiring-logos-container">
                                 <div className="hiring-logos">
                                     {/* Original logos */}
@@ -550,31 +695,63 @@ export default function Courses() {
                 <section className="advantage-section">
                     <div className="section-container">
                         <div className="advantage-header">
-                            <h2><FaTelegramPlane className="plane-icon" /> The CareerFast Trainings advantage</h2>
-                            <p>100% online courses led in a dynamic learning environment</p>
+                            <div className="section-eyebrow">
+                                <FaTelegramPlane className="eyebrow-icon" />
+                                <span>Why CareerFast</span>
+                            </div>
+                            <h2>The CareerFast Trainings advantage</h2>
+                            <p>100% online courses led in a dynamic, outcome-focused learning environment</p>
                         </div>
                         <div className="advantage-grid">
-                            <div className="advantage-item">
-                                <div className="adv-icon-box">
-                                    <img src="https://img.icons8.com/fluency/96/learning.png" alt="Content" />
+                            {advantages.map((adv) => (
+                                <div key={adv.title} className={`advantage-item adv-tone-${adv.tone}`}>
+                                    <div className="adv-card-top">
+                                        <div className="adv-icon-box">
+                                            {adv.icon}
+                                        </div>
+                                        <span className="adv-step-tag">{adv.tag}</span>
+                                    </div>
+                                    <h3>{adv.title}</h3>
+                                    <p>{adv.description}</p>
+                                    <div className="adv-card-footer">
+                                        <span className="adv-check-dot">
+                                            <FaCheck />
+                                        </span>
+                                        <span>{adv.highlight}</span>
+                                    </div>
                                 </div>
-                                <h3>Industry grade content</h3>
-                                <p>With practical learning</p>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+
+                {/* Learning Journey Section (New Section 1) */}
+                <section className="journey-section">
+                    <div className="section-container">
+                        <div className="journey-header">
+                            <div className="section-eyebrow">
+                                <span className="eyebrow-dot" />
+                                <span>How It Works</span>
                             </div>
-                            <div className="advantage-item">
-                                <div className="adv-icon-box">
-                                    <img src="https://img.icons8.com/fluency/96/briefcase.png" alt="Placement" />
+                            <h2>From first lesson to job-ready offer</h2>
+                            <p>A clear, structured 4-step roadmap engineered to turn consistent learning into measurable career outcomes.</p>
+                        </div>
+
+                        <div className="journey-grid">
+                            {learningJourney.map((item, idx) => (
+                                <div key={item.step} className="journey-card">
+                                    <div className="journey-card-top">
+                                        <span className="journey-step-pill">{item.step}</span>
+                                        <div className="journey-icon-badge">{item.icon}</div>
+                                    </div>
+                                    <h3>{item.title}</h3>
+                                    <p>{item.description}</p>
+                                    <div className="journey-outcome">
+                                        <span className="journey-outcome-index">0{idx + 1}</span>
+                                        <span>{item.outcome}</span>
+                                    </div>
                                 </div>
-                                <h3>100% Placement Assistance</h3>
-                                <p>To help you launch your career</p>
-                            </div>
-                            <div className="advantage-item">
-                                <div className="adv-icon-box">
-                                    <img src="https://img.icons8.com/fluency/96/guarantee.png" alt="Certified" />
-                                </div>
-                                <h3>Excellence Certified</h3>
-                                <p>And recognized by 180K+ companies</p>
-                            </div>
+                            ))}
                         </div>
                     </div>
                 </section>
@@ -617,6 +794,86 @@ export default function Courses() {
                             <TestimonialsColumn testimonials={testimonials.slice(0, 3)} duration={15} />
                             <TestimonialsColumn testimonials={testimonials.slice(3, 6)} duration={20} className="hidden-sm" />
                             <TestimonialsColumn testimonials={testimonials.slice(6, 9)} duration={18} className="hidden-md" />
+                        </div>
+                    </div>
+                </section>
+
+                {/* FAQ Section (New Section 2) */}
+                <section className="faq-section">
+                    <div className="section-container">
+                        <div className="faq-layout">
+                            <div className="faq-sidebar">
+                                <div className="section-eyebrow">
+                                    <span className="eyebrow-dot" />
+                                    <span>Frequently Asked Questions</span>
+                                </div>
+                                <h2>Everything you need to know before enrolling</h2>
+                                <p className="faq-sidebar-desc">
+                                    Clear answers on curriculum depth, certificates, schedules, and placement assistance so you can choose with confidence.
+                                </p>
+
+                                <div className="faq-support-card">
+                                    <div className="faq-support-icon">
+                                        <FaHeadset />
+                                    </div>
+                                    <h3>Need help picking a track?</h3>
+                                    <p>Explore our catalog or reach out to our learner support team for tailored course guidance.</p>
+                                    <a href="tel:+918122738034" className="faq-support-phone">
+                                        <span className="faq-phone-icon">
+                                            <FaPhoneAlt />
+                                        </span>
+                                        <span className="faq-phone-details">
+                                            <span className="faq-phone-label">Direct Helpline</span>
+                                            <span className="faq-phone-number">+91 81227 38034</span>
+                                        </span>
+                                    </a>
+                                    <div className="faq-support-actions">
+                                        <button type="button" className="faq-primary-btn" onClick={scrollToCourses}>
+                                            Browse Courses <FaArrowRight />
+                                        </button>
+                                        <Link href="/support" className="faq-secondary-link">
+                                            Contact Support
+                                        </Link>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="faq-list">
+                                {courseFaqs.map((faq, idx) => {
+                                    const isOpen = openFaqIndex === idx;
+                                    return (
+                                        <div key={faq.question} className={`faq-item ${isOpen ? "open" : ""}`}>
+                                            <button
+                                                type="button"
+                                                className="faq-question-btn"
+                                                aria-expanded={isOpen}
+                                                onClick={() => setOpenFaqIndex(isOpen ? -1 : idx)}
+                                            >
+                                                <span className="faq-q-number">0{idx + 1}</span>
+                                                <span className="faq-q-text">{faq.question}</span>
+                                                <span className="faq-chevron-wrap">
+                                                    <FaChevronDown />
+                                                </span>
+                                            </button>
+                                            <AnimatePresence initial={false}>
+                                                {isOpen && (
+                                                    <motion.div
+                                                        initial={{ height: 0, opacity: 0 }}
+                                                        animate={{ height: "auto", opacity: 1 }}
+                                                        exit={{ height: 0, opacity: 0 }}
+                                                        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                                                        className="faq-answer-collapse"
+                                                    >
+                                                        <div className="faq-answer-inner">
+                                                            <p>{faq.answer}</p>
+                                                        </div>
+                                                    </motion.div>
+                                                )}
+                                            </AnimatePresence>
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         </div>
                     </div>
                 </section>
