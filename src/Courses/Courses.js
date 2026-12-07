@@ -127,7 +127,7 @@ const TestimonialsColumn = ({ testimonials, duration = 10, className = "" }) => 
     );
 };
 
-const COURSES_PAGE_SIZE = 10;
+const COURSES_PAGE_SIZE = 9;
 
 export default function Courses() {
     const [courses, setCourses] = useState([]);
