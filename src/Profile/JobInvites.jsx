@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   getCandidateNvitesAPI,
@@ -118,9 +118,9 @@ const getAvatarColorClass = (name = '') => {
 function JobInvitesSkeleton() {
   return (
     <div className="nvites-grid-container nvite-skeleton-mode" aria-busy="true" aria-label="Loading job invitations">
-      {/* Left Column: 3 Skeleton Cards */}
+      {/* Left Column: 4 Skeleton Cards */}
       <div className="nvites-sidebar-col">
-        {[1, 2, 3].map((item) => (
+        {[1, 2, 3, 4].map((item) => (
           <div key={item} className="nvite-list-item nvite-skeleton-card">
             <div className="nvite-item-top">
               {/* Avatar Box Placeholder */}
@@ -311,6 +311,14 @@ export default function JobInvites() {
   const [declineReason, setDeclineReason] = useState('Currently not looking for a job change');
   const [declineNote, setDeclineNote] = useState('');
   const [actionLoadingId, setActionLoadingId] = useState(null);
+  const detailCardRef = useRef(null);
+
+  const handleSelectInvite = (inviteId) => {
+    setSelectedInviteId(inviteId);
+    if (detailCardRef.current) {
+      detailCardRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   const fetchInvites = useCallback(async () => {
     setLoading(true);
@@ -520,7 +528,7 @@ export default function JobInvites() {
               return (
                 <div
                   key={invite.id}
-                  onClick={() => setSelectedInviteId(invite.id)}
+                  onClick={() => handleSelectInvite(invite.id)}
                   className={`nvite-list-item ${isSelected ? 'selected' : ''}`}
                 >
                   <div className="nvite-item-top">
@@ -579,7 +587,7 @@ export default function JobInvites() {
 
           {/* ── Right Column: Selected Invite Detail View ── */}
           {selectedInvite && (
-            <div className="nvite-detail-card">
+            <div ref={detailCardRef} className="nvite-detail-card">
               
               {/* Top Row: Company Info & View Company Link */}
               <div className="nvite-detail-header">

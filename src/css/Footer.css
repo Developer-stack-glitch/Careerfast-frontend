@@ -158,18 +158,61 @@
 
 .footer-social {
   display: flex;
-  gap: 24px;
+  align-items: center;
+  gap: 10px;
 }
 
 .footer-social-link {
-  color: #94a3b8;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
   text-decoration: none;
-  font-size: 14px;
-  transition: color 0.2s;
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .footer-social-link:hover {
   color: #ffffff;
+  background: rgba(129, 140, 248, 0.18);
+  border-color: rgba(129, 140, 248, 0.45);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.35);
+}
+
+.footer-social-linkedin:hover {
+  background: rgba(10, 102, 194, 0.24);
+  border-color: rgba(56, 189, 248, 0.48);
+}
+
+.footer-social-instagram:hover {
+  background: rgba(225, 48, 108, 0.22);
+  border-color: rgba(244, 114, 182, 0.48);
+}
+
+.footer-social-youtube:hover {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(248, 113, 113, 0.48);
+}
+
+.footer-social-facebook:hover {
+  background: rgba(24, 119, 242, 0.24);
+  border-color: rgba(96, 165, 250, 0.48);
+}
+
+.footer-social-threads:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.footer-social-twitter:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.35);
 }
 
 @media (max-width: 1024px) {

@@ -5,6 +5,7 @@ import Footer from "../Footer/Footer";
 import CommonLoader from "../Common/CommonLoader";
 import "../css/CourseSingle.css";
 import Link from "next/link";
+import TrainingModeSelect, { CHENNAI_AREAS, BANGALORE_AREAS } from "./TrainingModeSelect";
 import { getAllCourses, submitWebsiteLead } from "../ApiService/action";
 import {
     FaCheckCircle,
@@ -35,7 +36,11 @@ import {
     FaChevronRight,
     FaHeadset,
     FaChevronUp,
-    FaPaperPlane
+    FaPaperPlane,
+    FaUser,
+    FaEnvelope,
+    FaGraduationCap,
+    FaCommentDots
 } from "react-icons/fa";
 import {
     SiGooglecloud,
@@ -134,29 +139,9 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
         return () => clearTimeout(timer);
     }, []);
 
-    const CHENNAI_LOCATIONS = {
-        velachery: 'Velachery, Chennai',
-        anna_nagar: 'Anna Nagar, Chennai',
-        tambaram: 'Tambaram, Chennai',
-        porur: 'Porur, Chennai',
-        t_nagar: 'T Nagar, Chennai',
-        omr: 'OMR, Chennai',
-        siruseri: 'Siruseri, Chennai',
-        thiruvanmiyur: 'Thiruvanmiyur, Chennai',
-        maraimalai_nagar: 'Maraimalai Nagar, Chennai',
-    };
+    const CHENNAI_LOCATIONS = Object.fromEntries(CHENNAI_AREAS.map(a => [a.value, a.fullLabel]));
 
-    const BANGALORE_LOCATIONS = {
-        electronic_city: 'Electronic City, Bangalore',
-        btm_layout: 'BTM Layout, Bangalore',
-        marathahalli: 'Marathahalli, Bangalore',
-        hebbal: 'Hebbal, Bangalore',
-        rajaji_nagar: 'Rajaji Nagar, Bangalore',
-        jayanagar: 'Jayanagar, Bangalore',
-        kalyan_nagar: 'Kalyan Nagar, Bangalore',
-        indira_nagar: 'Indira Nagar, Bangalore',
-        hsr_layout: 'HSR Layout, Bangalore',
-    };
+    const BANGALORE_LOCATIONS = Object.fromEntries(BANGALORE_AREAS.map(a => [a.value, a.fullLabel]));
 
     const buildWebsiteLeadPayload = ({ name, phone, email, course, comments, trainingMode }) => {
         const mode = String(trainingMode || '').trim();
@@ -264,6 +249,10 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
     const handleEnquirySubmit = async (e) => {
         e.preventDefault();
         setEnquiryStatus({ type: '', text: '' });
+        if (!enquiryFormData.trainingMode || enquiryFormData.trainingMode === 'Training Mode') {
+            setEnquiryStatus({ type: 'error', text: 'Please select a training mode or preferred branch.' });
+            return;
+        }
         setEnquiryLoading(true);
         try {
             const payload = buildWebsiteLeadPayload({
@@ -553,139 +542,109 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
         ]
     };
 
-    const trainingModeOptions = (
-        <>
-            <option value="Training Mode" disabled hidden>Training Mode</option>
-            <optgroup label="Online Training">
-                <option value="online">Yes, I'm Interested in Online Training</option>
-            </optgroup>
-            <optgroup label="Classroom Training">
-                <option value="" disabled style={{ fontWeight: 'bold', color: '#000' }}># Chennai</option>
-                <option value="velachery">&nbsp;&nbsp;&nbsp;Velachery</option>
-                <option value="anna_nagar">&nbsp;&nbsp;&nbsp;Anna Nagar</option>
-                <option value="tambaram">&nbsp;&nbsp;&nbsp;Tambaram</option>
-                <option value="porur">&nbsp;&nbsp;&nbsp;Porur</option>
-                <option value="t_nagar">&nbsp;&nbsp;&nbsp;T Nagar</option>
-                <option value="omr">&nbsp;&nbsp;&nbsp;OMR</option>
-                <option value="siruseri">&nbsp;&nbsp;&nbsp;Siruseri</option>
-                <option value="thiruvanmiyur">&nbsp;&nbsp;&nbsp;Thiruvanmiyur</option>
-                <option value="maraimalai_nagar">&nbsp;&nbsp;&nbsp;Maraimalai Nagar</option>
-
-                <option value="" disabled style={{ fontWeight: 'bold', color: '#000' }}># Bangalore</option>
-                <option value="electronic_city">&nbsp;&nbsp;&nbsp;Electronic City</option>
-                <option value="btm_layout">&nbsp;&nbsp;&nbsp;BTM Layout</option>
-                <option value="marathahalli">&nbsp;&nbsp;&nbsp;Marathahalli</option>
-                <option value="hebbal">&nbsp;&nbsp;&nbsp;Hebbal</option>
-                <option value="rajaji_nagar">&nbsp;&nbsp;&nbsp;Rajaji Nagar</option>
-                <option value="jayanagar">&nbsp;&nbsp;&nbsp;Jayanagar</option>
-                <option value="kalyan_nagar">&nbsp;&nbsp;&nbsp;Kalyan Nagar</option>
-                <option value="indira_nagar">&nbsp;&nbsp;&nbsp;Indira Nagar</option>
-                <option value="hsr_layout">&nbsp;&nbsp;&nbsp;HSR Layout</option>
-
-                <option value="" disabled style={{ fontWeight: 'bold', color: '#000' }}># Others</option>
-            </optgroup>
-            <optgroup label="Corporate Training">
-                <option value="corporate">Yes, We're Interested in Corporate Training</option>
-            </optgroup>
-        </>
-    );
     const sanitizeHtml = (html) => {
         if (!html) return "";
         return html.replace(/&nbsp;|\u00A0/g, " ");
     };
 
-    const renderCounsellingForm = ({ bodyClassName = "counselling-form-body", submitClassName = "counselling-submit-btn", showPaperPlane = false } = {}) => (
-        <form className={bodyClassName} onSubmit={handleCounsellingSubmit}>
-            <div className="form-group-compact">
-                <input
-                    type="text"
-                    name="name"
-                    placeholder="Your Name"
-                    value={counsellingFormData.name}
-                    onChange={handleCounsellingInputChange}
-                    disabled={counsellingLoading}
-                    required
-                />
-            </div>
-            <div className="form-group-compact">
-                <input
-                    type="email"
-                    name="email"
-                    placeholder="Your Email"
-                    value={counsellingFormData.email}
-                    onChange={handleCounsellingInputChange}
-                    disabled={counsellingLoading}
-                    required
-                />
-            </div>
-            <div className="form-row-compact">
-                <div className="form-group-compact">
+    const renderCounsellingForm = ({ bodyClassName = "counselling-form-body", submitClassName = "counselling-submit-btn", showPaperPlane = false } = {}) => {
+        const selectVariant = bodyClassName === "advisor-widget-form" ? "compact" : "default";
+        return (
+            <form className={bodyClassName} onSubmit={handleCounsellingSubmit}>
+                <div className="form-group-compact cf-input-with-icon">
+                    <FaUser className="cf-field-icon" />
                     <input
-                        type="tel"
-                        name="phone"
-                        placeholder="Mobile Number"
-                        value={counsellingFormData.phone}
+                        type="text"
+                        name="name"
+                        placeholder="Your Name"
+                        value={counsellingFormData.name}
                         onChange={handleCounsellingInputChange}
                         disabled={counsellingLoading}
                         required
                     />
                 </div>
-                <div className="form-group-compact">
-                    <select
-                        name="trainingMode"
-                        value={counsellingFormData.trainingMode}
+                <div className="form-group-compact cf-input-with-icon">
+                    <FaEnvelope className="cf-field-icon" />
+                    <input
+                        type="email"
+                        name="email"
+                        placeholder="Your Email"
+                        value={counsellingFormData.email}
                         onChange={handleCounsellingInputChange}
                         disabled={counsellingLoading}
+                        required
+                    />
+                </div>
+                <div className="form-row-compact">
+                    <div className="form-group-compact cf-input-with-icon">
+                        <FaPhoneAlt className="cf-field-icon" />
+                        <input
+                            type="tel"
+                            name="phone"
+                            placeholder="Mobile Number"
+                            value={counsellingFormData.phone}
+                            onChange={handleCounsellingInputChange}
+                            disabled={counsellingLoading}
+                            required
+                        />
+                    </div>
+                    <div className="form-group-compact">
+                        <TrainingModeSelect
+                            value={counsellingFormData.trainingMode}
+                            onChange={handleCounsellingInputChange}
+                            disabled={counsellingLoading}
+                            variant={selectVariant}
+                        />
+                    </div>
+                </div>
+                <div className="form-group-compact cf-input-with-icon">
+                    <FaGraduationCap className="cf-field-icon" />
+                    <input
+                        type="text"
+                        name="course"
+                        placeholder="Course Interested In"
+                        value={counsellingFormData.course}
+                        onChange={handleCounsellingInputChange}
+                        disabled={counsellingLoading}
+                    />
+                </div>
+                <div className="form-group-compact cf-input-with-icon cf-textarea-with-icon">
+                    <FaCommentDots className="cf-field-icon" />
+                    <textarea
+                        name="comments"
+                        placeholder="Message"
+                        rows="2"
+                        value={counsellingFormData.comments}
+                        onChange={handleCounsellingInputChange}
+                        disabled={counsellingLoading}
+                    ></textarea>
+                </div>
+                {counsellingStatus.text && (
+                    <div
+                        style={{
+                            fontSize: '12.5px',
+                            padding: '8px 10px',
+                            borderRadius: '6px',
+                            marginBottom: '10px',
+                            backgroundColor: counsellingStatus.type === 'success' ? '#ecfdf5' : '#fef2f2',
+                            color: counsellingStatus.type === 'success' ? '#047857' : '#b91c1c',
+                            border: `1px solid ${counsellingStatus.type === 'success' ? '#a7f3d0' : '#fecaca'}`,
+                        }}
                     >
-                        {trainingModeOptions}
-                    </select>
-                </div>
-            </div>
-            <div className="form-group-compact">
-                <input
-                    type="text"
-                    name="course"
-                    placeholder="Course Interested In"
-                    value={counsellingFormData.course}
-                    onChange={handleCounsellingInputChange}
-                    disabled={counsellingLoading}
-                />
-            </div>
-            <div className="form-group-compact">
-                <textarea
-                    name="comments"
-                    placeholder="Message"
-                    rows="2"
-                    value={counsellingFormData.comments}
-                    onChange={handleCounsellingInputChange}
-                    disabled={counsellingLoading}
-                ></textarea>
-            </div>
-            {counsellingStatus.text && (
-                <div
-                    style={{
-                        fontSize: '12.5px',
-                        padding: '8px 10px',
-                        borderRadius: '6px',
-                        marginBottom: '10px',
-                        backgroundColor: counsellingStatus.type === 'success' ? '#ecfdf5' : '#fef2f2',
-                        color: counsellingStatus.type === 'success' ? '#047857' : '#b91c1c',
-                        border: `1px solid ${counsellingStatus.type === 'success' ? '#a7f3d0' : '#fecaca'}`,
-                    }}
-                >
-                    {counsellingStatus.text}
-                </div>
-            )}
-            <button type="submit" className={submitClassName} disabled={counsellingLoading}>
-                {counsellingLoading ? 'SUBMITTING...' : 'SUBMIT'}{' '}
-                {showPaperPlane ? (
-                    <FaPaperPlane style={{ fontSize: '13px' }} />
-                ) : (
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" /></svg>
+                        {counsellingStatus.text}
+                    </div>
                 )}
-            </button>
-        </form>
-    );
+                <button type="submit" className={submitClassName} disabled={counsellingLoading}>
+                    {counsellingLoading ? 'SUBMITTING...' : 'SUBMIT'}{' '}
+                    {showPaperPlane ? (
+                        <FaPaperPlane style={{ fontSize: '13px' }} />
+                    ) : (
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" /></svg>
+                    )}
+                </button>
+            </form>
+        );
+    };
 
     return (
         <>
@@ -798,7 +757,7 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                     <FaPhoneAlt className="phone-icon" /> Request A Call Back
                                 </button>
                                 <a href="tel:+917669100251" className="btn-phone-white">
-                                    <FaPhoneAlt className="phone-icon" /> <span>76691 00251</span>
+                                    <FaPhoneAlt className="phone-icon" /> <span>+91 76691 00251</span>
                                 </a>
                                 <a href="https://wa.me/917669100251" className="whatsapp-blink-icon" target="_blank" rel="noopener noreferrer" title="Chat on WhatsApp">
                                     <FaWhatsapp />
@@ -2343,15 +2302,14 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                 pattern="[0-9]{10,15}"
                                 title="Please enter a valid phone number (10-15 digits)"
                             />
-                            <select
-                                name="trainingMode"
-                                value={enquiryFormData.trainingMode}
-                                onChange={handleEnquiryInputChange}
-                                disabled={enquiryLoading}
-                                required
-                            >
-                                {trainingModeOptions}
-                            </select>
+                            <div className="popup-field-wrap">
+                                <TrainingModeSelect
+                                    value={enquiryFormData.trainingMode}
+                                    onChange={handleEnquiryInputChange}
+                                    disabled={enquiryLoading}
+                                    variant="popup"
+                                />
+                            </div>
                             <textarea
                                 name="message"
                                 placeholder="Your Message"

@@ -123,6 +123,17 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  position: sticky;
+  top: 84px;
+  max-height: calc(100vh - 104px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.nvites-sidebar-col::-webkit-scrollbar,
+.nvite-detail-card::-webkit-scrollbar {
+  display: none;
 }
 
 .nvite-list-item {
@@ -284,7 +295,11 @@
   padding: 28px 30px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
   position: sticky;
-  top: 16px;
+  top: 84px;
+  max-height: calc(100vh - 104px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 /* Top Company Line */
@@ -714,100 +729,17 @@
     display: inline-flex;
   }
 
+  .nvites-sidebar-col,
   .nvite-detail-card {
     position: static;
-  }
-}
-
-/* ==========================================================================
-   Skeleton Loading Animation & Styles
-   ========================================================================== */
-
-@keyframes nviteShimmer {
-  0% {
-    background-position: -200% 0;
+    max-height: none;
+    overflow-y: visible;
+    padding-right: 0;
   }
 
-  100% {
-    background-position: 200% 0;
+  .nvite-detail-card {
+    padding: 20px 18px;
   }
-}
-
-.nvite-skeleton-shimmer {
-  background: linear-gradient(90deg,
-      #f1f5f9 0%,
-      #e2e8f0 50%,
-      #f1f5f9 100%);
-  background-size: 200% 100%;
-  animation: nviteShimmer 1.5s ease-in-out infinite;
-}
-
-.nvite-skeleton-mode {
-  pointer-events: none;
-  user-select: none;
-}
-
-.nvite-skeleton-card {
-  cursor: default !important;
-  background: #ffffff !important;
-}
-
-.nvite-skeleton-card:hover {
-  border-color: var(--nv-slate-200) !important;
-  box-shadow: none !important;
-}
-
-.nvite-skeleton-detail {
-  pointer-events: none;
-  user-select: none;
-}
-
-.nvite-skeleton-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
-  flex-shrink: 0;
-}
-
-.nvite-skeleton-logo {
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
-  flex-shrink: 0;
-}
-
-.nvite-skeleton-line {
-  border-radius: 4px;
-}
-
-.nvite-skeleton-pill {
-  border-radius: 9999px;
-}
-
-.nvite-skeleton-btn {
-  border-radius: 8px;
-}
-
-.nvite-skeleton-box {
-  background: #f8fafc !important;
-  border: 1px solid var(--nv-slate-200) !important;
-}
-
-.nvite-skeleton-title-badge {
-  display: inline-block;
-  width: 30px;
-  height: 22px;
-  border-radius: 6px;
-  vertical-align: middle;
-  margin-left: 6px;
-}
-
-.nvite-skel-count-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  display: inline-block;
-  vertical-align: middle;
 }
 
 /* ==========================================================================

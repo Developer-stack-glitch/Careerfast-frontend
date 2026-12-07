@@ -1733,11 +1733,19 @@ export default function JobFilter() {
     })();
   }, []);
 
-  // 1. URL --> State (Standardized parsing - ONLY runs on initial page load / reload & popstate)
-  const parseUrlToState = React.useCallback(() => {
+  // Normalize path + query so + vs %20 encoding never causes false URL mismatches
+  const normalizeRouteKey = React.useCallback((pathname, search) => {
+    const cleanPath = (pathname || "/jobs").replace(/\/+$/, "") || "/";
+    const rawSearch = typeof search === "string" ? search.replace(/^\?/, "") : "";
+    const normalizedQuery = rawSearch ? new URLSearchParams(rawSearch).toString() : "";
+    return normalizedQuery ? `${cleanPath}?${normalizedQuery}` : cleanPath;
+  }, []);
+
+  // 1. URL --> State (Standardized parsing - runs on initial load, route changes, popstate & search navigation)
+  const parseUrlToState = React.useCallback((overridePathname, overrideSearch) => {
     if (typeof window === "undefined") return;
-    const currentPath = window.location.pathname;
-    const currentSearch = window.location.search;
+    const currentPath = overridePathname !== undefined ? overridePathname : window.location.pathname;
+    const currentSearch = overrideSearch !== undefined ? overrideSearch : window.location.search;
 
     let nature = "Job";
     let locations = [];
@@ -1779,9 +1787,8 @@ export default function JobFilter() {
     if (qSalaries.length > 0) salaries = qSalaries;
     const qFreshness = queryParams.get('freshness') || "";
     const qSort = queryParams.get('sort');
-    if (qSort) {
-      setSelectedSort(qSort);
-    }
+    setSelectedSort(qSort || 'recommended');
+    setPage(1);
     if (qUserType) userType = qUserType;
     if (qSearch) {
       setSearchTerm(qSearch);
@@ -1818,36 +1825,43 @@ export default function JobFilter() {
     let companiesParsed = [];
     if (qCompanies.length > 0) companiesParsed = qCompanies;
 
-    // Parse Slug
-    if (filterSlug) {
+    // Parse Slug directly from currentPath when present (avoids stale useParams during transitions)
+    const pathSegments = currentPath.split("/").filter(Boolean);
+    const activeSlug =
+      pathSegments.length >= 2 && ["jobs", "internships", "internship", "scholarship"].includes(pathSegments[0])
+        ? pathSegments[1]
+        : (!["/jobs", "/job-filter", "/internships", "/internship-filter", "/internship", "/scholarship"].includes(currentPath) ? filterSlug : "");
+
+    if (activeSlug) {
+      const slugVal = activeSlug;
       const cityMap = {
         "bangalore": "Bangalore", "delhi": "Delhi", "hyderabad": "Hyderabad",
         "gurgaon": "Gurgaon", "kolkata": "Kolkata", "mumbai": "Mumbai", "chennai": "Chennai"
       };
 
-      if (filterSlug === "work-from-home") {
+      if (slugVal === "work-from-home") {
         types = ["Work From Home"];
-      } else if (cityMap[filterSlug.toLowerCase()]) {
-        const cityVal = allCities.find(c => c.value.toLowerCase() === filterSlug.toLowerCase())?.value || cityMap[filterSlug.toLowerCase()];
+      } else if (cityMap[slugVal.toLowerCase()]) {
+        const cityVal = allCities.find(c => c.value.toLowerCase() === slugVal.toLowerCase())?.value || cityMap[slugVal.toLowerCase()];
         if (cityVal && !locations.includes(cityVal)) locations.push(cityVal);
-      } else if (filterSlug.includes("-in-")) {
-        const parts = filterSlug.split("-in-");
+      } else if (slugVal.includes("-in-")) {
+        const parts = slugVal.split("-in-");
         const cityKey = parts[parts.length - 1];
         const cityVal = allCities.find(c => c.value.toLowerCase() === cityKey)?.value || cityMap[cityKey];
         if (cityVal && !locations.includes(cityVal)) locations.push(cityVal);
-      } else if (filterSlug === "fresher-jobs" || filterSlug.startsWith("fresher-jobs-in-")) {
+      } else if (slugVal === "fresher-jobs" || slugVal.startsWith("fresher-jobs-in-")) {
         userType = "Fresher";
-        if (filterSlug.includes("-in-")) {
-          const cityKey = filterSlug.split("-in-")[1];
+        if (slugVal.includes("-in-")) {
+          const cityKey = slugVal.split("-in-")[1];
           const cityVal = allCities.find(c => c.value.toLowerCase() === cityKey)?.value || cityMap[cityKey];
           if (cityVal && !locations.includes(cityVal)) locations.push(cityVal);
         }
-      } else if (filterSlug === "experienced-jobs") {
+      } else if (slugVal === "experienced-jobs") {
         userType = "Experienced";
-      } else if (filterSlug === "college-students-jobs") {
+      } else if (slugVal === "college-students-jobs") {
         userType = "College Students";
-      } else if (filterSlug.endsWith("-jobs")) {
-        const catKey = filterSlug.replace("-jobs", "");
+      } else if (slugVal.endsWith("-jobs")) {
+        const catKey = slugVal.replace("-jobs", "");
         if (catKey === "it") { if (!categories.includes("IT & Software")) categories.push("IT & Software"); }
         else if (catKey === "fresher") userType = "Fresher";
         else if (catKey === "full-stack-development") { if (!categories.includes("Full Stack Development")) categories.push("Full Stack Development"); }
@@ -1862,7 +1876,7 @@ export default function JobFilter() {
           if (matched && !categories.includes(matched.value)) categories.push(matched.value);
         }
       } else {
-        const cityVal = allCities.find(c => c.value.toLowerCase() === filterSlug.toLowerCase())?.value;
+        const cityVal = allCities.find(c => c.value.toLowerCase() === slugVal.toLowerCase())?.value;
         if (cityVal && !locations.includes(cityVal)) locations.push(cityVal);
       }
     }
@@ -1897,38 +1911,67 @@ export default function JobFilter() {
     }
   }, [filterSlug, allCities, jobCategoryOptions]);
 
-  // Sync URL -> State on initial load, client-side navigation (e.g. Header search), and popstate
+  // Sync URL -> State on initial load, client-side navigation (e.g. Header/HomePage search), and popstate
   const lastParsedUrlRef = React.useRef("");
   useEffect(() => {
-    const browserUrl =
-      typeof window !== "undefined"
-        ? `${window.location.pathname}${window.location.search}`
-        : `${location.pathname}${location.search}`;
+    const activePath = location.pathname || (typeof window !== "undefined" ? window.location.pathname : "");
+    const activeSearch = location.search !== undefined
+      ? location.search
+      : (typeof window !== "undefined" ? window.location.search : "");
+    const routeKey = normalizeRouteKey(activePath, activeSearch);
 
-    if (skipUrlSyncRef.current && lastSlugRef.current === browserUrl) {
+    if (skipUrlSyncRef.current && lastSlugRef.current === routeKey) {
       skipUrlSyncRef.current = false;
-      lastParsedUrlRef.current = browserUrl;
+      lastParsedUrlRef.current = routeKey;
       return;
     }
     skipUrlSyncRef.current = false;
 
-    if (lastParsedUrlRef.current !== browserUrl) {
-      lastParsedUrlRef.current = browserUrl;
-      parseUrlToState();
+    if (lastParsedUrlRef.current !== routeKey) {
+      lastParsedUrlRef.current = routeKey;
+      parseUrlToState(activePath, activeSearch);
     }
-  }, [location.pathname, location.search, parseUrlToState]);
+  }, [location.pathname, location.search, parseUrlToState, normalizeRouteKey]);
 
   useEffect(() => {
     const handlePopState = () => {
       if (typeof window !== "undefined") {
-        lastParsedUrlRef.current = `${window.location.pathname}${window.location.search}`;
+        const key = normalizeRouteKey(window.location.pathname, window.location.search);
+        lastParsedUrlRef.current = key;
+        parseUrlToState(window.location.pathname, window.location.search);
       }
-      parseUrlToState();
+    };
+
+    const handleSearchNavigate = (e) => {
+      const target = e?.detail?.url;
+      if (!target || typeof window === "undefined") return;
+      try {
+        const parsed = new URL(target, window.location.origin);
+        if (
+          parsed.pathname === "/jobs" ||
+          parsed.pathname === "/job-filter" ||
+          parsed.pathname.startsWith("/jobs/") ||
+          parsed.pathname.startsWith("/internships")
+        ) {
+          const nextKey = normalizeRouteKey(parsed.pathname, parsed.search);
+          skipUrlSyncRef.current = false;
+          if (lastParsedUrlRef.current !== nextKey) {
+            lastParsedUrlRef.current = nextKey;
+            parseUrlToState(parsed.pathname, parsed.search);
+          }
+        }
+      } catch {
+        // ignore invalid URL
+      }
     };
 
     window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, [parseUrlToState]);
+    window.addEventListener("cf:search-navigate", handleSearchNavigate);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("cf:search-navigate", handleSearchNavigate);
+    };
+  }, [parseUrlToState, normalizeRouteKey]);
 
   // 2. State --> URL Sync
   const syncFilterUrl = (overrides = {}) => {
@@ -1974,10 +2017,12 @@ export default function JobFilter() {
       const targetUrl = `${currentPath}${qStr}`;
 
       if (typeof window !== "undefined") {
-        const cur = window.location.pathname + window.location.search;
-        if (cur !== targetUrl) {
+        const cur = normalizeRouteKey(window.location.pathname, window.location.search);
+        const targetKey = normalizeRouteKey(currentPath, qStr);
+        if (cur !== targetKey) {
           skipUrlSyncRef.current = true;
-          lastSlugRef.current = targetUrl;
+          lastSlugRef.current = targetKey;
+          lastParsedUrlRef.current = targetKey;
           window.history.replaceState(null, '', targetUrl);
         }
       }
@@ -2059,10 +2104,13 @@ export default function JobFilter() {
     const targetUrl = slug ? `/${targetBase}/${slug}${qStr}` : `/${targetBase}${qStr}`;
 
     if (typeof window !== "undefined") {
-      const cur = window.location.pathname + window.location.search;
-      if (cur !== targetUrl) {
+      const cur = normalizeRouteKey(window.location.pathname, window.location.search);
+      const targetPath = slug ? `/${targetBase}/${slug}` : `/${targetBase}`;
+      const targetKey = normalizeRouteKey(targetPath, qStr);
+      if (cur !== targetKey) {
         skipUrlSyncRef.current = true;
-        lastSlugRef.current = targetUrl;
+        lastSlugRef.current = targetKey;
+        lastParsedUrlRef.current = targetKey;
         window.history.replaceState(null, '', targetUrl);
       }
     }
@@ -2570,6 +2618,10 @@ export default function JobFilter() {
       ? `${location.pathname}?job_nature=${jobNatureSelected}`
       : `/${base}`;
     if (typeof window !== "undefined") {
+      const [tPath, tSearch = ""] = targetUrl.split("?");
+      const clearKey = normalizeRouteKey(tPath, tSearch);
+      lastSlugRef.current = clearKey;
+      lastParsedUrlRef.current = clearKey;
       window.history.replaceState(null, '', targetUrl);
     }
   };

@@ -152,8 +152,25 @@ export default function SearchWorkflow({
   const activeTypeObj = TYPE_OPTIONS.find((t) => t.label === selectedType) || TYPE_OPTIONS[0];
   const CurrentTypeIcon = activeTypeObj.icon || Briefcase;
 
+  const normalizeSearchTargetUrl = (url) => {
+    if (!url || typeof url !== "string") return "/jobs";
+    if (url.startsWith("/job-filter")) {
+      return `/jobs${url.slice("/job-filter".length)}`;
+    }
+    if (url.startsWith("/internship-filter")) {
+      const rest = url.slice("/internship-filter".length);
+      if (!rest) return "/jobs?job_nature=Internship";
+      return rest.includes("job_nature=") ? `/jobs${rest}` : `/jobs${rest}${rest.includes("?") ? "&" : "?"}job_nature=Internship`;
+    }
+    return url;
+  };
+
   // Default fallback navigation if not passed
-  const doNavigate = (url) => {
+  const doNavigate = (rawUrl) => {
+    const url = normalizeSearchTargetUrl(rawUrl);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("cf:search-navigate", { detail: { url } }));
+    }
     if (typeof navigate === "function") {
       navigate(url);
     } else if (typeof window !== "undefined") {
@@ -514,7 +531,7 @@ export default function SearchWorkflow({
 
     if (!hasAnyFilter) {
       // If user submitted completely blank search: navigate to full list
-      const emptyTarget = isInternshipSearch ? "/internship-filter" : "/job-filter";
+      const emptyTarget = isInternshipSearch ? "/jobs?job_nature=Internship" : "/jobs";
       doNavigate(emptyTarget);
       return;
     }
@@ -528,7 +545,7 @@ export default function SearchWorkflow({
       job_nature: isInternshipSearch ? "Internship" : ""
     });
 
-    const targetUrl = `/job-filter?${queryParts.join("&")}`;
+    const targetUrl = `/jobs?${queryParts.join("&")}`;
     doNavigate(targetUrl);
   };
 
@@ -558,7 +575,7 @@ export default function SearchWorkflow({
 
   const handleRecentClick = (item) => {
     if (item.url) {
-      doNavigate(item.url);
+      doNavigate(normalizeSearchTargetUrl(item.url));
     } else {
       executeSearch({
         query: Array.isArray(item.skillsList) && item.skillsList.length > 0

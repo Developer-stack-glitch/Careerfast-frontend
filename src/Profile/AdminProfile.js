@@ -66,7 +66,7 @@ export default function UserProfile() {
     {
       key: "invites",
       icon: <span style={{ fontSize: 16 }}>⚡</span>,
-      label: "Job Invites (Nvites)",
+      label: "Job Invites (Cfast)",
       badge: nvitesCount > 0 ? nvitesCount : undefined,
     },
     {

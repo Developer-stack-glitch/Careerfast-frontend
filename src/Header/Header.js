@@ -590,7 +590,7 @@ export default function Header({ noSticky = false, showSearch }) {
   // Sync search keyword, location, experience from URL
   useEffect(() => {
     if (!shouldShowSearch) return;
-    const searchStr = location?.search || (typeof window !== "undefined" ? window.location.search : "");
+    const searchStr = location?.search ?? (typeof window !== "undefined" ? window.location.search : "");
     const params = new URLSearchParams(searchStr);
     const qList = params.getAll("q").map((s) => s.trim()).filter(Boolean);
     const lList = params.getAll("l").map((s) => s.trim()).filter(Boolean);
@@ -699,7 +699,10 @@ export default function Header({ noSticky = false, showSearch }) {
       job_nature: String(experienceToUse).toLowerCase() === "internship" ? "Internship" : ""
     });
 
-    const searchUrl = `/job-filter?${queryParams.join("&")}`;
+    const searchUrl = `/jobs?${queryParams.join("&")}`;
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("cf:search-navigate", { detail: { url: searchUrl } }));
+    }
     smartNavigate(searchUrl);
     setQuickSearchOpen(false);
   };
@@ -1552,7 +1555,7 @@ export default function Header({ noSticky = false, showSearch }) {
                       { title: "Wishlist", path: "/candidate-profile/wishlist", icon: <HeartOutlined /> },
                       { title: "Account Settings", path: "/candidate-profile/settings", icon: <SettingOutlined /> },
                       { title: "Applied Jobs", path: "/candidate-profile/applied", icon: <UserAddOutlined />, showArrow: true },
-                      { title: "Job Invites (Nvites)", path: "/candidate-profile/invites", icon: <FileCheck />, showArrow: true, badge: nvitesCount },
+                      { title: "Job Invites (Cfast)", path: "/candidate-profile/invites", icon: <FileCheck />, showArrow: true, badge: nvitesCount },
                     ]
                     : [
                       { title: "Dashboard", path: "/candidate-profile/mainprofile", icon: <LayoutDashboard size={18} /> },

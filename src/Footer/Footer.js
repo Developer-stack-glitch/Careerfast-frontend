@@ -12,6 +12,52 @@ import {
   GlobalOutlined,
   ArrowRightOutlined,
 } from "@ant-design/icons";
+import { FaInstagram, FaYoutube, FaFacebookF, FaLinkedinIn, FaThreads, FaXTwitter } from "react-icons/fa6";
+
+const FOOTER_SOCIAL_LINKS = [
+  {
+    name: "LinkedIn",
+    href: "https://www.linkedin.com/company/career-fast/",
+    className: "footer-social-linkedin",
+    ariaLabel: "Follow CareerFast on LinkedIn",
+    Icon: FaLinkedinIn,
+  },
+  {
+    name: "Instagram",
+    href: "https://www.instagram.com/careerfast.in/",
+    className: "footer-social-instagram",
+    ariaLabel: "Follow CareerFast on Instagram",
+    Icon: FaInstagram,
+  },
+  {
+    name: "YouTube",
+    href: "https://www.youtube.com/channel/UCCm23KdVbYVkQg8-Nb3HjSw",
+    className: "footer-social-youtube",
+    ariaLabel: "Subscribe to CareerFast on YouTube",
+    Icon: FaYoutube,
+  },
+  {
+    name: "Facebook",
+    href: "https://www.facebook.com/profile.php?id=61591538493239",
+    className: "footer-social-facebook",
+    ariaLabel: "Follow CareerFast on Facebook",
+    Icon: FaFacebookF,
+  },
+  {
+    name: "Threads",
+    href: "https://www.threads.com/@careerfast.in",
+    className: "footer-social-threads",
+    ariaLabel: "Follow CareerFast on Threads",
+    Icon: FaThreads,
+  },
+  {
+    name: "X (Twitter)",
+    href: "https://x.com/careerfast_in",
+    className: "footer-social-twitter",
+    ariaLabel: "Follow CareerFast on X",
+    Icon: FaXTwitter,
+  },
+];
 
 export default function Footer() {
   const navigate = useNavigate();
@@ -343,10 +389,19 @@ export default function Footer() {
           </div>
 
           <div className="footer-social">
-            <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="footer-social-link">Twitter</a>
-            <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className="footer-social-link">LinkedIn</a>
-            <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="footer-social-link">GitHub</a>
-            <a href="https://dribbble.com" target="_blank" rel="noopener noreferrer" className="footer-social-link">Dribbble</a>
+            {FOOTER_SOCIAL_LINKS.map(({ name, href, className, ariaLabel, Icon }) => (
+              <a
+                key={name}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`footer-social-link ${className}`}
+                aria-label={ariaLabel}
+                title={name}
+              >
+                <Icon />
+              </a>
+            ))}
           </div>
         </div>
       </div>

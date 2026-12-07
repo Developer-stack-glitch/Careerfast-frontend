@@ -882,15 +882,51 @@ export default function Courses() {
                 <section className="footer-cta-section">
                     <div className="footer-cta-banner">
                         <div className="cta-left">
-                            <h2>Kickstart your career with CareerFast</h2>
-                            <p>We'll help you with your confusion about career choices, teach you practical skills and help you land a placement. Join a network of 600K+ learners and #KaroShuruaatYahinSe.</p>
+                            <div className="cta-eyebrow">
+                                <span className="cta-eyebrow-dot" />
+                                <span>Start Your Learning Journey</span>
+                            </div>
+                            <h2>
+                                Kickstart your career with{" "}
+                                <span className="cta-brand-accent">CareerFast</span>
+                            </h2>
+                            <p>
+                                Get clarity on your career path, build job-ready practical skills with industry mentors, and unlock placement assistance across 180K+ hiring companies.
+                            </p>
+                            <div className="cta-highlights">
+                                <span className="cta-highlight-item">
+                                    <FaCheck /> 600K+ Learners
+                                </span>
+                                <span className="cta-highlight-item">
+                                    <FaCheck /> 100% Online
+                                </span>
+                                <span className="cta-highlight-item">
+                                    <FaCheck /> Placement Support
+                                </span>
+                            </div>
                             <div className="cta-actions">
-                                <button type="button" className="btn-dark" onClick={scrollToCourses}>Certification Courses</button>
-                                <button type="button" className="btn-white" onClick={scrollToCourses}>Career Launchpads</button>
+                                <button type="button" className="btn-dark" onClick={scrollToCourses}>
+                                    <span>Certification Courses</span>
+                                    <FaArrowRight className="cta-btn-arrow" />
+                                </button>
+                                <button type="button" className="btn-white" onClick={scrollToCourses}>
+                                    <FaRocket />
+                                    <span>Career Launchpads</span>
+                                </button>
                             </div>
                         </div>
                         <div className="cta-right-img">
-                            <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=600&auto=format&fit=crop" alt="Students Learning" />
+                            <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=800&auto=format&fit=crop" alt="Students Learning" />
+                            <div className="cta-img-overlay" />
+                            <div className="cta-floating-badge">
+                                <span className="cta-badge-icon">
+                                    <FaStar />
+                                </span>
+                                <div className="cta-badge-text">
+                                    <strong>4.5/5 Learner Rating</strong>
+                                    <span>1.3M+ Successful Placements</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </section>

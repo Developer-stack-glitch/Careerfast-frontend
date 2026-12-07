@@ -119,7 +119,7 @@ export const buildSearchUrl = ({ skills = "", skillsList = null, location = "", 
         queryParams.push(`duration=${encodeURIComponent(cleanDur)}`);
     }
 
-    return `/job-filter?${queryParams.join("&")}`;
+    return `/jobs?${queryParams.join("&")}`;
 };
 
 /**
