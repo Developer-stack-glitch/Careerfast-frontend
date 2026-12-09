@@ -116,16 +116,23 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
     });
 
     // Hero "Book A Free Counselling Session" form state
-    const [counsellingLoading, setCounsellingLoading] = useState(false);
-    const [counsellingStatus, setCounsellingStatus] = useState({ type: '', text: '' });
-    const [counsellingFormData, setCounsellingFormData] = useState({
+    const createEmptyCounsellingForm = (courseTitle = initialCourse?.title || '') => ({
         name: '',
         email: '',
         phone: '',
         trainingMode: 'Training Mode',
-        course: initialCourse?.title || '',
+        course: courseTitle,
         comments: '',
     });
+
+    const [counsellingLoading, setCounsellingLoading] = useState(false);
+    const [counsellingStatus, setCounsellingStatus] = useState({ type: '', text: '' });
+    const [counsellingFormData, setCounsellingFormData] = useState(() => createEmptyCounsellingForm());
+
+    // Floating bottom-right "Talk To Career Advisor" form state (isolated from Hero form)
+    const [advisorLoading, setAdvisorLoading] = useState(false);
+    const [advisorStatus, setAdvisorStatus] = useState({ type: '', text: '' });
+    const [advisorFormData, setAdvisorFormData] = useState(() => createEmptyCounsellingForm());
 
     // Floating bottom-right "Talk To Career Advisor" popup state (opens after ~2.5s on course page)
     const [showAdvisorWidget, setShowAdvisorWidget] = useState(false);
@@ -175,67 +182,76 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
         };
     };
 
-    const handleCounsellingInputChange = (e) => {
+    const makeLeadInputHandler = (setFormData, setStatus) => (e) => {
         const { name, value } = e.target;
-        setCounsellingStatus({ type: '', text: '' });
-        setCounsellingFormData(prev => ({
+        setStatus({ type: '', text: '' });
+        setFormData(prev => ({
             ...prev,
             [name]: value
         }));
     };
 
-    const handleCounsellingSubmit = async (e) => {
+    const makeLeadSubmitHandler = (formData, setFormData, setIsSubmitting, setStatus) => async (e) => {
         e.preventDefault();
-        setCounsellingStatus({ type: '', text: '' });
+        setStatus({ type: '', text: '' });
 
-        if (!counsellingFormData.name.trim()) {
-            setCounsellingStatus({ type: 'error', text: 'Please enter your name.' });
+        if (!formData.name.trim()) {
+            setStatus({ type: 'error', text: 'Please enter your name.' });
             return;
         }
-        if (!counsellingFormData.email.trim() && !counsellingFormData.phone.trim()) {
-            setCounsellingStatus({ type: 'error', text: 'Please enter your email or mobile number.' });
+        if (!formData.email.trim() && !formData.phone.trim()) {
+            setStatus({ type: 'error', text: 'Please enter your email or mobile number.' });
             return;
         }
 
-        setCounsellingLoading(true);
+        setIsSubmitting(true);
         try {
             const payload = buildWebsiteLeadPayload({
-                name: counsellingFormData.name,
-                phone: counsellingFormData.phone,
-                email: counsellingFormData.email,
-                course: counsellingFormData.course,
-                comments: counsellingFormData.comments,
-                trainingMode: counsellingFormData.trainingMode,
+                name: formData.name,
+                phone: formData.phone,
+                email: formData.email,
+                course: formData.course,
+                comments: formData.comments,
+                trainingMode: formData.trainingMode,
             });
             const res = await submitWebsiteLead(payload);
             if (!res?.success) {
-                setCounsellingStatus({
+                setStatus({
                     type: 'error',
                     text: res?.message || 'Failed to submit enquiry. Please try again.'
                 });
                 return;
             }
-            setCounsellingStatus({
+            setStatus({
                 type: 'success',
                 text: res?.message || 'Thank you! Our team will contact you soon.'
             });
-            setCounsellingFormData({
-                name: '',
-                email: '',
-                phone: '',
-                trainingMode: 'Training Mode',
-                course: courseData?.title || '',
-                comments: '',
-            });
+            setFormData(createEmptyCounsellingForm(courseData?.title || ''));
         } catch (err) {
-            setCounsellingStatus({
+            setStatus({
                 type: 'error',
                 text: err?.response?.data?.message || 'Failed to submit enquiry. Please try again.'
             });
         } finally {
-            setCounsellingLoading(false);
+            setIsSubmitting(false);
         }
     };
+
+    const handleCounsellingInputChange = makeLeadInputHandler(setCounsellingFormData, setCounsellingStatus);
+    const handleCounsellingSubmit = makeLeadSubmitHandler(
+        counsellingFormData,
+        setCounsellingFormData,
+        setCounsellingLoading,
+        setCounsellingStatus
+    );
+
+    const handleAdvisorInputChange = makeLeadInputHandler(setAdvisorFormData, setAdvisorStatus);
+    const handleAdvisorSubmit = makeLeadSubmitHandler(
+        advisorFormData,
+        setAdvisorFormData,
+        setAdvisorLoading,
+        setAdvisorStatus
+    );
 
     const handleEnquiryInputChange = (e) => {
         const { name, value } = e.target;
@@ -358,7 +374,9 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                 }
 
                 if (currentCourse) {
-                    setCounsellingFormData(prev => (prev.course ? prev : { ...prev, course: currentCourse.title || '' }));
+                    const title = currentCourse.title || '';
+                    setCounsellingFormData(prev => (prev.course ? prev : { ...prev, course: title }));
+                    setAdvisorFormData(prev => (prev.course ? prev : { ...prev, course: title }));
                     try {
                         const allCourses = await getAllCourses();
                         if (allCourses && allCourses.length > 0) {
@@ -547,19 +565,28 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
         return html.replace(/&nbsp;|\u00A0/g, " ");
     };
 
-    const renderCounsellingForm = ({ bodyClassName = "counselling-form-body", submitClassName = "counselling-submit-btn", showPaperPlane = false } = {}) => {
+    const renderCounsellingForm = ({
+        bodyClassName = "counselling-form-body",
+        submitClassName = "counselling-submit-btn",
+        showPaperPlane = false,
+        formData = counsellingFormData,
+        isSubmitting = counsellingLoading,
+        status = counsellingStatus,
+        onInputChange = handleCounsellingInputChange,
+        onSubmit = handleCounsellingSubmit,
+    } = {}) => {
         const selectVariant = bodyClassName === "advisor-widget-form" ? "compact" : "default";
         return (
-            <form className={bodyClassName} onSubmit={handleCounsellingSubmit}>
+            <form className={bodyClassName} onSubmit={onSubmit}>
                 <div className="form-group-compact cf-input-with-icon">
                     <FaUser className="cf-field-icon" />
                     <input
                         type="text"
                         name="name"
                         placeholder="Your Name"
-                        value={counsellingFormData.name}
-                        onChange={handleCounsellingInputChange}
-                        disabled={counsellingLoading}
+                        value={formData.name}
+                        onChange={onInputChange}
+                        disabled={isSubmitting}
                         required
                     />
                 </div>
@@ -569,9 +596,9 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                         type="email"
                         name="email"
                         placeholder="Your Email"
-                        value={counsellingFormData.email}
-                        onChange={handleCounsellingInputChange}
-                        disabled={counsellingLoading}
+                        value={formData.email}
+                        onChange={onInputChange}
+                        disabled={isSubmitting}
                         required
                     />
                 </div>
@@ -582,17 +609,17 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                             type="tel"
                             name="phone"
                             placeholder="Mobile Number"
-                            value={counsellingFormData.phone}
-                            onChange={handleCounsellingInputChange}
-                            disabled={counsellingLoading}
+                            value={formData.phone}
+                            onChange={onInputChange}
+                            disabled={isSubmitting}
                             required
                         />
                     </div>
                     <div className="form-group-compact">
                         <TrainingModeSelect
-                            value={counsellingFormData.trainingMode}
-                            onChange={handleCounsellingInputChange}
-                            disabled={counsellingLoading}
+                            value={formData.trainingMode}
+                            onChange={onInputChange}
+                            disabled={isSubmitting}
                             variant={selectVariant}
                         />
                     </div>
@@ -603,9 +630,9 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                         type="text"
                         name="course"
                         placeholder="Course Interested In"
-                        value={counsellingFormData.course}
-                        onChange={handleCounsellingInputChange}
-                        disabled={counsellingLoading}
+                        value={formData.course}
+                        onChange={onInputChange}
+                        disabled={isSubmitting}
                     />
                 </div>
                 <div className="form-group-compact cf-input-with-icon cf-textarea-with-icon">
@@ -614,28 +641,28 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                         name="comments"
                         placeholder="Message"
                         rows="2"
-                        value={counsellingFormData.comments}
-                        onChange={handleCounsellingInputChange}
-                        disabled={counsellingLoading}
+                        value={formData.comments}
+                        onChange={onInputChange}
+                        disabled={isSubmitting}
                     ></textarea>
                 </div>
-                {counsellingStatus.text && (
+                {status.text && (
                     <div
                         style={{
                             fontSize: '12.5px',
                             padding: '8px 10px',
                             borderRadius: '6px',
                             marginBottom: '10px',
-                            backgroundColor: counsellingStatus.type === 'success' ? '#ecfdf5' : '#fef2f2',
-                            color: counsellingStatus.type === 'success' ? '#047857' : '#b91c1c',
-                            border: `1px solid ${counsellingStatus.type === 'success' ? '#a7f3d0' : '#fecaca'}`,
+                            backgroundColor: status.type === 'success' ? '#ecfdf5' : '#fef2f2',
+                            color: status.type === 'success' ? '#047857' : '#b91c1c',
+                            border: `1px solid ${status.type === 'success' ? '#a7f3d0' : '#fecaca'}`,
                         }}
                     >
-                        {counsellingStatus.text}
+                        {status.text}
                     </div>
                 )}
-                <button type="submit" className={submitClassName} disabled={counsellingLoading}>
-                    {counsellingLoading ? 'SUBMITTING...' : 'SUBMIT'}{' '}
+                <button type="submit" className={submitClassName} disabled={isSubmitting}>
+                    {isSubmitting ? 'SUBMITTING...' : 'SUBMIT'}{' '}
                     {showPaperPlane ? (
                         <FaPaperPlane style={{ fontSize: '13px' }} />
                     ) : (
@@ -2371,7 +2398,12 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                             {renderCounsellingForm({
                                 bodyClassName: "advisor-widget-form",
                                 submitClassName: "advisor-widget-submit-btn",
-                                showPaperPlane: true
+                                showPaperPlane: true,
+                                formData: advisorFormData,
+                                isSubmitting: advisorLoading,
+                                status: advisorStatus,
+                                onInputChange: handleAdvisorInputChange,
+                                onSubmit: handleAdvisorSubmit,
                             })}
                         </div>
                     )}
