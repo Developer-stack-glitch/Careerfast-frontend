@@ -903,6 +903,309 @@
     gap: 4px;
 }
 
+/* Get your dream job in 3 simple steps card */
+.njd-steps-card {
+    background: linear-gradient(135deg, #fff5ec 0%, #fef0e4 55%, #fde8d8 100%);
+    border: 1px solid #fed7aa;
+    border-radius: 16px;
+    padding: 18px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 10px rgba(234, 88, 12, 0.05);
+}
+
+.njd-steps-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #431407;
+    margin: 0 0 16px 0;
+    line-height: 1.35;
+}
+
+.njd-steps-track {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    align-items: start;
+}
+
+.njd-steps-line {
+    position: absolute;
+    top: 20px;
+    left: 12%;
+    right: 12%;
+    height: 1.5px;
+    background: #f3c4a0;
+    z-index: 0;
+}
+
+.njd-step-node {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+}
+
+.njd-step-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #f8d4b8;
+    color: #9a3412;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(154, 52, 18, 0.12);
+    border: 2px solid #fff5ec;
+}
+
+.njd-step-circle-rocket {
+    background: linear-gradient(135deg, #fb923c 0%, #ea580c 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(234, 88, 12, 0.25);
+}
+
+.njd-step-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #57230d;
+    line-height: 1.25;
+}
+
+/* Similar Jobs / Related Courses Neat Card UI */
+.njd-similar-card {
+    border-radius: 16px !important;
+    padding: 18px 20px !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03) !important;
+}
+
+.njd-similar-card .njd-sidebar-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 12px 0;
+}
+
+.njd-similar-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.njd-similar-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 4px;
+    border-bottom: 1px solid #f1f5f9;
+    text-decoration: none;
+    transition: background-color 0.18s ease;
+    border-radius: 10px;
+}
+
+.njd-similar-item:first-child {
+    padding-top: 6px;
+}
+
+.njd-similar-item:last-child {
+    border-bottom: none;
+    padding-bottom: 4px;
+}
+
+.njd-similar-item:hover {
+    background-color: #f8fafc;
+    text-decoration: none;
+}
+
+.njd-similar-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.njd-similar-logo-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.njd-similar-course-box {
+    width: 46px;
+    height: 46px;
+}
+
+.njd-similar-logo {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 4px;
+}
+
+.njd-similar-course-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.njd-similar-logo-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f5f3ff;
+    color: #5f2eea;
+    font-weight: 700;
+    font-size: 16px;
+}
+
+.njd-similar-head {
+    flex: 1;
+    min-width: 0;
+}
+
+.njd-similar-title {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.njd-similar-course-title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.njd-similar-company {
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.njd-similar-chevron {
+    color: #5f2eea;
+    flex-shrink: 0;
+    transition: transform 0.18s ease;
+}
+
+.njd-similar-item:hover .njd-similar-chevron {
+    transform: translateX(3px);
+}
+
+.njd-similar-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-left: 2px;
+}
+
+.njd-similar-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: #475569;
+    line-height: 1.35;
+}
+
+.njd-similar-meta-icon {
+    color: #94a3b8;
+    flex-shrink: 0;
+}
+
+.njd-similar-meta-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.njd-similar-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.njd-similar-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 4px 9px;
+    border-radius: 6px;
+    line-height: 1.2;
+}
+
+.njd-similar-pill-accent {
+    background: #f5f3ff;
+    color: #5f2eea;
+    font-weight: 600;
+}
+
+.njd-similar-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.njd-similar-toggle-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #5f2eea;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.njd-similar-toggle-btn:hover {
+    background: #f5f3ff;
+    border-color: #c4b5fd;
+}
+
+.njd-similar-toggle-less {
+    color: #475569;
+}
+
+.njd-similar-toggle-less:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
 @media (max-width: 768px) {
     .njd-action-btns {
         display: flex !important;

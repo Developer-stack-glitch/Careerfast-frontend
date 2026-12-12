@@ -24,6 +24,12 @@ const StepNavigation = ({ onValidateStep, isSaving }) => {
     if (currentStep < totalSteps) {
       await goToStep(currentStep + 1);
     } else {
+      let wasIncomplete = false;
+      try {
+        const stored = JSON.parse(localStorage.getItem('loginDetails') || '{}');
+        wasIncomplete = Number(stored?.is_profile_completed) !== 1;
+      } catch {}
+
       if (onValidateStep) {
         const isValid = await onValidateStep();
         if (!isValid) {
@@ -32,7 +38,7 @@ const StepNavigation = ({ onValidateStep, isSaving }) => {
         }
       }
       message.success('Your Careerfast profile has been created successfully!');
-      navigate('/candidate-profile/mainprofile');
+      navigate(wasIncomplete ? '/' : '/candidate-profile/mainprofile');
     }
   };
 

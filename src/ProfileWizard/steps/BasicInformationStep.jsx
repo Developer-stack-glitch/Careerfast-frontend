@@ -217,6 +217,7 @@ const BasicInformationStep = () => {
         location: [values.city, values.state].filter(Boolean).join(', '),
         dob: newBasicData.dob,
         gender: values.gender,
+        phone: values.mobile ? String(values.mobile).trim() : undefined,
         is_email_verified: 1,
         user_id: userId,
       };
@@ -225,6 +226,18 @@ const BasicInformationStep = () => {
       setIsSaving(false);
 
       if (res && res.status === 200) {
+        try {
+          const updatedDetails = {
+            ...loginDetails,
+            first_name: values.firstName,
+            last_name: values.lastName,
+            location: payload.location,
+            ...(payload.phone ? { phone: payload.phone } : {}),
+            is_email_verified: 1,
+          };
+          localStorage.setItem('loginDetails', JSON.stringify(updatedDetails));
+          document.cookie = `loginDetails=${encodeURIComponent(JSON.stringify(updatedDetails))}; path=/; max-age=2592000; SameSite=Lax`;
+        } catch {}
         return true;
       } else {
         message.error('Failed to save basic details');
@@ -301,9 +314,9 @@ const BasicInformationStep = () => {
       </div>
 
       {/* Main Step White Card */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-xs border border-gray-100/80">
+      <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-xs border border-gray-100/90">
         {/* Upload Photo Section */}
-        <div className="flex flex-col items-center justify-center pb-6">
+        <div className="flex flex-col items-center justify-center pb-6 mb-7 border-b border-gray-100">
           <Upload
             name="avatar"
             showUploadList={false}
@@ -311,13 +324,18 @@ const BasicInformationStep = () => {
             onChange={handlePhotoUpload}
             customRequest={({ onSuccess }) => setTimeout(() => onSuccess("ok"), 0)}
           >
-            <div className="w-24 h-24 rounded-full border-2 border-dashed border-purple-200 bg-purple-50/20 hover:bg-purple-50 flex flex-col items-center justify-center cursor-pointer transition-colors overflow-hidden group">
+            <div className="relative w-24 h-24 rounded-full border-2 border-dashed border-purple-300 bg-purple-50/30 hover:bg-purple-50/70 hover:border-[#6B21A8] flex flex-col items-center justify-center cursor-pointer transition-all overflow-hidden group shadow-xs ring-4 ring-purple-50/60">
               {profileData.basic.profilePhoto ? (
-                <img
-                  src={profileData.basic.profilePhoto}
-                  alt="Profile"
-                  className="w-full h-full object-cover rounded-full group-hover:opacity-75 transition-opacity"
-                />
+                <>
+                  <img
+                    src={profileData.basic.profilePhoto}
+                    alt="Profile"
+                    className="w-full h-full object-cover rounded-full group-hover:opacity-70 transition-opacity"
+                  />
+                  <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-full">
+                    <span className="text-[11px] font-semibold text-white">Change</span>
+                  </div>
+                </>
               ) : uploadingPhoto ? (
                 <LoadingOutlined className="text-xl text-[#6B21A8]" />
               ) : (
@@ -328,18 +346,18 @@ const BasicInformationStep = () => {
               )}
             </div>
           </Upload>
-          <p className="text-xs text-gray-500 mt-2.5 text-center mb-0">
+          <p className="text-xs text-gray-500 mt-3 text-center mb-0">
             Upload a professional photo (JPG/PNG, max 5MB). <span className="italic text-gray-400">Optional</span>
           </p>
         </div>
 
         {/* Form Inputs */}
-        <Form form={form} layout="vertical" className="mt-4" requiredMark={false} scrollToFirstError>
-          <Row gutter={20}>
+        <Form form={form} layout="vertical" requiredMark={false} scrollToFirstError>
+          <Row gutter={[24, 0]}>
             <Col xs={24} sm={12}>
               <Form.Item
                 name="firstName"
-                label={<span className="text-xs font-semibold text-gray-800"><span className="text-red-500 mr-1">*</span>First Name</span>}
+                label={<span className="text-[13px] font-semibold text-gray-800"><span className="text-red-500 mr-1">*</span>First Name</span>}
                 rules={[{ required: true, whitespace: true, message: 'Please enter your first name' }]}
               >
                 <Input
@@ -351,7 +369,7 @@ const BasicInformationStep = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="lastName"
-                label={<span className="text-xs font-semibold text-gray-800"><span className="text-red-500 mr-1">*</span>Last Name</span>}
+                label={<span className="text-[13px] font-semibold text-gray-800"><span className="text-red-500 mr-1">*</span>Last Name</span>}
                 rules={[{ required: true, whitespace: true, message: 'Please enter your last name' }]}
               >
                 <Input
@@ -362,22 +380,22 @@ const BasicInformationStep = () => {
             </Col>
           </Row>
 
-          <Row gutter={20}>
+          <Row gutter={[24, 0]}>
             <Col xs={24} sm={12}>
               <Form.Item
                 name="email"
                 label={
-                  <div className="flex items-center gap-2 justify-between w-full">
-                    <span className="text-xs font-semibold text-gray-800">
+                  <div className="flex items-center justify-between w-full gap-2">
+                    <span className="text-[13px] font-semibold text-gray-800">
                       <span className="text-red-500 mr-1">*</span>Email Address
                     </span>
                     {isEmailVerified ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border-1 border-emerald-200 px-2 py-0.5 rounded-full">
-                        <CheckCircleFilled className="text-emerald-500 text-xs" /> Verified
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full leading-none">
+                        <CheckCircleFilled className="text-emerald-500 text-[11px]" /> Verified
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 border-1 border-amber-200 px-2 py-0.5 rounded-full">
-                        <SafetyCertificateOutlined className="text-amber-500 text-xs" /> Not Verified
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full leading-none">
+                        <SafetyCertificateOutlined className="text-amber-500 text-[11px]" /> Not Verified
                       </span>
                     )}
                   </div>
@@ -395,7 +413,7 @@ const BasicInformationStep = () => {
                   }}
                   suffix={
                     isEmailVerified ? (
-                      <span className="flex items-center gap-1 text-emerald-600 text-xs font-medium pr-1">
+                      <span className="flex items-center gap-1 text-emerald-600 text-xs font-medium pl-2">
                         <CheckCircleFilled className="text-emerald-500 text-base" />
                       </span>
                     ) : (
@@ -420,22 +438,22 @@ const BasicInformationStep = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="mobile"
-                label={<span className="text-xs font-semibold text-gray-800">Mobile Number</span>}
+                label={<span className="text-[13px] font-semibold text-gray-800">Mobile Number <span className="text-gray-400 font-normal">(Optional)</span></span>}
               >
                 <Input
                   placeholder="Enter your mobile number"
-                  disabled
-                  className="h-11 rounded-xl text-sm border-gray-200 bg-gray-50 text-gray-500 cursor-not-allowed"
+                  disabled={Boolean(profileData.basic.mobile)}
+                  className={`h-11 rounded-xl text-sm border-gray-200 ${profileData.basic.mobile ? 'bg-gray-50 text-gray-500 cursor-not-allowed' : 'bg-white'}`}
                 />
               </Form.Item>
             </Col>
           </Row>
 
-          <Row gutter={20}>
+          <Row gutter={[24, 0]}>
             <Col xs={24} sm={12}>
               <Form.Item
                 name="city"
-                label={<span className="text-xs font-semibold text-gray-800"><span className="text-red-500 mr-1">*</span>Current City</span>}
+                label={<span className="text-[13px] font-semibold text-gray-800"><span className="text-red-500 mr-1">*</span>Current City</span>}
                 rules={[{ required: true, whitespace: true, message: 'Please enter your city' }]}
               >
                 <Input
@@ -447,7 +465,7 @@ const BasicInformationStep = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="state"
-                label={<span className="text-xs font-semibold text-gray-800"><span className="text-red-500 mr-1">*</span>State</span>}
+                label={<span className="text-[13px] font-semibold text-gray-800"><span className="text-red-500 mr-1">*</span>State</span>}
                 rules={[{ required: true, whitespace: true, message: 'Please enter your state' }]}
               >
                 <Input
@@ -458,11 +476,12 @@ const BasicInformationStep = () => {
             </Col>
           </Row>
 
-          <Row gutter={20}>
+          <Row gutter={[24, 0]}>
             <Col xs={24} sm={12}>
               <Form.Item
                 name="dob"
-                label={<span className="text-xs font-semibold text-gray-800">Date of Birth <span className="text-gray-400 font-normal">(Optional)</span></span>}
+                label={<span className="text-[13px] font-semibold text-gray-800">Date of Birth <span className="text-gray-400 font-normal">(Optional)</span></span>}
+                className="mb-0"
               >
                 <DatePicker
                   placeholder="Select date"
@@ -474,7 +493,8 @@ const BasicInformationStep = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="gender"
-                label={<span className="text-xs font-semibold text-gray-800">Gender <span className="text-gray-400 font-normal">(Optional)</span></span>}
+                label={<span className="text-[13px] font-semibold text-gray-800">Gender <span className="text-gray-400 font-normal">(Optional)</span></span>}
+                className="mb-0"
               >
                 <Select
                   placeholder="Select gender"
@@ -492,8 +512,9 @@ const BasicInformationStep = () => {
           </Row>
 
           {/* Info footnote */}
-          <div className="text-gray-400 text-xs mt-1">
-            <span>Some job listings have minimum age requirements — this isn't shown on your public profile.</span>
+          <div className="mt-5 pt-4 border-t border-gray-100 flex items-center gap-2 text-gray-400 text-xs">
+            <SafetyCertificateOutlined className="text-purple-400 text-sm shrink-0" />
+            <span>Some job listings have minimum age requirements — this isn&apos;t shown on your public profile.</span>
           </div>
         </Form>
       </div>

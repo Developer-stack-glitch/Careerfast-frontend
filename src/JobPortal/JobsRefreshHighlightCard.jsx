@@ -130,7 +130,7 @@ const PROMO_CARDS = [
       { ...PARTNER_LOGOS.qubinex, href: "/courses" },
       { ...PARTNER_LOGOS.acte, href: "/courses" },
     ],
-    ctaLabel: "Enroll now",
+    ctaLabel: "Enquire now",
     ctaHref: "/courses",
     ctaVariant: "solid",
   },

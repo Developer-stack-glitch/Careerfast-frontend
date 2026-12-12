@@ -29,6 +29,23 @@ import {
 } from "@ant-design/icons";
 import { IoIosShareAlt } from "react-icons/io";
 import { MdOutlineWorkOutline, MdOutlineAccessTime, MdOutlineLocationOn, MdOutlinePhone, MdCurrencyRupee } from "react-icons/md";
+import {
+  Briefcase,
+  User,
+  Phone,
+  Rocket,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  MapPin,
+  Banknote,
+  Building2,
+  Clock,
+  GraduationCap,
+  BookOpen,
+  Award,
+  Laptop
+} from "lucide-react";
 import { CommonToaster } from "../Common/CommonToaster";
 import {
   googleLogin,
@@ -49,6 +66,7 @@ import { useDispatch } from "react-redux";
 import { storeLoginStatus } from "../Redux/Slice";
 import Header from "../Header/Header";
 import LoginDrawer from "../Components/AuthDrawer/LoginDrawer";
+import EmailOtpAuthModal from "../Components/AuthModal/EmailOtpAuthModal";
 import CriticalProfileAlert from "../Components/CriticalProfileAlert/CriticalProfileAlert";
 import { getJobSlug, getJobDetailsUrl, generateSlug, isInternshipOpportunity, extractSkillsFromDescription, processDescription, formatExperienceDisplay } from "../utils/slug";
 import { generateNaukriJobTitle, generateNaukriJobDescription } from "../utils/seo-helper";
@@ -57,6 +75,43 @@ import "../css/ProfileDetailsPage.css";
 import "../css/naukri-job-details.css";
 import "react-quill-new/dist/quill.snow.css";
 import logo from "../images/careerfastlogofinal.png";
+
+const isCleanCourseText = (str) => {
+  if (!str || typeof str !== "string") return false;
+  const trimmed = str.trim();
+  if (trimmed.length < 3) return false;
+  if (/(.)\1{3,}/i.test(trimmed)) return false;
+  if (/^(dfd|wweo|asdf|qwerty|dummy|test\b)/i.test(trimmed)) return false;
+  return true;
+};
+
+const scoreAndFilterCourses = (courseList = [], jobObj = null) => {
+  if (!Array.isArray(courseList)) return [];
+  const clean = courseList.filter(
+    (c) => isCleanCourseText(c?.title) && (!c?.category || isCleanCourseText(c.category))
+  );
+  if (!jobObj) return clean.slice(0, 9);
+
+  const tokens = [
+    ...(String(jobObj.title || "").toLowerCase().split(/[\s,/&+-]+/)),
+    ...(Array.isArray(jobObj.skills) ? jobObj.skills : String(jobObj.skills || "").split(",")).map((s) =>
+      String(s || "").trim().toLowerCase()
+    ),
+    ...(Array.isArray(jobObj.job_category) ? jobObj.job_category : [jobObj.job_category]).map((c) =>
+      String(c || "").trim().toLowerCase()
+    ),
+  ].filter((t) => t && t.length >= 2);
+
+  return [...clean]
+    .sort((a, b) => {
+      const aHay = `${a.title || ""} ${a.category || ""} ${a.description || ""}`.toLowerCase();
+      const bHay = `${b.title || ""} ${b.category || ""} ${b.description || ""}`.toLowerCase();
+      const aScore = tokens.reduce((acc, t) => (aHay.includes(t) ? acc + 1 : acc), 0);
+      const bScore = tokens.reduce((acc, t) => (bHay.includes(t) ? acc + 1 : acc), 0);
+      return bScore - aScore;
+    })
+    .slice(0, 9);
+};
 
 const getCurrencySymbol = (currencyCode) => {
   const currencyMap = {
@@ -254,22 +309,11 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
   const [appliedDates, setAppliedDates] = useState({});
   const [openApplyNow, setOpenApplyNow] = useState(false);
   const [authDrawerOpen, setAuthDrawerOpen] = useState(false);
+  const [emailOtpModalOpen, setEmailOtpModalOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
   const [userResume, setUserResume] = useState(null);
   const [answers, setAnswers] = useState("");
-  const [loginUserId, setLoginUserId] = useState(() => {
-    try {
-      if (typeof window !== "undefined") {
-        const stored = localStorage.getItem("loginDetails");
-        const token = localStorage.getItem("AccessToken");
-        if (stored && token) {
-          const parsed = JSON.parse(stored);
-          return parsed?.id || null;
-        }
-      }
-    } catch { }
-    return null;
-  });
+  const [loginUserId, setLoginUserId] = useState(null);
   const [isApplied, setIsApplied] = useState({});
   const [isSaved, setIsSaved] = useState({});
   const [wishlistedJobs, setWishlistedJobs] = useState({});
@@ -282,7 +326,11 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
   const [relatedJobs, setRelatedJobs] = useState(
     initialRelatedJobs ? initialRelatedJobs.map(transformJob).filter(Boolean) : []
   );
-  const [courses, setCourses] = useState(initialCourses || []);
+  const [courses, setCourses] = useState(
+    initialCourses ? scoreAndFilterCourses(initialCourses, initialData ? transformJob(initialData) : null) : []
+  );
+  const [visibleJobsCount, setVisibleJobsCount] = useState(3);
+  const [visibleCoursesCount, setVisibleCoursesCount] = useState(3);
   const [showStickyBar, setShowStickyBar] = useState(false);
   const [isAlertModalOpen, setIsAlertModalOpen] = useState(false);
   const [alertEmail, setAlertEmail] = useState("");
@@ -451,7 +499,7 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
         setSidebarLoading(true);
       }
       try {
-        let params = { limit: 6 };
+        let params = { limit: 10 };
         if (currentCategoryId) {
           let parsedCategory = currentCategoryId;
           if (typeof currentCategoryId === 'string') {
@@ -473,7 +521,7 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
         try {
           const [jRes, cRes] = await Promise.all([
             getJobPosts(params),
-            getAllCourses({ limit: 4 })
+            getAllCourses({ limit: 20 })
           ]);
           jobsRes = jRes;
           coursesRes = cRes;
@@ -482,11 +530,13 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
         }
 
         let allJobs = jobsRes?.data?.data?.data || [];
-        if (allJobs.length <= 1) {
+        if (allJobs.length <= 4) {
           try {
-            const fallbackRes = await getJobPosts({ limit: 6 });
+            const fallbackRes = await getJobPosts({ limit: 10 });
             if (fallbackRes?.data?.data?.data) {
-              allJobs = fallbackRes.data.data.data;
+              const fbJobs = fallbackRes.data.data.data;
+              const seen = new Set(allJobs.map((j) => String(j.id)));
+              allJobs = [...allJobs, ...fbJobs.filter((j) => !seen.has(String(j.id)))];
             }
           } catch (e) { }
         }
@@ -495,11 +545,11 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
 
         if (allJobs.length > 0) {
           const filteredJobs = allJobs.filter(j => String(j.id) !== String(jobId));
-          setRelatedJobs(filteredJobs.slice(0, 4).map(transformJob));
+          setRelatedJobs(filteredJobs.slice(0, 9).map(transformJob));
         }
 
         if (coursesRes && Array.isArray(coursesRes)) {
-          setCourses(coursesRes.slice(0, 3));
+          setCourses(scoreAndFilterCourses(coursesRes, currentJob));
         }
       } catch (error) {
         console.error("Error fetching sidebar data:", error);
@@ -692,7 +742,7 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
 
     if (!token || !effectiveUserId) {
       setPendingAction("apply");
-      setAuthDrawerOpen(true);
+      setEmailOtpModalOpen(true);
       return;
     }
 
@@ -730,7 +780,7 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
 
     if (!token || !effectiveUserId) {
       setPendingAction("apply");
-      setAuthDrawerOpen(true);
+      setEmailOtpModalOpen(true);
       return;
     }
 
@@ -815,7 +865,7 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
   const showDrawer = async () => {
     if (!isUserAuthenticated()) {
       setPendingAction("apply");
-      setAuthDrawerOpen(true);
+      setEmailOtpModalOpen(true);
       return;
     }
 
@@ -1227,18 +1277,16 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
                 )}
               </button>
               {!loginUserId ? (
-                <div className="njd-sticky-google-wrap">
-                  <GoogleLogin
-                    onSuccess={handleGoogleSuccess}
-                    onError={() =>
-                      CommonToaster("Google sign-in failed. Please try again.", "error")
-                    }
-                    shape="pill"
-                    theme="outline"
-                    text="continue_with"
-                    size="medium"
-                  />
-                </div>
+                <button
+                  type="button"
+                  className="njd-sticky-apply-btn"
+                  onClick={() => {
+                    setPendingAction("apply");
+                    setEmailOtpModalOpen(true);
+                  }}
+                >
+                  Apply Now
+                </button>
               ) : (
                 <button
                   type="button"
@@ -1492,21 +1540,16 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
                       </div>
                       <div className="njd-action-btns">
                         {!loginUserId ? (
-                          <div className="njd-google-continue-wrap">
-                            <GoogleLogin
-                              onSuccess={handleGoogleSuccess}
-                              onError={() =>
-                                CommonToaster(
-                                  "Google sign-in failed. Please try again.",
-                                  "error"
-                                )
-                              }
-                              shape="pill"
-                              theme="outline"
-                              text="continue_with"
-                              size="large"
-                            />
-                          </div>
+                          <button
+                            type="button"
+                            className="njd-apply-btn"
+                            onClick={() => {
+                              setPendingAction("apply");
+                              setEmailOtpModalOpen(true);
+                            }}
+                          >
+                            Apply Now
+                          </button>
                         ) : (
                           <>
                             <Tooltip title={job.status === "Expired" ? "This job has expired and is no longer accepting applications." : isApplied[job.id] ? `Applied on ${new Date(appliedDates[job.id]).toLocaleDateString("en-GB")}` : "Apply for this job"}>
@@ -1694,61 +1737,214 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
                   </>
                 ) : (
                   <>
+                    {/* Get your dream job in 3 simple steps */}
+                    <div className="njd-steps-card">
+                      <h3 className="njd-steps-title">Get your dream job in 3 simple steps:</h3>
+                      <div className="njd-steps-track">
+                        <div className="njd-steps-line" />
+                        <div className="njd-step-node">
+                          <div className="njd-step-circle">
+                            <Briefcase size={17} />
+                          </div>
+                          <span className="njd-step-label">Apply for job</span>
+                        </div>
+                        <div className="njd-step-node">
+                          <div className="njd-step-circle">
+                            <User size={17} />
+                          </div>
+                          <span className="njd-step-label">Create profile</span>
+                        </div>
+                        <div className="njd-step-node">
+                          <div className="njd-step-circle">
+                            <Phone size={17} />
+                          </div>
+                          <span className="njd-step-label">Schedule interview</span>
+                        </div>
+                        <div className="njd-step-node">
+                          <div className="njd-step-circle njd-step-circle-rocket">
+                            <Rocket size={18} />
+                          </div>
+                          <span className="njd-step-label">Get hired</span>
+                        </div>
+                      </div>
+                    </div>
+
                     {relatedJobs.length > 0 && (
-                      <div className="njd-sidebar-card">
+                      <div className="njd-sidebar-card njd-similar-card">
                         <h3 className="njd-sidebar-title">Related Jobs</h3>
-                        <div className="njd-related-list">
-                          {relatedJobs.map((rJob, idx) => {
-                            const safeSlug = (val) => {
-                              if (!val) return "";
-                              if (Array.isArray(val)) return generateSlug(val.join(" "));
-                              try {
-                                const parsed = JSON.parse(val);
-                                if (Array.isArray(parsed)) return generateSlug(parsed.join(" "));
-                                return generateSlug(parsed);
-                              } catch { return generateSlug(val); }
-                            };
+                        <div className="njd-similar-list">
+                          {relatedJobs.slice(0, visibleJobsCount).map((rJob, idx) => {
+                            const cleanCityLoc = rJob.location
+                              ? rJob.location.replace(/^(In Office|Hybrid|Remote|Work from Home|On Field)\s*•\s*/i, "").trim()
+                              : "Location not specified";
+                            const shortEmpType = rJob.employment_type
+                              ? String(rJob.employment_type).split(",")[0].trim()
+                              : (rJob.type || "Full Time");
+                            const workplaceLabel = rJob.raw_workplace_type || "In Office";
+                            const isRemote = workplaceLabel.toLowerCase().includes("remote");
+
                             return (
-                              <a href={getJobDetailsUrl(rJob)} key={idx} className="njd-related-item">
-                                {rJob.logo ? (
-                                  <img src={getImageUrl(rJob.logo)} alt={rJob.company} className="njd-related-logo" onError={(e) => { e.target.onerror = null; e.target.style.display = 'none'; }} />
-                                ) : (
-                                  <div className="njd-related-logo-placeholder">{rJob.company ? rJob.company.charAt(0) : "C"}</div>
-                                )}
-                                <div className="njd-related-info">
-                                  <h4 className="njd-related-title">{rJob.title}</h4>
-                                  <div className="njd-related-company">{rJob.company}</div>
-                                  <div className="njd-related-loc"><FaMapMarkerAlt /> {rJob.location}</div>
+                              <a href={getJobDetailsUrl(rJob)} key={rJob.id || idx} className="njd-similar-item">
+                                <div className="njd-similar-top">
+                                  <div className="njd-similar-logo-box">
+                                    {rJob.logo ? (
+                                      <img
+                                        src={getImageUrl(rJob.logo)}
+                                        alt={rJob.company}
+                                        className="njd-similar-logo"
+                                        onError={(e) => {
+                                          e.target.onerror = null;
+                                          e.target.style.display = 'none';
+                                        }}
+                                      />
+                                    ) : (
+                                      <div className="njd-similar-logo-fallback">
+                                        {rJob.company ? rJob.company.charAt(0).toUpperCase() : "C"}
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="njd-similar-head">
+                                    <h4 className="njd-similar-title">{rJob.title}</h4>
+                                    <div className="njd-similar-company">{rJob.company}</div>
+                                  </div>
+                                  <ChevronRight size={18} className="njd-similar-chevron" />
+                                </div>
+
+                                <div className="njd-similar-meta">
+                                  <div className="njd-similar-meta-row">
+                                    <MapPin size={13} className="njd-similar-meta-icon" />
+                                    <span className="njd-similar-meta-text">{cleanCityLoc}</span>
+                                  </div>
+                                  <div className="njd-similar-meta-row">
+                                    <Banknote size={13} className="njd-similar-meta-icon" />
+                                    <span className="njd-similar-meta-text">{rJob.salary || "Not Disclosed"}</span>
+                                  </div>
+                                </div>
+
+                                <div className="njd-similar-pills">
+                                  <span className="njd-similar-pill">
+                                    {isRemote ? <Laptop size={11} /> : <Building2 size={11} />}
+                                    <span>{workplaceLabel}</span>
+                                  </span>
+                                  <span className="njd-similar-pill">
+                                    <Briefcase size={11} />
+                                    <span>{shortEmpType}</span>
+                                  </span>
+                                  {rJob.eligibility && (
+                                    <span className="njd-similar-pill">
+                                      <Clock size={11} />
+                                      <span>{rJob.eligibility}</span>
+                                    </span>
+                                  )}
                                 </div>
                               </a>
-                            )
+                            );
                           })}
                         </div>
+
+                        {relatedJobs.length > 3 && (
+                          <div className="njd-similar-toggle-row">
+                            {visibleJobsCount < relatedJobs.length && (
+                              <button
+                                type="button"
+                                className="njd-similar-toggle-btn"
+                                onClick={() => setVisibleJobsCount((prev) => Math.min(prev + 2, relatedJobs.length))}
+                              >
+                                <span>Show More</span>
+                                <ChevronDown size={15} />
+                              </button>
+                            )}
+                            {visibleJobsCount > 3 && (
+                              <button
+                                type="button"
+                                className="njd-similar-toggle-btn njd-similar-toggle-less"
+                                onClick={() => setVisibleJobsCount(3)}
+                              >
+                                <span>Show Less</span>
+                                <ChevronUp size={15} />
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
 
                     {courses.length > 0 && (
-                      <div className="njd-sidebar-card" style={{ marginTop: '16px' }}>
-                        <h3 className="njd-sidebar-title">Recommended Courses</h3>
-                        <div className="njd-related-list">
-                          {courses.map((course, idx) => {
+                      <div className="njd-sidebar-card njd-similar-card" style={{ marginTop: '16px' }}>
+                        <h3 className="njd-sidebar-title">Related Courses</h3>
+                        <div className="njd-similar-list">
+                          {courses.slice(0, visibleCoursesCount).map((course, idx) => {
                             const courseLink = `/courses/${course.slug || generateSlug(course.title) + '-' + course.id}`;
                             return (
-                              <a href={courseLink} key={idx} className="njd-related-item njd-course-item">
-                                {course.image ? (
-                                  <img src={getImageUrl(course.image)} alt={course.title} className="njd-course-img" onError={(e) => { e.target.onerror = null; e.target.style.display = 'none'; }} />
-                                ) : (
-                                  <div className="njd-course-img-placeholder"><MdOutlineWorkOutline /></div>
-                                )}
-                                <div className="njd-related-info">
-                                  <h4 className="njd-related-title" style={{ whiteSpace: 'normal', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{course.title}</h4>
-                                  {course.category && <div className="njd-related-company">{course.category}</div>}
-                                  <div className="njd-related-loc" style={{ color: '#5f2eea', fontWeight: 600 }}>Explore Course &rarr;</div>
+                              <a href={courseLink} key={course.id || idx} className="njd-similar-item">
+                                <div className="njd-similar-top">
+                                  <div className="njd-similar-logo-box njd-similar-course-box">
+                                    {course.image ? (
+                                      <img
+                                        src={getImageUrl(course.image)}
+                                        alt={course.title}
+                                        className="njd-similar-course-img"
+                                        onError={(e) => {
+                                          e.target.onerror = null;
+                                          e.target.style.display = 'none';
+                                        }}
+                                      />
+                                    ) : (
+                                      <div className="njd-similar-logo-fallback">
+                                        <GraduationCap size={18} />
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="njd-similar-head">
+                                    <h4 className="njd-similar-title njd-similar-course-title">{course.title}</h4>
+                                    {course.category && (
+                                      <div className="njd-similar-company">{course.category}</div>
+                                    )}
+                                  </div>
+                                  <ChevronRight size={18} className="njd-similar-chevron" />
+                                </div>
+
+                                <div className="njd-similar-pills">
+                                  {course.category && (
+                                    <span className="njd-similar-pill njd-similar-pill-accent">
+                                      <BookOpen size={11} />
+                                      <span>{course.category}</span>
+                                    </span>
+                                  )}
+                                  <span className="njd-similar-pill">
+                                    <Award size={11} />
+                                    <span>Explore Course</span>
+                                  </span>
                                 </div>
                               </a>
-                            )
+                            );
                           })}
                         </div>
+
+                        {courses.length > 3 && (
+                          <div className="njd-similar-toggle-row">
+                            {visibleCoursesCount < courses.length && (
+                              <button
+                                type="button"
+                                className="njd-similar-toggle-btn"
+                                onClick={() => setVisibleCoursesCount((prev) => Math.min(prev + 2, courses.length))}
+                              >
+                                <span>Show More</span>
+                                <ChevronDown size={15} />
+                              </button>
+                            )}
+                            {visibleCoursesCount > 3 && (
+                              <button
+                                type="button"
+                                className="njd-similar-toggle-btn njd-similar-toggle-less"
+                                onClick={() => setVisibleCoursesCount(3)}
+                              >
+                                <span>Show Less</span>
+                                <ChevronUp size={15} />
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                   </>
@@ -1777,6 +1973,16 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
         onUploadResumeSuccess={(resumeName) => {
           setUserResume(resumeName);
         }}
+      />
+
+      <EmailOtpAuthModal
+        open={emailOtpModalOpen}
+        onClose={() => {
+          setEmailOtpModalOpen(false);
+          setPendingAction(null);
+        }}
+        job={postDetails[0]}
+        onLoginSuccess={handleLoginSuccess}
       />
 
       <LoginDrawer

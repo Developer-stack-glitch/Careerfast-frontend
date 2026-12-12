@@ -166,8 +166,45 @@ a.whatsapp-btn span {
   min-height: 0 !important;
   max-height: none !important;
   border-radius: 0 !important;
-  padding: 0 0 0 6px !important;
+  padding: 0 !important;
   outline: none !important;
+}
+
+.profile-wizard-scope .ant-input-affix-wrapper:has(.ant-input-prefix)>input.ant-input,
+.profile-wizard-modal .ant-input-affix-wrapper:has(.ant-input-prefix)>input.ant-input {
+  padding-left: 6px !important;
+}
+
+/* Restore generous, consistent form spacing inside Profile Wizard (overrides ProfileDetailsPage.css reset) */
+.profile-wizard-scope .ant-form-item,
+.profile-wizard-modal .ant-form-item {
+  margin-bottom: 22px !important;
+}
+
+.profile-wizard-scope .ant-form-item:last-child {
+  margin-bottom: 0 !important;
+}
+
+.profile-wizard-scope .ant-form-vertical .ant-form-item-label,
+.profile-wizard-modal .ant-form-vertical .ant-form-item-label {
+  padding: 0 0 8px 0 !important;
+  line-height: 1.4 !important;
+}
+
+.profile-wizard-scope .ant-form-vertical .ant-form-item-label > label,
+.profile-wizard-modal .ant-form-vertical .ant-form-item-label > label {
+  width: 100% !important;
+  min-height: 22px !important;
+  height: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  margin-bottom: 0 !important;
+}
+
+.profile-wizard-scope .ant-form-item-explain-error,
+.profile-wizard-modal .ant-form-item-explain-error {
+  font-size: 12px !important;
+  margin-top: 5px !important;
 }
 
 /* Single-line form controls: Standalone Input, Affix Wrapper, Select, DatePicker, InputNumber */

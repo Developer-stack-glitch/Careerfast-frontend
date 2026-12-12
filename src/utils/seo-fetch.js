@@ -83,7 +83,7 @@ export const fetchBlogBySlugForSEO = async (slug) => {
 
 export const fetchRelatedJobsForSEO = async (excludeJobId, category = null, type = null) => {
   try {
-    const payload = { limit: 6 };
+    const payload = { limit: 10 };
     if (category) {
       payload.job_categories = Array.isArray(category) ? category : [category];
     }
@@ -98,31 +98,45 @@ export const fetchRelatedJobsForSEO = async (excludeJobId, category = null, type
     });
     const result = await response.json();
     let jobs = result?.data?.data || [];
-    if (jobs.length <= 1) {
+    if (jobs.length <= 4) {
       const fbResponse = await fetch(`${apiBaseUrl}/api/getJobPosts`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ limit: 6 }),
+        body: JSON.stringify({ limit: 10 }),
         next: { revalidate: 1800 }
       });
       const fbResult = await fbResponse.json();
-      jobs = fbResult?.data?.data || jobs;
+      const fbJobs = fbResult?.data?.data || [];
+      const seen = new Set(jobs.map((j) => String(j.id)));
+      jobs = [...jobs, ...fbJobs.filter((j) => !seen.has(String(j.id)))];
     }
-    return jobs.filter(j => String(j.id) !== String(excludeJobId)).slice(0, 4);
+    return jobs.filter(j => String(j.id) !== String(excludeJobId)).slice(0, 9);
   } catch (error) {
     console.error('Error fetching related jobs for SEO:', error);
     return [];
   }
 };
 
-export const fetchCoursesForSEO = async (limit = 4) => {
+const isCleanCourseText = (str) => {
+  if (!str || typeof str !== "string") return false;
+  const trimmed = str.trim();
+  if (trimmed.length < 3) return false;
+  if (/(.)\1{3,}/i.test(trimmed)) return false;
+  if (/^(dfd|wweo|asdf|qwerty|dummy|test\b)/i.test(trimmed)) return false;
+  return true;
+};
+
+export const fetchCoursesForSEO = async (limit = 20) => {
   try {
     const response = await fetch(`${apiBaseUrl}/api/courses?limit=${limit}`, {
       cache: 'no-store',
     });
     if (!response.ok) return [];
     const courses = await response.json();
-    return Array.isArray(courses) ? courses.slice(0, 3) : [];
+    if (!Array.isArray(courses)) return [];
+    return courses
+      .filter((c) => isCleanCourseText(c?.title) && (!c?.category || isCleanCourseText(c.category)))
+      .slice(0, 9);
   } catch (error) {
     console.error('Error fetching courses for SEO:', error);
     return [];

@@ -60,7 +60,7 @@ export default function LoginDrawer({
           setFormData((prev) => ({ ...prev, email: storedEmail }));
           setRememberMe(true);
         }
-      } catch (e) {}
+      } catch (e) { }
 
       // Fetch candidate role id if possible
       getRoles()
@@ -69,7 +69,7 @@ export default function LoginDrawer({
           const candidateRole = roles.find((r) => r.name === "CANDIDATE");
           if (candidateRole) setRoleId(candidateRole.id);
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [open]);
 
@@ -108,7 +108,7 @@ export default function LoginDrawer({
       try {
         fcm_token = await requestForToken();
         if (fcm_token) localStorage.setItem("fcm_token", fcm_token);
-      } catch (err) {}
+      } catch (err) { }
 
       const payload = {
         email: formData.email.trim(),
@@ -422,7 +422,7 @@ export default function LoginDrawer({
                 <span>or continue with</span>
               </div>
 
-              <div className="cf-drawer-google-wrap">
+              {/* <div className="cf-drawer-google-wrap">
                 <GoogleLogin
                   onSuccess={handleGoogleSuccess}
                   onError={() => CommonToaster("Google login failed.", "error")}
@@ -433,7 +433,7 @@ export default function LoginDrawer({
                   text="signin_with"
                   width="100%"
                 />
-              </div>
+              </div> */}
 
               {/* Register Prompt */}
               <div className="cf-drawer-footer-switch">

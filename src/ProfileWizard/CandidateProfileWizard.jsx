@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
-import { Spin, ConfigProvider, Drawer } from 'antd';
+import { Spin, ConfigProvider, Drawer, message } from 'antd';
+import { useDispatch } from 'react-redux';
+import { storeLoginStatus } from '../Redux/Slice';
+import { getImageUrl } from '../utils/getImageUrl';
+import logo from '../images/careerfastlogofinal.png';
 import { useProfile, ProfileProvider } from './ProfileContext';
 import ProfileSidebar, {
   ProfileStepsList,
@@ -21,16 +25,49 @@ import { useNavigate } from '@/routing-shim';
 
 const WizardHeader = () => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  const isProfileCompleted = (() => {
+    try {
+      const raw = typeof window !== 'undefined' ? localStorage.getItem('loginDetails') : null;
+      if (!raw) return true;
+      const parsed = JSON.parse(raw);
+      return Number(parsed?.is_profile_completed) === 1;
+    } catch {
+      return true;
+    }
+  })();
+
+  const handleLogoClick = () => {
+    if (!isProfileCompleted) {
+      message.info('Please complete your profile to continue to CareerFast.');
+      return;
+    }
+    navigate('/candidate-profile/mainprofile');
+  };
+
+  const handleSignOut = () => {
+    try {
+      localStorage.removeItem('AccessToken');
+      localStorage.removeItem('loginDetails');
+      document.cookie = 'AccessToken=; path=/; max-age=0';
+      document.cookie = 'loginDetails=; path=/; max-age=0';
+      dispatch(storeLoginStatus(false));
+      window.dispatchEvent(new Event('storage'));
+      window.dispatchEvent(new CustomEvent('authChange', { detail: null }));
+    } catch {}
+    navigate('/');
+  };
 
   return (
     <header className="bg-white border-b border-gray-100 sticky top-0 z-50 h-16 flex items-center justify-between px-3 sm:px-6 md:px-8 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
       {/* Brand Logo */}
       <div
-        onClick={() => navigate('/candidate-profile/mainprofile')}
+        onClick={handleLogoClick}
         className="flex items-center gap-2 cursor-pointer select-none"
       >
         <img
-          src="https://www.careerfast.in/_next/static/media/careerfastlogofinal.0nplzw.k4hsr8.png"
+          src={getImageUrl(logo)}
           alt="Careerfast"
           className="w-32 sm:w-44 h-auto object-contain"
         />
@@ -50,13 +87,23 @@ const WizardHeader = () => {
 
         <span className="h-4 w-px bg-gray-200" />
 
-        <button
-          type="button"
-          onClick={() => navigate('/candidate-profile/mainprofile')}
-          className="text-xs font-bold text-[#6B21A8] hover:text-[#581C87] hover:bg-purple-50 px-3 py-1.5 rounded-lg border border-purple-200 transition-colors shrink-0"
-        >
-          Save & Exit
-        </button>
+        {isProfileCompleted ? (
+          <button
+            type="button"
+            onClick={() => navigate('/candidate-profile/mainprofile')}
+            className="text-xs font-bold text-[#6B21A8] hover:text-[#581C87] hover:bg-purple-50 px-3 py-1.5 rounded-lg border border-purple-200 transition-colors shrink-0"
+          >
+            Save & Exit
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="text-xs font-semibold text-gray-600 hover:text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg border border-gray-200 transition-colors shrink-0"
+          >
+            Sign Out
+          </button>
+        )}
       </div>
     </header>
   );

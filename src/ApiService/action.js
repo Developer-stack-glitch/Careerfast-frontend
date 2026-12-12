@@ -279,6 +279,24 @@ export const verifyLoginOTP = async (payload) => {
   }
 };
 
+export const sendApplyEmailOTP = async (payload) => {
+  try {
+    const response = await api.post("/api/sendApplyEmailOTP", payload);
+    return response;
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const verifyApplyEmailOTP = async (payload) => {
+  try {
+    const response = await api.post("/api/verifyApplyEmailOTP", payload);
+    return response;
+  } catch (error) {
+    throw error;
+  }
+};
+
 // getUsers
 
 export const getUsers = async (payload) => {

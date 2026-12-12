@@ -18,62 +18,58 @@ export default function CriticalProfileAlert({
 }) {
   const navigate = useNavigate();
   const [dismissed, setDismissed] = useState(false);
-  const [stats, setStats] = useState(() => {
-    if (typeof window === "undefined") {
-      return { isCandidate: false, completionPercentage: 100, missingItems: [], userName: "", userInitial: "C" };
-    }
+  const [stats, setStats] = useState({
+    isCandidate: false,
+    completionPercentage: 100,
+    missingItems: [],
+    userName: "",
+    userInitial: "C"
+  });
 
+  useEffect(() => {
     try {
-      // Check dismissal state in sessionStorage
       const isDismissed = sessionStorage.getItem(`cpa_dismissed_${variant}`);
       if (isDismissed === "true") {
-        return { isCandidate: false, completionPercentage: 100, missingItems: [], userName: "", userInitial: "C", dismissed: true };
+        setDismissed(true);
+        return;
       }
 
-      // Check login details
       const rawUser = localStorage.getItem("loginDetails");
-      if (!rawUser) {
-        return { isCandidate: false, completionPercentage: 100, missingItems: [], userName: "", userInitial: "C" };
-      }
+      if (!rawUser) return;
 
       const userObj = JSON.parse(rawUser);
       const isCand = !userObj.role_id || Number(userObj.role_id) === 2;
-      if (!isCand) {
-        return { isCandidate: false, completionPercentage: 100, missingItems: [], userName: "", userInitial: "C" };
-      }
+      if (!isCand) return;
 
       const name = userObj.first_name || userObj.name || "";
       const initial = name ? name.trim().charAt(0).toUpperCase() : "C";
 
-      // Read from cached stats if available
       const cached = localStorage.getItem(CACHE_KEY);
       if (cached) {
         const parsedCached = JSON.parse(cached);
         if (parsedCached && parsedCached.userId === userObj.id) {
-          return {
+          setStats({
             isCandidate: true,
             completionPercentage: parsedCached.percentage,
             missingItems: parsedCached.missingItems || [],
             userName: name,
             userInitial: initial,
             cachedAt: parsedCached.timestamp
-          };
+          });
+          return;
         }
       }
 
-      // Fallback to legacy progress key if present
       const legacyProgress = localStorage.getItem("profileProgress");
-      return {
+      setStats({
         isCandidate: true,
         completionPercentage: legacyProgress !== null ? Number(legacyProgress) : null,
         missingItems: [],
         userName: name,
         userInitial: initial
-      };
-    } catch {
-      return { isCandidate: false, completionPercentage: 100, missingItems: [], userName: "", userInitial: "C" };
-    }
-  });
+      });
+    } catch {}
+  }, [variant]);
 
   const fetchProfileDetails = useCallback(async () => {
     if (typeof window === "undefined") return;

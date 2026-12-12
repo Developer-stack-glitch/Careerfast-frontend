@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { useProfile } from '../ProfileContext';
+import { useProfile, isStepMandatoryComplete } from '../ProfileContext';
 import StepNavigation from '../StepNavigation';
-import { Tag, Progress } from 'antd';
+import { Tag, Progress, message } from 'antd';
 import { EditOutlined, EnvironmentOutlined, UserOutlined, FilePdfOutlined, CheckCircleFilled, MailOutlined } from '@ant-design/icons';
 import { updateBasicDetails, updateAbout, updateSkills, updateVisibility } from '../../ApiService/action';
 import dayjs from 'dayjs';
@@ -31,6 +31,22 @@ const ReviewStep = () => {
   };
 
   const handleFinalSubmit = async () => {
+    if (!isStepMandatoryComplete(1, profileData)) {
+      message.warning('Please complete Basic Information (Step 1) before finishing.');
+      goToStep(1);
+      return false;
+    }
+    if (!isStepMandatoryComplete(2, profileData)) {
+      message.warning('Please complete Professional Details (Step 2) before finishing.');
+      goToStep(2);
+      return false;
+    }
+    if (!isStepMandatoryComplete(6, profileData)) {
+      message.warning('Please complete Job Preferences (Step 6) before finishing.');
+      goToStep(6);
+      return false;
+    }
+
     try {
       setIsSaving(true);
       const loginDetails = JSON.parse(localStorage.getItem('loginDetails') || '{}');
@@ -54,6 +70,7 @@ const ReviewStep = () => {
         is_fresher: profileData.experience.isFresher,
         headline: profileData.professional.headline,
         about: profileData.professional.summary,
+        is_profile_completed: 1,
         user_id: userId,
       };
 
@@ -71,12 +88,27 @@ const ReviewStep = () => {
       ];
 
       await Promise.allSettled(promises);
+
+      try {
+        const updatedUser = {
+          ...loginDetails,
+          first_name: profileData.basic.firstName || loginDetails.first_name,
+          last_name: profileData.basic.lastName || loginDetails.last_name,
+          location: basicPayload.location || loginDetails.location,
+          is_profile_completed: 1,
+        };
+        localStorage.setItem('loginDetails', JSON.stringify(updatedUser));
+        document.cookie = `loginDetails=${encodeURIComponent(JSON.stringify(updatedUser))}; path=/; max-age=2592000; SameSite=Lax`;
+        window.dispatchEvent(new Event('storage'));
+        window.dispatchEvent(new CustomEvent('authChange', { detail: updatedUser }));
+      } catch {}
+
       setIsSaving(false);
       return true;
     } catch (err) {
       console.error('Final profile save error:', err);
       setIsSaving(false);
-      return true;
+      return false;
     }
   };
 

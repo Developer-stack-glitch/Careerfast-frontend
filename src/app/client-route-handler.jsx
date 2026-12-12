@@ -1,10 +1,20 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { storeLoginStatus } from '../Redux/Slice';
-import { isTokenExpired, ShowModal } from '../ApiService/action';
+import { isTokenExpired, ShowModal, isProfileUpdated } from '../ApiService/action';
+
+const isProfileGateExempt = (pathname = '') => {
+  return (
+    pathname.startsWith('/profiledetails') ||
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/superadmin') ||
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/register')
+  );
+};
 
 export default function ClientRouteHandler({ children }) {
   const pathname = usePathname();
@@ -13,6 +23,8 @@ export default function ClientRouteHandler({ children }) {
   const dispatch = useDispatch();
   const isLoggedIn = useSelector(state => state.loginstatus);
   const [roleId, setRoleId] = useState(null);
+  const [isBlockedByProfileGate, setIsBlockedByProfileGate] = useState(false);
+  const syncedUserIdRef = useRef(null);
 
   useEffect(() => {
     try {
@@ -155,10 +167,119 @@ export default function ClientRouteHandler({ children }) {
     }
   }, [pathname, dispatch, isLoggedIn, searchParams, router]);
 
+  // Enforce mandatory Create Profile page (/profiledetails) for logged-in candidates whose profile is not completed
+  useLayoutEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const checkLocalGate = () => {
+      try {
+        const token = localStorage.getItem("AccessToken");
+        const stored = localStorage.getItem("loginDetails");
+        if (!token || !stored || isTokenExpired(token)) {
+          setIsBlockedByProfileGate(false);
+          return;
+        }
+        const loginDetails = JSON.parse(stored);
+        const rId = Number(loginDetails?.role_id);
+        const isRecruiter =
+          loginDetails?.role?.name === "RECRUITER" ||
+          loginDetails?.role_name === "RECRUITER" ||
+          rId === 3;
+        const isAdmin = rId === 1;
+
+        if (isRecruiter || isAdmin) {
+          setIsBlockedByProfileGate(false);
+          return;
+        }
+
+        const exempt = isProfileGateExempt(pathname);
+        if (loginDetails?.is_profile_completed === 0 || loginDetails?.is_profile_completed === false) {
+          if (!exempt) {
+            setIsBlockedByProfileGate(true);
+            router.replace("/profiledetails");
+            return;
+          }
+        }
+        setIsBlockedByProfileGate(false);
+      } catch {
+        setIsBlockedByProfileGate(false);
+      }
+    };
+
+    checkLocalGate();
+
+    const handleAuthSync = () => {
+      syncedUserIdRef.current = null;
+      checkLocalGate();
+    };
+    window.addEventListener("authChange", handleAuthSync);
+    window.addEventListener("storage", handleAuthSync);
+    return () => {
+      window.removeEventListener("authChange", handleAuthSync);
+      window.removeEventListener("storage", handleAuthSync);
+    };
+  }, [pathname, router]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const token = localStorage.getItem("AccessToken");
+    const stored = localStorage.getItem("loginDetails");
+    if (!token || !stored || isTokenExpired(token)) return;
+
+    let loginDetails;
+    try {
+      loginDetails = JSON.parse(stored);
+    } catch {
+      return;
+    }
+
+    const rId = Number(loginDetails?.role_id);
+    const isRecruiter =
+      loginDetails?.role?.name === "RECRUITER" ||
+      loginDetails?.role_name === "RECRUITER" ||
+      rId === 3;
+    if (isRecruiter || rId === 1 || !loginDetails?.id) return;
+
+    if (syncedUserIdRef.current === loginDetails.id) return;
+    syncedUserIdRef.current = loginDetails.id;
+
+    isProfileUpdated({ email: loginDetails.email, user_id: loginDetails.id })
+      .then((res) => {
+        const completed = res?.data?.data === true;
+        try {
+          const latest = JSON.parse(localStorage.getItem("loginDetails") || "{}");
+          if (latest?.id === loginDetails.id) {
+            latest.is_profile_completed = completed ? 1 : 0;
+            localStorage.setItem("loginDetails", JSON.stringify(latest));
+            document.cookie = `loginDetails=${encodeURIComponent(JSON.stringify(latest))}; path=/; max-age=2592000; SameSite=Lax`;
+          }
+        } catch {}
+
+        if (!completed && !isProfileGateExempt(pathname)) {
+          setIsBlockedByProfileGate(true);
+          router.replace("/profiledetails");
+        } else if (completed) {
+          setIsBlockedByProfileGate(false);
+        }
+      })
+      .catch(() => {});
+  }, [pathname, router]);
+
   const isExemptPath = pathname.startsWith('/admin') || pathname.startsWith('/login') || pathname.startsWith('/superadmin');
   if (maintenanceMode && !isExemptPath) {
     const Maintenance = require('../Components/Maintenance').default;
     return <Maintenance />;
+  }
+
+  if (isBlockedByProfileGate && !isProfileGateExempt(pathname)) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F4F5FA] p-6 text-center">
+        <div className="w-10 h-10 border-4 border-[#6B21A8]/20 border-t-[#6B21A8] rounded-full animate-spin mb-3" />
+        <p className="text-sm font-semibold text-gray-700 m-0">
+          Redirecting to Create Profile...
+        </p>
+      </div>
+    );
   }
 
   return <>{children}</>;

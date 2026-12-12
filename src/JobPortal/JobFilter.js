@@ -60,7 +60,7 @@ import { isInternshipOpportunity, getJobDetailsUrl, getJobSlug, formatExperience
 
 import "../css/JobFilter.css";
 import "../css/naukri-ui-styles.css";
-import { Search, SearchX, CheckCircle2, Sparkles, GraduationCap, ArrowRight, ChevronRight, Briefcase } from "lucide-react";
+import { Search, SearchX, CheckCircle2, Sparkles, GraduationCap, ArrowRight, ChevronRight, Briefcase, Laptop, UserCheck, FileCheck2, ShieldCheck } from "lucide-react";
 import JobsRefreshHighlightCard from "./JobsRefreshHighlightCard";
 
 // Default curated courses for high-converting job & internship skill recommendations
@@ -3544,109 +3544,109 @@ export default function JobFilter() {
                         return jobs.map((job, idx) => {
                           const course = inlineCoursesByIndex[idx];
                           return (
-                          <React.Fragment key={job.id}>
-                            <JobCard
-                              job={job}
-                              jobNatureSelected={jobNatureSelected}
-                              isSaved={Boolean(savedJobs[job.id])}
-                              isSaving={Boolean(savingJobIds[job.id])}
-                              onSaveToggle={handleSaveJobToggle}
-                              navigate={navigate}
-                            />
+                            <React.Fragment key={job.id}>
+                              <JobCard
+                                job={job}
+                                jobNatureSelected={jobNatureSelected}
+                                isSaved={Boolean(savedJobs[job.id])}
+                                isSaving={Boolean(savingJobIds[job.id])}
+                                onSaveToggle={handleSaveJobToggle}
+                                navigate={navigate}
+                              />
 
-                            {course && (() => {
-                              const stats = getCourseStats(course.slug);
-                              const badgeLabel = showcaseTopic
-                                ? `Skill Boost for ${showcaseTopic}`
-                                : "Recommended Certification";
-                              const cleanDesc = course.description && !/(.)\1{2,}/i.test(course.description)
-                                ? course.description
-                                : "";
+                              {course && (() => {
+                                const stats = getCourseStats(course.slug);
+                                const badgeLabel = showcaseTopic
+                                  ? `Skill Boost for ${showcaseTopic}`
+                                  : "Recommended Certification";
+                                const cleanDesc = course.description && !/(.)\1{2,}/i.test(course.description)
+                                  ? course.description
+                                  : "";
 
-                              return (
-                                <section
-                                  className="cf-course-spotlight"
-                                  aria-label="Relevant course spotlight"
-                                >
-                                  <div className="cf-spotlight-top">
-                                    <span className="cf-spotlight-pill">
-                                      <Sparkles size={12} />
-                                      <span>{badgeLabel}</span>
-                                    </span>
+                                return (
+                                  <section
+                                    className="cf-course-spotlight"
+                                    aria-label="Relevant course spotlight"
+                                  >
+                                    <div className="cf-spotlight-top">
+                                      <span className="cf-spotlight-pill">
+                                        <Sparkles size={12} />
+                                        <span>{badgeLabel}</span>
+                                      </span>
 
-                                    <a
-                                      href="/courses"
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="cf-spotlight-all-link"
-                                    >
-                                      <span>All Courses</span>
-                                      <ArrowRight size={12} />
-                                    </a>
-                                  </div>
+                                      <a
+                                        href="/courses"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="cf-spotlight-all-link"
+                                      >
+                                        <span>All Courses</span>
+                                        <ArrowRight size={12} />
+                                      </a>
+                                    </div>
 
-                                  <div className="cf-spotlight-main">
-                                    <a
-                                      href={`/courses/${course.slug || ""}`}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="cf-spotlight-media"
-                                    >
-                                      <img
-                                        src={course.image || "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&auto=format&fit=crop&q=60"}
-                                        alt={course.title}
-                                        className="cf-spotlight-img"
-                                        loading="lazy"
-                                        onError={(e) => {
-                                          e.target.onerror = null;
-                                          e.target.src = "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&auto=format&fit=crop&q=60";
-                                        }}
-                                      />
-                                    </a>
-
-                                    <div className="cf-spotlight-info">
+                                    <div className="cf-spotlight-main">
                                       <a
                                         href={`/courses/${course.slug || ""}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="cf-spotlight-title"
-                                        title={course.title}
+                                        className="cf-spotlight-media"
                                       >
-                                        {course.title}
+                                        <img
+                                          src={course.image || "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&auto=format&fit=crop&q=60"}
+                                          alt={course.title}
+                                          className="cf-spotlight-img"
+                                          loading="lazy"
+                                          onError={(e) => {
+                                            e.target.onerror = null;
+                                            e.target.src = "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&auto=format&fit=crop&q=60";
+                                          }}
+                                        />
                                       </a>
 
-                                      <div className="cf-spotlight-meta">
-                                        <span className="cf-spotlight-cat">
-                                          <GraduationCap size={12} />
-                                          <span>{course.category || course.course_type || "Certification"}</span>
-                                        </span>
-                                        <span className="cf-spotlight-dot">•</span>
-                                        <span className="cf-spotlight-rating">★ {course.rating || stats.rating}</span>
-                                        <span className="cf-spotlight-dot">•</span>
-                                        <span className="cf-spotlight-duration">{course.duration || stats.duration}</span>
+                                      <div className="cf-spotlight-info">
+                                        <a
+                                          href={`/courses/${course.slug || ""}`}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="cf-spotlight-title"
+                                          title={course.title}
+                                        >
+                                          {course.title}
+                                        </a>
+
+                                        <div className="cf-spotlight-meta">
+                                          <span className="cf-spotlight-cat">
+                                            <GraduationCap size={12} />
+                                            <span>{course.category || course.course_type || "Certification"}</span>
+                                          </span>
+                                          <span className="cf-spotlight-dot">•</span>
+                                          <span className="cf-spotlight-rating">★ {course.rating || stats.rating}</span>
+                                          <span className="cf-spotlight-dot">•</span>
+                                          <span className="cf-spotlight-duration">{course.duration || stats.duration}</span>
+                                        </div>
+
+                                        {cleanDesc && (
+                                          <p className="cf-spotlight-desc">{cleanDesc}</p>
+                                        )}
                                       </div>
 
-                                      {cleanDesc && (
-                                        <p className="cf-spotlight-desc">{cleanDesc}</p>
-                                      )}
+                                      <div className="cf-spotlight-cta-wrap">
+                                        <a
+                                          href={`/courses/${course.slug || ""}`}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="cf-spotlight-cta-btn"
+                                        >
+                                          <span>Explore Course</span>
+                                          <ArrowRight size={14} />
+                                        </a>
+                                      </div>
                                     </div>
-
-                                    <div className="cf-spotlight-cta-wrap">
-                                      <a
-                                        href={`/courses/${course.slug || ""}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="cf-spotlight-cta-btn"
-                                      >
-                                        <span>Explore Course</span>
-                                        <ArrowRight size={14} />
-                                      </a>
-                                    </div>
-                                  </div>
-                                </section>
-                              );
-                            })()}
-                          </React.Fragment>
+                                  </section>
+                                );
+                              })()}
+                            </React.Fragment>
                           );
                         });
                       })()}
@@ -3710,74 +3710,133 @@ export default function JobFilter() {
               <Col xs={0} lg={5} xl={5}>
                 <div className="cf-sidebar-sticky">
 
-                  {/* 1. NOT Logged In: Registration Card matching Image 3 with CareerFast Theme */}
+                  {/* 1. NOT Logged In: Professional Vector Registration Promo Card */}
                   {!isCandidateLoggedIn ? (
                     <div className="cf-sidebar-reg-card">
-                      {/* Top Banner Graphic (Briefcase + Airplane + Sparkles) */}
+                      {/* Top Vector Illustration Scene */}
                       <div className="cf-reg-banner-graphic">
-                        <svg viewBox="0 0 280 115" fill="none" xmlns="http://www.w3.org/2000/svg" className="cf-reg-svg">
-                          <rect width="280" height="115" rx="14" fill="url(#cfRegBgGrad)" />
+                        <span className="cf-reg-pill-badge">
+                          <Sparkles size={11} />
+                          <span>Free Candidate Account</span>
+                        </span>
+                        <svg viewBox="0 0 300 142" fill="none" xmlns="http://www.w3.org/2000/svg" className="cf-reg-svg" aria-hidden="true">
                           <defs>
-                            <linearGradient id="cfRegBgGrad" x1="0" y1="0" x2="280" y2="115" gradientUnits="userSpaceOnUse">
-                              <stop stopColor="#f5f3ff" />
-                              <stop offset="1" stopColor="#ede9fe" />
+                            <linearGradient id="cfRegBgGrad" x1="0" y1="0" x2="300" y2="142" gradientUnits="userSpaceOnUse">
+                              <stop offset="0%" stopColor="#f5f3ff" />
+                              <stop offset="55%" stopColor="#ede9fe" />
+                              <stop offset="100%" stopColor="#e0e7ff" />
                             </linearGradient>
-                            <linearGradient id="cfThemeCaseGrad" x1="90" y1="35" x2="180" y2="105" gradientUnits="userSpaceOnUse">
-                              <stop stopColor="#93c5fd" />
-                              <stop offset="1" stopColor="#60a5fa" />
+                            <linearGradient id="cfPrimaryGrad" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0%" stopColor="#7f5af0" />
+                              <stop offset="100%" stopColor="#5f2eea" />
                             </linearGradient>
+                            <linearGradient id="cfAccentBlue" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0%" stopColor="#6366f1" />
+                              <stop offset="100%" stopColor="#3b82f6" />
+                            </linearGradient>
+                            <pattern id="cfDotGrid" x="0" y="0" width="16" height="16" patternUnits="userSpaceOnUse">
+                              <circle cx="2" cy="2" r="1" fill="#a78bfa" fillOpacity="0.28" />
+                            </pattern>
+                            <filter id="cfCardShadow" x="-15%" y="-15%" width="130%" height="140%">
+                              <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#4c1d95" floodOpacity="0.12" />
+                            </filter>
+                            <filter id="cfFloatShadow" x="-25%" y="-25%" width="150%" height="160%">
+                              <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#312e81" floodOpacity="0.16" />
+                            </filter>
                           </defs>
 
-                          {/* Sparkles */}
-                          <path d="M 68 28 Q 68 34 62 34 Q 68 34 68 40 Q 68 34 74 34 Q 68 34 68 28 Z" fill="#f59e0b" />
-                          <path d="M 58 76 Q 58 80 54 80 Q 58 80 58 84 Q 58 80 62 80 Q 58 80 58 76 Z" fill="#fbbf24" />
-                          <path d="M 215 80 Q 215 85 210 85 Q 215 85 215 90 Q 215 85 220 85 Q 215 85 215 80 Z" fill="#f59e0b" />
+                          {/* Layered Backdrop */}
+                          <rect width="300" height="142" fill="url(#cfRegBgGrad)" />
+                          <rect width="300" height="142" fill="url(#cfDotGrid)" />
+                          <circle cx="248" cy="24" r="54" fill="#c4b5fd" fillOpacity="0.18" />
+                          <circle cx="52" cy="126" r="46" fill="#93c5fd" fillOpacity="0.18" />
+                          <circle cx="150" cy="82" r="56" stroke="#ffffff" strokeOpacity="0.65" strokeWidth="1.2" strokeDasharray="4 4" />
 
-                          {/* Flight Trajectory */}
-                          <path d="M 158 65 C 182 60, 194 42, 216 28" stroke="#93c5fd" strokeWidth="1.8" strokeDasharray="3 3" strokeLinecap="round" />
-
-                          {/* Paper Airplane */}
-                          <g transform="translate(214, 18) rotate(15)">
-                            <polygon points="0,14 18,0 8,18 7,12" fill="#60a5fa" />
-                            <polygon points="18,0 8,18 7,12" fill="#3b82f6" />
-                            <polygon points="0,14 18,0 7,12" fill="#93c5fd" />
+                          {/* Momentum Arc + Paper Plane */}
+                          <path d="M 205 64 C 228 54, 242 40, 256 26" stroke="#7c3aed" strokeOpacity="0.45" strokeWidth="1.6" strokeDasharray="3 3" strokeLinecap="round" />
+                          <g transform="translate(254, 16) rotate(12)">
+                            <polygon points="0,12 18,0 9,16 7,10" fill="url(#cfAccentBlue)" />
+                            <polygon points="18,0 9,16 7,10" fill="#4338ca" />
+                            <polygon points="0,12 18,0 7,10" fill="#93c5fd" />
                           </g>
 
-                          {/* Briefcase */}
-                          <path d="M 122 36 C 122 30, 148 30, 148 36" stroke="#5f2eea" strokeWidth="3" fill="none" strokeLinecap="round" />
-                          <rect x="98" y="38" width="74" height="48" rx="8" fill="url(#cfThemeCaseGrad)" />
-                          <path d="M 98 48 L 135 58 L 172 48" stroke="#ffffff" strokeWidth="2" fill="none" opacity="0.8" />
-                          <rect x="130" y="54" width="10" height="8" rx="2" fill="#ffffff" />
+                          {/* Central Elevated Candidate Resume Card */}
+                          <g filter="url(#cfCardShadow)">
+                            <rect x="82" y="34" width="136" height="88" rx="12" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1" />
+                            {/* Avatar */}
+                            <circle cx="105" cy="56" r="12" fill="url(#cfPrimaryGrad)" />
+                            <circle cx="105" cy="53" r="4" fill="#ffffff" />
+                            <path d="M 98 63 C 98 59.5, 112 59.5, 112 63" fill="#ffffff" />
+                            {/* Name & Role Skeleton Bars */}
+                            <rect x="124" y="48" width="54" height="6" rx="3" fill="#1e293b" />
+                            <rect x="124" y="58" width="38" height="4.5" rx="2.25" fill="#94a3b8" />
+                            {/* Verified Emerald Badge */}
+                            <circle cx="201" cy="52" r="8" fill="#dcfce7" />
+                            <path d="M 197.5 52 L 200 54.5 L 204.8 49.5" stroke="#10b981" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                            {/* Resume Detail Lines */}
+                            <rect x="94" y="76" width="112" height="4" rx="2" fill="#f1f5f9" />
+                            <rect x="94" y="76" width="84" height="4" rx="2" fill="#cbd5e1" />
+                            <rect x="94" y="85" width="96" height="4" rx="2" fill="#e2e8f0" />
+                            {/* Skill Pills */}
+                            <rect x="94" y="96" width="34" height="14" rx="7" fill="#ede9fe" />
+                            <rect x="101" y="101.5" width="20" height="3" rx="1.5" fill="#7c3aed" />
+                            <rect x="132" y="96" width="38" height="14" rx="7" fill="#e0f2fe" />
+                            <rect x="139" y="101.5" width="24" height="3" rx="1.5" fill="#0284c7" />
+                            <rect x="174" y="96" width="32" height="14" rx="7" fill="#dcfce7" />
+                            <rect x="181" y="101.5" width="18" height="3" rx="1.5" fill="#059669" />
+                          </g>
+
+                          {/* Floating Briefcase Icon Card (Bottom-Left) */}
+                          <g filter="url(#cfFloatShadow)">
+                            <rect x="44" y="78" width="46" height="44" rx="12" fill="url(#cfPrimaryGrad)" />
+                            <path d="M 61 92 C 61 88.5, 73 88.5, 73 92" stroke="#e9d5ff" strokeWidth="2" strokeLinecap="round" />
+                            <rect x="55" y="92" width="24" height="17" rx="4" fill="#ffffff" />
+                            <path d="M 55 98 L 67 101.5 L 79 98" stroke="#c4b5fd" strokeWidth="1.6" strokeLinecap="round" />
+                            <rect x="65" y="99.5" width="4" height="3.5" rx="1" fill="#5f2eea" />
+                          </g>
+
+                          {/* Floating AI Match Badge (Top-Right) */}
+                          <g filter="url(#cfFloatShadow)">
+                            <rect x="196" y="76" width="66" height="34" rx="10" fill="#ffffff" stroke="#ede9fe" strokeWidth="1" />
+                            <circle cx="211" cy="93" r="8" fill="#f5f3ff" />
+                            <path d="M 211 87.5 L 212.3 91.2 L 216 92.5 L 212.3 93.8 L 211 97.5 L 209.7 93.8 L 206 92.5 L 209.7 91.2 Z" fill="#7c3aed" />
+                            <rect x="223" y="87" width="28" height="5" rx="2.5" fill="#10b981" />
+                            <rect x="223" y="95" width="20" height="4" rx="2" fill="#cbd5e1" />
+                          </g>
+
+                          {/* Subtle Accent Sparkles */}
+                          <path d="M 38 48 Q 38 53 33 53 Q 38 53 38 58 Q 38 53 43 53 Q 38 53 38 48 Z" fill="#f59e0b" />
+                          <path d="M 272 114 Q 272 118 268 118 Q 272 118 272 122 Q 272 118 276 118 Q 272 118 272 114 Z" fill="#f59e0b" />
                         </svg>
                       </div>
 
                       <div className="cf-sidebar-reg-body">
-                        <h3 className="cf-sidebar-reg-title">Register now to</h3>
+                        <div className="cf-reg-header-group">
+                          <h3 className="cf-sidebar-reg-title">Register now to</h3>
+                          <p className="cf-sidebar-reg-subtitle">Unlock verified openings &amp; smart AI career tools</p>
+                        </div>
 
                         <div className="cf-reg-benefits-list">
                           <div className="cf-reg-benefit-item">
-                            <CheckCircle2 size={16} className="cf-reg-check-icon" />
-                            <span>Find all {jobNatureSelected === "Internship" ? "internships & starter roles" : "work from home & top jobs"}</span>
+                            <span className="cf-reg-icon-box cf-reg-icon-purple">
+                              <Laptop size={14} />
+                            </span>
+                            <span className="cf-reg-benefit-text">
+                              Find all {jobNatureSelected === "Internship" ? "internships & starter roles" : "work from home & top jobs"}
+                            </span>
                           </div>
                           <div className="cf-reg-benefit-item">
-                            <CheckCircle2 size={16} className="cf-reg-check-icon" />
-                            <span>Get contacted by top recruiters</span>
+                            <span className="cf-reg-icon-box cf-reg-icon-blue">
+                              <UserCheck size={14} />
+                            </span>
+                            <span className="cf-reg-benefit-text">Get contacted directly by top recruiters</span>
                           </div>
                           <div className="cf-reg-benefit-item">
-                            <CheckCircle2 size={16} className="cf-reg-check-icon" />
-                            <span>Free AI mock interviews &amp; Resume Builder</span>
+                            <span className="cf-reg-icon-box cf-reg-icon-emerald">
+                              <FileCheck2 size={14} />
+                            </span>
+                            <span className="cf-reg-benefit-text">Free AI mock interviews &amp; Resume Builder</span>
                           </div>
-                        </div>
-
-                        <div className="cf-sidebar-google-box">
-                          <GoogleLogin
-                            onSuccess={handleGoogleSuccess}
-                            onError={() => CommonToaster("Google sign-in failed. Please try again.", "error")}
-                            shape="pill"
-                            size="large"
-                            text="continue_with"
-                            width="100%"
-                          />
                         </div>
 
                         <button
@@ -3785,9 +3844,14 @@ export default function JobFilter() {
                           className="cf-sidebar-email-btn"
                           onClick={() => setAuthDrawerOpen(true)}
                         >
-                          <span>Use email instead</span>
-                          <ChevronRight size={14} />
+                          <span>Create Free Profile</span>
+                          <ArrowRight size={15} className="cf-reg-cta-arrow" />
                         </button>
+
+                        <div className="cf-reg-trust-note">
+                          <ShieldCheck size={12} />
+                          <span>Takes 60 seconds &bull; 100% Free</span>
+                        </div>
 
                         <p className="cf-sidebar-terms">
                           By continuing, you agree to our <a href="/about" target="_blank" rel="noopener noreferrer">T&amp;C</a>.
