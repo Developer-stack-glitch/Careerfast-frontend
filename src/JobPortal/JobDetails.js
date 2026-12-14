@@ -310,6 +310,7 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
   const [openApplyNow, setOpenApplyNow] = useState(false);
   const [authDrawerOpen, setAuthDrawerOpen] = useState(false);
   const [emailOtpModalOpen, setEmailOtpModalOpen] = useState(false);
+  const [emailOtpMode, setEmailOtpMode] = useState("apply");
   const [pendingAction, setPendingAction] = useState(null);
   const [userResume, setUserResume] = useState(null);
   const [answers, setAnswers] = useState("");
@@ -1979,9 +1980,11 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
         open={emailOtpModalOpen}
         onClose={() => {
           setEmailOtpModalOpen(false);
+          setEmailOtpMode("apply");
           setPendingAction(null);
         }}
         job={postDetails[0]}
+        mode={emailOtpMode}
         onLoginSuccess={handleLoginSuccess}
       />
 
@@ -1994,6 +1997,11 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
         job={postDetails[0]}
         actionType={pendingAction || "apply"}
         onLoginSuccess={handleLoginSuccess}
+        onCreateAccount={() => {
+          setAuthDrawerOpen(false);
+          setEmailOtpMode("register");
+          setEmailOtpModalOpen(true);
+        }}
       />
     </>
   );

@@ -1258,6 +1258,7 @@
   padding: 2px 5px;
   border-radius: 16px;
   border: 1px solid rgba(95, 46, 234, 0.1);
+  display: none;
 }
 
 .naukri-top-roles-scroll {
@@ -1498,7 +1499,6 @@
 }
 
 .cf-sidebar-reg-card:hover {
-  transform: translateY(-2px);
   border-color: #d8b4fe;
   box-shadow: 0 18px 36px -12px rgba(95, 46, 234, 0.14);
 }
@@ -1659,6 +1659,7 @@
   padding: 0 16px;
   transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, filter 0.18s ease;
   font-family: inherit;
+  margin-top: 10px;
 }
 
 

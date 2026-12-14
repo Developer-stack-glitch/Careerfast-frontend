@@ -256,13 +256,12 @@ export default function JobSeekers() {
         dateFilter?.endDate
     );
 
-    // If Active or New Registered was selected when filter is applied, reset to All
-    useEffect(() => {
-        if (isFilterApplied && (activeFilter === 'Active' || activeFilter === 'New Registered')) {
-            setActiveFilter('All');
-            setCurrentPage(1);
-        }
-    }, [isFilterApplied, activeFilter]);
+    const isTodayFilter = dateFilter?.preset === 'Today';
+    const newRegisteredLabel = isTodayFilter
+        ? 'Today Registered'
+        : isFilterApplied
+            ? 'Registered'
+            : 'New Registered';
 
     // Pagination state
     const [matchedUsers, setMatchedUsers] = useState(0);
@@ -441,10 +440,10 @@ export default function JobSeekers() {
             </div>
 
             {/* Filters and Search Bar Row */}
-            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-6">
+            <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3 mb-6">
 
                 {/* Left: Filter Tabs */}
-                <div className="flex items-center gap-2.5 overflow-x-auto py-1 hide-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                <div className="flex flex-wrap items-center gap-2">
                     {/* All Candidates Tab */}
                     <button
                         onClick={() => { setActiveFilter('All'); setCurrentPage(1); }}
@@ -461,41 +460,37 @@ export default function JobSeekers() {
                         </span>
                     </button>
 
-                    {/* Active Tab - Hidden when filter is applied */}
-                    {!isFilterApplied && (
-                        <button
-                            onClick={() => { setActiveFilter('Active'); setCurrentPage(1); }}
-                            className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${activeFilter === 'Active'
-                                ? 'bg-emerald-50 text-emerald-700 border-1 border-emerald-100 shadow-2xs'
-                                : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
-                                }`}
-                        >
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                            <span className="whitespace-nowrap">Active</span>
-                            <span className={`px-2 py-0.5 rounded-md text-[12px] font-bold ${activeFilter === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600'
-                                }`}>
-                                {globalStats.active !== undefined ? globalStats.active : 0}
-                            </span>
-                        </button>
-                    )}
+                    {/* Active Tab */}
+                    <button
+                        onClick={() => { setActiveFilter('Active'); setCurrentPage(1); }}
+                        className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${activeFilter === 'Active'
+                            ? 'bg-emerald-50 text-emerald-700 border-1 border-emerald-100 shadow-2xs'
+                            : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                            }`}
+                    >
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                        <span className="whitespace-nowrap">Active</span>
+                        <span className={`px-2 py-0.5 rounded-md text-[12px] font-bold ${activeFilter === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600'
+                            }`}>
+                            {globalStats.active !== undefined ? globalStats.active : 0}
+                        </span>
+                    </button>
 
-                    {/* New Registered Tab - Hidden when filter is applied */}
-                    {!isFilterApplied && (
-                        <button
-                            onClick={() => { setActiveFilter('New Registered'); setCurrentPage(1); }}
-                            className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${activeFilter === 'New Registered'
-                                ? 'bg-blue-50 text-blue-700 border-1 border-blue-200 shadow-2xs'
-                                : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
-                                }`}
-                        >
-                            <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
-                            <span className="whitespace-nowrap">New Registered</span>
-                            <span className={`px-2 py-0.5 rounded-md text-[12px] font-bold ${activeFilter === 'New Registered' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600'
-                                }`}>
-                                {globalStats.new_registered !== undefined ? globalStats.new_registered : (globalStats.recent || 0)}
-                            </span>
-                        </button>
-                    )}
+                    {/* New / Today Registered Tab */}
+                    <button
+                        onClick={() => { setActiveFilter('New Registered'); setCurrentPage(1); }}
+                        className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${activeFilter === 'New Registered'
+                            ? 'bg-blue-50 text-blue-700 border-1 border-blue-200 shadow-2xs'
+                            : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                            }`}
+                    >
+                        <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
+                        <span className="whitespace-nowrap">{newRegisteredLabel}</span>
+                        <span className={`px-2 py-0.5 rounded-md text-[12px] font-bold ${activeFilter === 'New Registered' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600'
+                            }`}>
+                            {globalStats.new_registered !== undefined ? globalStats.new_registered : (globalStats.recent || 0)}
+                        </span>
+                    </button>
 
                     {/* Last Login Tab */}
                     <button
@@ -563,7 +558,7 @@ export default function JobSeekers() {
                 </div>
 
                 {/* Right: Date Filter and Search */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full xl:w-auto shrink-0">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
                     <AdminDateFilter
                         value={dateFilter}
                         onChange={(newFilter) => {
@@ -571,7 +566,7 @@ export default function JobSeekers() {
                             setCurrentPage(1);
                         }}
                     />
-                    <div className="relative group w-full sm:w-[280px]">
+                    <div className="relative group w-full sm:w-[240px]">
                         <input
                             type="text"
                             placeholder="Search candidates..."

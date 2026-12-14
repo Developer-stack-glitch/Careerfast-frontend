@@ -38,60 +38,60 @@ const PARTNER_LOGOS = {
 
 const PROMO_CARDS = [
   {
-    id: "get-hired-faster",
+    id: "official-course-partners",
     theme: "violet-tint",
-    title: "Get hired faster",
-    badge: "Online courses with placement assistance",
+    title: "Upskill with top course partners",
+    badge: "Sponsored courses with placement assistance",
     bullets: [
       {
         icon: CheckCircle2,
-        strong: "Interview prep",
+        strong: "Partner-led training",
         text: "with hands-on real-world industry projects",
       },
       {
         icon: CheckCircle2,
-        strong: "Priority access",
-        text: "to top hiring roles and curated job opportunities",
+        strong: "Priority hiring access",
+        text: "across top recruiters and curated job opportunities",
       },
       {
         icon: CheckCircle2,
-        strong: "Boost recruiter visibility",
-        text: "with verified job-ready skill certifications",
+        strong: "Co-branded certifications",
+        text: "from trusted training partners to boost visibility",
       },
     ],
-    footerLabel: "Earn certifications from",
+    footerLabel: "Official course partners",
     logos: [
       { ...PARTNER_LOGOS.acte, href: "/courses" },
       { ...PARTNER_LOGOS.qubinex, href: "/courses" },
       { ...PARTNER_LOGOS.careerfast, href: "/courses" },
     ],
-    ctaLabel: "Apply now",
+    ctaLabel: "Enquire now",
     ctaHref: "/courses",
     ctaVariant: "solid",
   },
   {
-    id: "next-career-move",
+    id: "trusted-course-sponsors",
     theme: "violet-clean",
-    title: "Make your next career move",
-    badge: "100% online & flexible learning",
+    title: "Learn with trusted course sponsors",
+    badge: "100% online partner-backed learning",
     bullets: [
       {
         icon: ShieldCheck,
-        strong: "Self-paced programs",
-        text: "built for freshers, students & working professionals",
+        strong: "Partner-curated curriculum",
+        text: "built with ACTE, Qubinex & CareerFast mentors",
       },
       {
         icon: GraduationCap,
-        strong: "Job-ready certifications",
-        text: "in Software, Data Science, Design & Marketing",
+        strong: "Industry certifications",
+        text: "in Software, Data Science, Cloud & Marketing",
       },
       {
         icon: BookOpen,
-        strong: "Industry-relevant",
-        text: "curriculum and real-world portfolio case studies",
+        strong: "Flexible learning tracks",
+        text: "for freshers, students & working professionals",
       },
     ],
-    footerLabel: null,
+    footerLabel: "Course sponsors & partners",
     logos: [
       { ...PARTNER_LOGOS.acte, href: "/courses" },
       { ...PARTNER_LOGOS.qubinex, href: "/courses" },
@@ -103,28 +103,28 @@ const PROMO_CARDS = [
     ctaVariant: "link",
   },
   {
-    id: "master-job-ready-skills",
+    id: "partner-backed-skills",
     theme: "violet-tint",
-    title: "Master job-ready skills faster",
-    badge: "Beginner-friendly courses with mentor support",
+    title: "Partner-backed skills to get hired",
+    badge: "Training partner programs with mentor support",
     bullets: [
       {
         icon: Rocket,
-        strong: "Learn from scratch",
-        text: "with step-by-step guided projects and practical labs",
+        strong: "Guided practical labs",
+        text: "designed and delivered by industry training partners",
       },
       {
         icon: Layers,
-        strong: "Portfolio-ready work",
+        strong: "Portfolio capstones",
         text: "in Full Stack, AI/ML, Data Analytics & UI/UX Design",
       },
       {
         icon: Briefcase,
-        strong: "Placement assistance",
-        text: "including resume polishing and interview preparation",
+        strong: "Partner placement support",
+        text: "including resume reviews and mock interviews",
       },
     ],
-    footerLabel: "Earn certifications from",
+    footerLabel: "Sponsored & certified by",
     logos: [
       { ...PARTNER_LOGOS.careerfast, href: "/courses" },
       { ...PARTNER_LOGOS.qubinex, href: "/courses" },
@@ -135,25 +135,25 @@ const PROMO_CARDS = [
     ctaVariant: "solid",
   },
   {
-    id: "stand-out-to-recruiters",
+    id: "partner-credentials",
     theme: "violet-clean",
-    title: "Stand out to top recruiters",
-    badge: "Industry-recognized certification courses",
+    title: "Stand out with partner certifications",
+    badge: "Co-certified tracks by top training sponsors",
     bullets: [
       {
         icon: Award,
-        strong: "Verified certificates",
+        strong: "Verified partner badges",
         text: "that strengthen your resume and LinkedIn profile",
       },
       {
         icon: Sparkles,
-        strong: "Real-world capstones",
-        text: "designed around skills top hiring managers look for",
+        strong: "Employer-aligned projects",
+        text: "co-designed around skills top recruiters hire for",
       },
       {
         icon: Clock,
-        strong: "Student-friendly schedule",
-        text: "with flexible weekend, evening & self-paced batches",
+        strong: "Student-friendly batches",
+        text: "with flexible weekend, evening & self-paced options",
       },
     ],
     footerLabel: "Certified training partners",
@@ -211,8 +211,8 @@ export default function JobsRefreshHighlightCard({ jobNatureSelected }) {
   const card = PROMO_CARDS[activeIndex] || PROMO_CARDS[0];
 
   const badgeText =
-    card.id === "get-hired-faster" && jobNatureSelected === "Internship"
-      ? "Online courses with internship & placement support"
+    card.id === "official-course-partners" && jobNatureSelected === "Internship"
+      ? "Sponsored courses with internship & placement support"
       : card.badge;
 
   return (

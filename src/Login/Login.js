@@ -40,6 +40,7 @@ import { GoogleLogin } from "@react-oauth/google";
 import { requestForToken } from "../firebase/fireBase";
 import { useDispatch } from "react-redux";
 import { storeLoginStatus } from "../Redux/Slice";
+import EmailOtpAuthModal from "../Components/AuthModal/EmailOtpAuthModal";
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -71,6 +72,7 @@ const LoginPage = () => {
 
   // Forgot Password Modal States
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [registerOtpModalOpen, setRegisterOtpModalOpen] = useState(false);
   const [modalStep, setModalStep] = useState(1);
   const [modalData, setModalData] = useState({
     email: "",
@@ -387,7 +389,7 @@ const LoginPage = () => {
             <button
               type="button"
               className="cf-login-header-btn"
-              onClick={() => navigate("/register")}
+              onClick={() => setRegisterOtpModalOpen(true)}
             >
               <strong>Register</strong> here
             </button>
@@ -621,7 +623,7 @@ const LoginPage = () => {
                       <button
                         type="button"
                         className="cf-signup-link"
-                        onClick={() => navigate("/register")}
+                        onClick={() => setRegisterOtpModalOpen(true)}
                       >
                         Register
                       </button>
@@ -859,7 +861,7 @@ const LoginPage = () => {
                       <button
                         type="button"
                         className="cf-signup-link"
-                        onClick={() => navigate("/register")}
+                        onClick={() => setRegisterOtpModalOpen(true)}
                       >
                         Register
                       </button>
@@ -1110,6 +1112,20 @@ const LoginPage = () => {
           </AnimatePresence>
         </div>
       </Modal>
+
+      <EmailOtpAuthModal
+        open={registerOtpModalOpen}
+        onClose={() => setRegisterOtpModalOpen(false)}
+        mode="register"
+        initialEmail={
+          loginMode === "otp" && otpChannel === "email"
+            ? otpIdentifier
+            : formData.email
+        }
+        onLoginSuccess={() => {
+          navigate("/");
+        }}
+      />
     </div>
   );
 };

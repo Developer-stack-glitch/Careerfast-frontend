@@ -19,6 +19,7 @@ import {
 } from "../../ApiService/action";
 import { requestForToken } from "../../firebase/fireBase";
 import logo from "../../images/careerfastlogofinal.png";
+import EmailOtpAuthModal from "../AuthModal/EmailOtpAuthModal";
 import "./LoginDrawer.css";
 
 export default function LoginDrawer({
@@ -26,7 +27,8 @@ export default function LoginDrawer({
   onClose,
   job = null,
   actionType = "apply", // 'apply' | 'save' | 'general'
-  onLoginSuccess
+  onLoginSuccess,
+  onCreateAccount,
 }) {
   const dispatch = useDispatch();
 
@@ -50,9 +52,11 @@ export default function LoginDrawer({
   });
   const [forgotErrors, setForgotErrors] = useState({});
   const [forgotLoading, setForgotLoading] = useState(false);
+  const [otpModalOpen, setOtpModalOpen] = useState(false);
 
   useEffect(() => {
     if (open) {
+      setOtpModalOpen(false);
       // Pre-fill remembered email
       try {
         const storedEmail = localStorage.getItem("rememberedEmail");
@@ -70,6 +74,8 @@ export default function LoginDrawer({
           if (candidateRole) setRoleId(candidateRole.id);
         })
         .catch(() => { });
+    } else {
+      setOtpModalOpen(false);
     }
   }, [open]);
 
@@ -245,11 +251,12 @@ export default function LoginDrawer({
   };
 
   return (
+    <>
     <Drawer
       title={null}
       placement="right"
       onClose={onClose}
-      open={open}
+      open={open && !otpModalOpen}
       closable={false}
       width={460}
       zIndex={10000}
@@ -438,15 +445,20 @@ export default function LoginDrawer({
               {/* Register Prompt */}
               <div className="cf-drawer-footer-switch">
                 <span>New to CareerFast? </span>
-                <a
-                  href="/register"
+                <button
+                  type="button"
                   className="cf-drawer-register-link"
                   onClick={(e) => {
-                    // Navigate to register page
+                    e.preventDefault();
+                    if (typeof onCreateAccount === "function") {
+                      onCreateAccount(formData.email);
+                    } else {
+                      setOtpModalOpen(true);
+                    }
                   }}
                 >
                   Create an Account
-                </a>
+                </button>
               </div>
             </>
           )}
@@ -588,5 +600,25 @@ export default function LoginDrawer({
         </div>
       </div>
     </Drawer>
+
+    {!onCreateAccount && (
+      <EmailOtpAuthModal
+        open={open && otpModalOpen}
+        onClose={() => {
+          setOtpModalOpen(false);
+          if (onClose) onClose();
+        }}
+        job={job}
+        initialEmail={formData.email}
+        mode="register"
+        onLoginSuccess={(userDetails) => {
+          setOtpModalOpen(false);
+          if (onLoginSuccess) {
+            onLoginSuccess(userDetails);
+          }
+        }}
+      />
+    )}
+    </>
   );
 }

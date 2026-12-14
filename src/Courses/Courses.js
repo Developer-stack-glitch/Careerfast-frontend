@@ -23,12 +23,14 @@ import {
     FaHeadset,
     FaPhoneAlt,
     FaSearch,
-    FaTimes
+    FaTimes,
+    FaGraduationCap
 } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
 import "../css/PostCourse.css";
 import Header from "../Header/Header";
 import Footer from "../Footer/Footer";
+import CareerAdvisorWidget from "./CareerAdvisorWidget";
 
 import Link from "next/link";
 
@@ -36,96 +38,46 @@ const testimonials = [
     {
         name: "Alex Rivera",
         role: "Full Stack Developer",
+        track: "Web Development",
         text: "The web development course was a game-changer for me. The practical projects helped me build a portfolio that landed me my first job at a top tech firm.",
         image: "https://i.pravatar.cc/150?u=alex"
     },
     {
         name: "Sarah Chen",
         role: "Data Scientist",
+        track: "Data Science",
         text: "Incredible curriculum! The educators explain complex data science concepts with such clarity. I feel much more confident in my analytical skills now.",
         image: "https://i.pravatar.cc/150?u=sarah"
     },
     {
         name: "Jordan Smith",
         role: "Digital Marketer",
+        track: "Digital Marketing",
         text: "The digital marketing training was very comprehensive. From SEO to social media strategies, it covered everything I needed to know to start my agency.",
         image: "https://i.pravatar.cc/150?u=jordan"
     },
     {
         name: "Maya Patel",
         role: "UI/UX Designer",
+        track: "UI/UX Design",
         text: "Loved the focus on practical design principles. The mentorship and feedback on my projects were invaluable. Highly recommend for aspiring designers!",
         image: "https://i.pravatar.cc/150?u=maya"
     },
     {
         name: "James Wilson",
         role: "HR Manager",
+        track: "HR Management",
         text: "The HR management course provided me with the latest industry insights and tools. It's been instrumental in my recent promotion.",
         image: "https://i.pravatar.cc/150?u=james"
     },
     {
         name: "Elena Rodriguez",
         role: "Business Analyst",
+        track: "Business Analytics",
         text: "Great experience! The structured approach to problem-solving and the real-world case studies made learning very engaging and effective.",
         image: "https://i.pravatar.cc/150?u=elena"
-    },
-    {
-        name: "David Park",
-        role: "Python Developer",
-        text: "Python was always intimidating until I took this course. The step-by-step guidance and community support made the learning curve feel smooth.",
-        image: "https://i.pravatar.cc/150?u=david"
-    },
-    {
-        name: "Sophie Bennett",
-        role: "Marketing Lead",
-        text: "The depth of knowledge shared by the instructors is remarkable. This course gave me practical tools I could implement in my job immediately.",
-        image: "https://i.pravatar.cc/150?u=sophie"
-    },
-    {
-        name: "Liam O'Connor",
-        role: "Software Engineer",
-        text: "Highly structured and relevant content. The placement assistance was the cherry on top, helping me navigate my career transition effortlessly.",
-        image: "https://i.pravatar.cc/150?u=liam"
     }
 ];
-
-const TestimonialsColumn = ({ testimonials, duration = 10, className = "" }) => {
-    return (
-        <div className={`testimonials-col ${className}`}>
-            <motion.div
-                animate={{ translateY: "-50%" }}
-                transition={{
-                    duration: duration,
-                    repeat: Infinity,
-                    ease: "linear",
-                    repeatType: "loop",
-                }}
-                className="testimonials-col-inner"
-            >
-                {[...new Array(2)].map((_, index) => (
-                    <React.Fragment key={index}>
-                        {testimonials.map((testimonial, i) => (
-                            <div className="testimonial-card" key={i}>
-                                <div className="testimonial-text">"{testimonial.text}"</div>
-                                <div className="testimonial-user">
-                                    <img
-                                        src={testimonial.image}
-                                        alt={testimonial.name}
-                                        className="testimonial-avatar"
-                                    />
-                                    <div className="testimonial-info">
-                                        <div className="testimonial-name">{testimonial.name}</div>
-                                        <div className="testimonial-role">{testimonial.role}</div>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </React.Fragment>
-                ))}
-            </motion.div>
-        </div>
-    );
-};
 
 const COURSES_PAGE_SIZE = 9;
 
@@ -313,30 +265,34 @@ export default function Courses() {
 
     const instructors = [
         {
-            name: "Anuj Kalbalia (Ex-IBM)",
-            role: "Educator, Web Development",
-            details: ["Ex-CodeChef, Internshala", "NIT Durgapur alumnus"],
+            name: "Anuj Kalbalia",
+            company: "Ex-IBM",
+            role: "Web Development",
+            details: ["Ex-CodeChef, Internshala", "NIT Durgapur Alumnus"],
             exp: "12",
             image: "/images/educators/anuj-kalbalia.jpg"
         },
         {
-            name: "Tripta Singh (Ex-McKinsey)",
-            role: "Educator, Advanced Excel",
-            details: ["Ex-Director of Content Development, Knowledge Platform", "LSE Alumna"],
+            name: "Tripta Singh",
+            company: "Ex-McKinsey",
+            role: "Advanced Excel",
+            details: ["Ex-Director of Content, Knowledge Platform", "LSE Alumna"],
             exp: "11",
             image: "/images/educators/tripta-singh.jpg"
         },
         {
-            name: "Kunal Jain (Ex-Capital One)",
-            role: "Educator, Data Science",
-            details: ["Ex-Aviva, IIT Bombay alumnus", "Founder of Analytics Vidhya"],
+            name: "Kunal Jain",
+            company: "Ex-Capital One",
+            role: "Data Science",
+            details: ["Founder of Analytics Vidhya", "Ex-Aviva • IIT Bombay Alumnus"],
             exp: "15",
             image: "/images/educators/kunal-jain.jpg"
         },
         {
-            name: "Geetika Singh (Ex-HSBC)",
-            role: "Educator, Human Resource Management",
-            details: ["Ex-Accenture, Google, Uber, & Hero MotoCorp.", "University of Essex alumna"],
+            name: "Geetika Singh",
+            company: "Ex-HSBC",
+            role: "HR Management",
+            details: ["Ex-Google, Accenture, Uber & Hero", "University of Essex Alumna"],
             exp: "12",
             image: "/images/educators/geetika-singh.jpg"
         }
@@ -851,9 +807,9 @@ export default function Courses() {
                                                 ) : (
                                                     <>
                                                         <span>Show More Courses</span>
-                                                        <span className="show-more-badge">
+                                                        {/* <span className="show-more-badge">
                                                             +{Math.min(COURSES_PAGE_SIZE, Math.max(0, totalCourses - filteredCourses.length))}
-                                                        </span>
+                                                        </span> */}
                                                         <FaChevronDown className="show-more-chevron" />
                                                     </>
                                                 )}
@@ -936,24 +892,43 @@ export default function Courses() {
                 <section className="educators-section">
                     <div className="section-container">
                         <div className="educators-header">
-                            <h2><FaBolt className="bolt-icon" /> Meet your super-skilled educators</h2>
-                            <p>Our top-notch instructors have years of experience from companies such as Google, IBM, and McKinsey, and more.</p>
+                            <div className="section-eyebrow">
+                                <FaBolt className="eyebrow-icon" />
+                                <span>Industry Mentors</span>
+                            </div>
+                            <h2>Meet your super-skilled educators</h2>
+                            <p>Learn directly from seasoned practitioners with real-world leadership experience across Google, IBM, McKinsey, and more.</p>
                         </div>
-                        <div className="educators-slider">
+                        <div className="educators-grid">
                             {instructors.map((edu, idx) => (
-                                <div key={idx} className="educator-card">
+                                <article key={idx} className="educator-card">
                                     <div className="edu-image-box">
                                         <img src={edu.image} alt={edu.name} />
+                                        <div className="edu-image-scrim" />
+                                        <span className="edu-exp-badge">{edu.exp}+ Yrs Exp</span>
+                                        <span className="edu-company-badge">{edu.company}</span>
                                     </div>
                                     <div className="edu-info">
-                                        <div className="edu-exp-pill">{edu.exp} Years Experience</div>
+                                        <span className="edu-role-pill">{edu.role}</span>
                                         <h4>{edu.name}</h4>
-                                        <p className="edu-role">{edu.role}</p>
                                         <ul className="edu-details">
-                                            {edu.details.map((d, i) => <li key={i}>{d}</li>)}
+                                            <li>
+                                                <FaBriefcase className="edu-detail-icon" />
+                                                <span>{edu.details[0]}</span>
+                                            </li>
+                                            <li>
+                                                <FaGraduationCap className="edu-detail-icon" />
+                                                <span>{edu.details[1]}</span>
+                                            </li>
                                         </ul>
+                                        <div className="edu-card-footer">
+                                            <span className="edu-verified-dot">
+                                                <FaCheck />
+                                            </span>
+                                            <span>Verified Industry Educator</span>
+                                        </div>
                                     </div>
-                                </div>
+                                </article>
                             ))}
                         </div>
                     </div>
@@ -963,13 +938,50 @@ export default function Courses() {
                 <section className="testimonials-section">
                     <div className="testimonials-container">
                         <div className="testimonials-header">
+                            <div className="section-eyebrow">
+                                <FaStar className="eyebrow-icon" />
+                                <span>Learner Stories</span>
+                            </div>
                             <h2>What our learners say</h2>
                             <p>Join thousands of successful professionals who have transformed their careers with CareerFast.</p>
+                            <div className="testimonials-trust-row">
+                                <span className="testimonials-trust-pill">
+                                    <FaStar className="trust-star" /> 4.5/5 Average Rating
+                                </span>
+                                <span className="testimonials-trust-pill">
+                                    <FaUsers className="trust-users" /> 600K+ Alumni
+                                </span>
+                                <span className="testimonials-trust-pill">
+                                    <FaCheck className="trust-check" /> Verified Outcomes
+                                </span>
+                            </div>
                         </div>
+
                         <div className="testimonials-grid">
-                            <TestimonialsColumn testimonials={testimonials.slice(0, 3)} duration={15} />
-                            <TestimonialsColumn testimonials={testimonials.slice(3, 6)} duration={20} className="hidden-sm" />
-                            <TestimonialsColumn testimonials={testimonials.slice(6, 9)} duration={18} className="hidden-md" />
+                            {testimonials.map((item, idx) => (
+                                <article key={idx} className="testimonial-card">
+                                    <div className="testimonial-top-row">
+                                        <div className="testimonial-stars" aria-label="5 out of 5 stars">
+                                            {[...Array(5)].map((_, sIdx) => (
+                                                <FaStar key={sIdx} />
+                                            ))}
+                                        </div>
+                                        <span className="testimonial-track-pill">{item.track}</span>
+                                    </div>
+                                    <p className="testimonial-text">&ldquo;{item.text}&rdquo;</p>
+                                    <div className="testimonial-user">
+                                        <img
+                                            src={item.image}
+                                            alt={item.name}
+                                            className="testimonial-avatar"
+                                        />
+                                        <div className="testimonial-info">
+                                            <div className="testimonial-name">{item.name}</div>
+                                            <div className="testimonial-role">{item.role}</div>
+                                        </div>
+                                    </div>
+                                </article>
+                            ))}
                         </div>
                     </div>
                 </section>
@@ -1107,6 +1119,8 @@ export default function Courses() {
                     </div>
                 </section>
             </div>
+
+            <CareerAdvisorWidget />
 
             <Footer />
 

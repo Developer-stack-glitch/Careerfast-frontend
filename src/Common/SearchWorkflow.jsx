@@ -81,7 +81,7 @@ const JOB_EXPERIENCE_OPTIONS = [
 ];
 
 export default function SearchWorkflow({
-  mode = "hero", // "modal" | "hero"
+  mode = "hero", // "modal" | "hero" | "inline"
   onClose = null,
   navigate = null,
   initialType = "Jobs",
@@ -126,9 +126,11 @@ export default function SearchWorkflow({
   const typeMenuRef = useRef(null);
   const expWrapRef = useRef(null);
   const inputRef = useRef(null);
+  const keywordsAreaRef = useRef(null);
   const latestQueryRef = useRef("");
   const locWrapRef = useRef(null);
   const locInputRef = useRef(null);
+  const locAreaRef = useRef(null);
   const latestLocQueryRef = useRef("");
 
   const isCourses = selectedType === "Short term courses";
@@ -247,6 +249,27 @@ export default function SearchWorkflow({
     window.addEventListener(RECENT_SEARCHES_EVENT, handleUpdate);
     return () => window.removeEventListener(RECENT_SEARCHES_EVENT, handleUpdate);
   }, [showRecent]);
+
+  useEffect(() => {
+    if (mode === "inline") {
+      const timer = setTimeout(() => {
+        inputRef.current?.focus();
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+  }, [mode]);
+
+  useEffect(() => {
+    if (keywordsAreaRef.current) {
+      keywordsAreaRef.current.scrollLeft = keywordsAreaRef.current.scrollWidth;
+    }
+  }, [selectedQueries]);
+
+  useEffect(() => {
+    if (locAreaRef.current) {
+      locAreaRef.current.scrollLeft = locAreaRef.current.scrollWidth;
+    }
+  }, [selectedLocations]);
 
   // Instant in-memory suggestions + API enrichment
   const instantMatches = useMemo(() => {
@@ -691,7 +714,8 @@ export default function SearchWorkflow({
       )} */}
 
       {/* Main Search Bar (Pill Shape with Dropdown + Input + Search Btn) */}
-      <form onSubmit={handleFormSubmit} className="m-0" ref={barRef}>
+      <div className={mode === "inline" ? "search-flow-inline-row" : ""}>
+      <form onSubmit={handleFormSubmit} className={mode === "inline" ? "m-0 search-flow-inline-form" : "m-0"} ref={barRef}>
         <div className={`search-flow-bar ${(selectedQueries.length > 0 || selectedLocations.length > 0) ? "has-chips" : ""}`}>
 
           {/* 1. Type Selector Dropdown: Internships / Jobs / Courses */}
@@ -752,7 +776,7 @@ export default function SearchWorkflow({
             onClick={() => inputRef.current?.focus()}
           >
             <SearchOutlined className="search-flow-icon" />
-            <div className="search-flow-multi-area">
+            <div className="search-flow-multi-area" ref={keywordsAreaRef}>
               {selectedQueries.map((tag, idx) => (
                 <span key={`qtag-${idx}-${tag}`} className="search-flow-selected-chip">
                   <span className="search-flow-selected-chip-text">{tag}</span>
@@ -875,8 +899,13 @@ export default function SearchWorkflow({
                       {(() => {
                         const matchedExp = JOB_EXPERIENCE_OPTIONS.find((o) => o.value === selectedExperience);
                         return (
-                          <span className={`search-flow-select-text ${!matchedExp ? "is-placeholder" : ""}`}>
-                            {matchedExp ? matchedExp.shortLabel : "Select experience"}
+                          <span className="search-flow-select-left">
+                            {mode === "inline" && (
+                              <Briefcase size={15} className="search-flow-exp-icon" />
+                            )}
+                            <span className={`search-flow-select-text ${!matchedExp ? "is-placeholder" : ""}`}>
+                              {matchedExp ? matchedExp.shortLabel : "Select experience"}
+                            </span>
                           </span>
                         );
                       })()}
@@ -938,7 +967,7 @@ export default function SearchWorkflow({
                 onClick={() => locInputRef.current?.focus()}
               >
                 <MapPin size={16} className="search-flow-icon search-flow-loc-icon" />
-                <div className="search-flow-multi-area">
+                <div className="search-flow-multi-area" ref={locAreaRef}>
                   {selectedLocations.map((loc, idx) => (
                     <span key={`ltag-${idx}-${loc}`} className="search-flow-selected-chip">
                       <span className="search-flow-selected-chip-text">{loc}</span>
@@ -1040,8 +1069,21 @@ export default function SearchWorkflow({
           </button>
         </div>
       </form>
+      {mode === "inline" && onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          className="search-flow-inline-close-btn"
+          aria-label="Close search bar"
+          title="Close (Esc)"
+        >
+          <LucideX size={16} />
+        </button>
+      )}
+      </div>
 
-      {/* Workflow Pills Section: Popular Locations + Popular Categories */}
+      {/* Workflow Pills Section: Popular Locations + Popular Categories (hidden in compact header inline mode) */}
+      {mode !== "inline" && (
       <div className="search-flow-content">
 
         {/* Row 1: Popular Locations (Hidden when Short term courses is selected) */}
@@ -1104,6 +1146,7 @@ export default function SearchWorkflow({
         )}
 
       </div>
+      )}
     </div>
   );
 }

@@ -52,6 +52,8 @@ import { getUserProfile, getSearchSuggestions, searchLocationsAPI, getCandidateN
 import { calculateCandidateCompletion, broadcastProfileProgress, PROFILE_PROGRESS_EVENT } from "../utils/profileCompletion";
 import { saveRecentSearch } from "../utils/recentSearches";
 import SearchWorkflow from "../Common/SearchWorkflow";
+import EmailOtpAuthModal from "../Components/AuthModal/EmailOtpAuthModal";
+import { AnimatePresence, motion } from "framer-motion";
 import { IoChevronDownOutline } from "react-icons/io5";
 import { FaBookOpen, FaCalendarAlt, FaChalkboardTeacher, FaGraduationCap } from "react-icons/fa";
 import {
@@ -265,10 +267,14 @@ export default function Header({ noSticky = false, showSearch }) {
   const [headerProgress, setHeaderProgress] = useState(0);
   const [megaTab, setMegaTab] = useState("locations");
   const [candidateModalVisible, setCandidateModalVisible] = useState(false);
+  const [registerOtpModalOpen, setRegisterOtpModalOpen] = useState(false);
   const COURSE_URL = process.env.NEXT_PUBLIC_COURSE_URL || "";
 
-  // Quick Job Search Modal States (CareerFast Concept)
+  // Quick Job Search Inline Header Shelf States (CareerFast Concept)
   const [quickSearchOpen, setQuickSearchOpen] = useState(false);
+  const [isSearchShelfAnimating, setIsSearchShelfAnimating] = useState(false);
+  const inlineSearchShelfRef = useRef(null);
+  const compactSearchRef = useRef(null);
   const [quickKeywords, setQuickKeywords] = useState("");
   const [quickKeywordList, setQuickKeywordList] = useState([]);
   const [quickExperience, setQuickExperience] = useState(null);
@@ -586,6 +592,22 @@ export default function Header({ noSticky = false, showSearch }) {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [quickSearchOpen, shouldShowSearch]);
+
+  // Close inline header search shelf on outside click
+  useEffect(() => {
+    if (!quickSearchOpen) return;
+    const handleOutsideClick = (e) => {
+      if (
+        inlineSearchShelfRef.current?.contains(e.target) ||
+        compactSearchRef.current?.contains(e.target)
+      ) {
+        return;
+      }
+      setQuickSearchOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [quickSearchOpen]);
 
   // Sync search keyword, location, experience from URL
   useEffect(() => {
@@ -1253,8 +1275,10 @@ export default function Header({ noSticky = false, showSearch }) {
               {shouldShowSearch && (
                 <div className="header-search-center-container">
                   <div
-                    className="naukri-header-compact-search"
+                    ref={compactSearchRef}
+                    className={`naukri-header-compact-search ${quickSearchOpen ? 'is-hidden' : ''}`}
                     onClick={() => setQuickSearchOpen(true)}
+                    aria-hidden={quickSearchOpen}
                     title="Search jobs (Ctrl+K)"
                   >
                     <SearchOutlined style={{ color: "#8292b4", fontSize: 16, marginRight: 8 }} />
@@ -1298,7 +1322,7 @@ export default function Header({ noSticky = false, showSearch }) {
                       className="naukri-compact-search-btn"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setQuickSearchOpen(true);
+                        setQuickSearchOpen((prev) => !prev);
                       }}
                       title="Quick Search"
                     >
@@ -1398,7 +1422,7 @@ export default function Header({ noSticky = false, showSearch }) {
                   </AntButton>
                   <AntButton
                     type="primary"
-                    onClick={() => smartNavigate("/register")}
+                    onClick={() => setRegisterOtpModalOpen(true)}
                     className="naukri-register-btn"
                   >
                     Register
@@ -1416,39 +1440,45 @@ export default function Header({ noSticky = false, showSearch }) {
             </div>
           </div>
         </div>
-      </header>
 
-      {/* Quick Job Search Modal / Command Palette - CareerFast Concept */}
-      {shouldShowSearch && quickSearchOpen && (
-        <div
-          className="fixed inset-0 z-[2050] flex items-start justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-xs overflow-y-auto pt-12 sm:pt-16 quick-job-search-overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setQuickSearchOpen(false);
-            }
-          }}
-        >
-          <div className="bg-white rounded-3xl shadow-[0_25px_60px_-15px_rgba(15,23,42,0.25)] border border-slate-200/90 max-w-5xl w-full p-4 sm:p-7 relative quick-job-search-modal">
-            <SearchWorkflow
-              mode="modal"
-              onClose={() => setQuickSearchOpen(false)}
-              navigate={smartNavigate}
-              initialType={
-                currentPath.includes("/courses")
-                  ? "Short term courses"
-                  : (currentPath.includes("/internship") || String(quickExperience || "").toLowerCase() === "internship" || Boolean(quickDuration))
-                    ? "Internships"
-                    : "Jobs"
-              }
-              initialQuery={quickKeywordList.length > 0 ? quickKeywordList : quickKeywords}
-              initialLocation={quickLocationList.length > 0 ? quickLocationList : quickLocation}
-              initialExperience={String(quickExperience || "").toLowerCase() === "internship" ? "" : (quickExperience || "")}
-              initialDuration={quickDuration}
-              showRecent={true}
-            />
-          </div>
-        </div>
-      )}
+        {/* Inline Expanding Header Search Shelf with Smooth Transition */}
+        <AnimatePresence initial={false}>
+          {shouldShowSearch && quickSearchOpen && (
+            <motion.div
+              key="header-inline-search-shelf"
+              ref={inlineSearchShelfRef}
+              className="cf-header-inline-search-shelf"
+              initial={{ opacity: 0, height: 0, y: -6 }}
+              animate={{ opacity: 1, height: "auto", y: 0 }}
+              exit={{ opacity: 0, height: 0, y: -6 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              onAnimationStart={() => setIsSearchShelfAnimating(true)}
+              onAnimationComplete={() => setIsSearchShelfAnimating(false)}
+              style={{ overflow: isSearchShelfAnimating ? "hidden" : "visible" }}
+            >
+              <div className="cf-header-inline-search-inner">
+                <SearchWorkflow
+                  mode="inline"
+                  onClose={() => setQuickSearchOpen(false)}
+                  navigate={smartNavigate}
+                  initialType={
+                    currentPath.includes("/courses")
+                      ? "Short term courses"
+                      : (currentPath.includes("/internship") || String(quickExperience || "").toLowerCase() === "internship" || Boolean(quickDuration))
+                        ? "Internships"
+                        : "Jobs"
+                  }
+                  initialQuery={quickKeywordList.length > 0 ? quickKeywordList : quickKeywords}
+                  initialLocation={quickLocationList.length > 0 ? quickLocationList : quickLocation}
+                  initialExperience={String(quickExperience || "").toLowerCase() === "internship" ? "" : (quickExperience || "")}
+                  initialDuration={quickDuration}
+                  showRecent={false}
+                />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </header>
 
       <Drawer
         className="header-drawer"
@@ -1744,6 +1774,12 @@ export default function Header({ noSticky = false, showSearch }) {
           </div>
         </div>
       </Modal>
+
+      <EmailOtpAuthModal
+        open={registerOtpModalOpen}
+        onClose={() => setRegisterOtpModalOpen(false)}
+        mode="register"
+      />
 
       {/* Add CSS for elite search dropdown */}
       <style>

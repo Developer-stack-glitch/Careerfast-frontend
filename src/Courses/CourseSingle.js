@@ -5,7 +5,9 @@ import Footer from "../Footer/Footer";
 import CommonLoader from "../Common/CommonLoader";
 import "../css/CourseSingle.css";
 import Link from "next/link";
-import TrainingModeSelect, { CHENNAI_AREAS, BANGALORE_AREAS } from "./TrainingModeSelect";
+import TrainingModeSelect from "./TrainingModeSelect";
+import CareerAdvisorWidget from "./CareerAdvisorWidget";
+import { buildWebsiteLeadPayload, createEmptyCounsellingForm } from "./courseLeadUtils";
 import { getAllCourses, submitWebsiteLead } from "../ApiService/action";
 import {
     FaCheckCircle,
@@ -34,8 +36,6 @@ import {
     FaCode,
     FaChevronLeft,
     FaChevronRight,
-    FaHeadset,
-    FaChevronUp,
     FaPaperPlane,
     FaUser,
     FaEnvelope,
@@ -116,71 +116,11 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
     });
 
     // Hero "Book A Free Counselling Session" form state
-    const createEmptyCounsellingForm = (courseTitle = initialCourse?.title || '') => ({
-        name: '',
-        email: '',
-        phone: '',
-        trainingMode: 'Training Mode',
-        course: courseTitle,
-        comments: '',
-    });
-
     const [counsellingLoading, setCounsellingLoading] = useState(false);
     const [counsellingStatus, setCounsellingStatus] = useState({ type: '', text: '' });
-    const [counsellingFormData, setCounsellingFormData] = useState(() => createEmptyCounsellingForm());
-
-    // Floating bottom-right "Talk To Career Advisor" form state (isolated from Hero form)
-    const [advisorLoading, setAdvisorLoading] = useState(false);
-    const [advisorStatus, setAdvisorStatus] = useState({ type: '', text: '' });
-    const [advisorFormData, setAdvisorFormData] = useState(() => createEmptyCounsellingForm());
-
-    // Floating bottom-right "Talk To Career Advisor" popup state (opens after ~2.5s on course page)
-    const [showAdvisorWidget, setShowAdvisorWidget] = useState(false);
-    const [isAdvisorExpanded, setIsAdvisorExpanded] = useState(false);
-
-    React.useEffect(() => {
-        const timer = setTimeout(() => {
-            setShowAdvisorWidget(true);
-            setIsAdvisorExpanded(true);
-        }, 2500);
-        return () => clearTimeout(timer);
-    }, []);
-
-    const CHENNAI_LOCATIONS = Object.fromEntries(CHENNAI_AREAS.map(a => [a.value, a.fullLabel]));
-
-    const BANGALORE_LOCATIONS = Object.fromEntries(BANGALORE_AREAS.map(a => [a.value, a.fullLabel]));
-
-    const buildWebsiteLeadPayload = ({ name, phone, email, course, comments, trainingMode }) => {
-        const mode = String(trainingMode || '').trim();
-        let training = '';
-        let location = '';
-        let corporate_training = 'No';
-
-        if (mode === 'online') {
-            training = 'Online Training';
-        } else if (mode === 'corporate') {
-            training = 'Corporate Training';
-            corporate_training = 'Yes';
-        } else if (CHENNAI_LOCATIONS[mode]) {
-            training = 'Classroom Training';
-            location = CHENNAI_LOCATIONS[mode];
-        } else if (BANGALORE_LOCATIONS[mode]) {
-            training = 'Classroom Training';
-            location = BANGALORE_LOCATIONS[mode];
-        }
-
-        return {
-            name: String(name || '').trim(),
-            phone: String(phone || '').trim(),
-            email: String(email || '').trim(),
-            course: String(course || courseData?.title || '').trim(),
-            comments: String(comments || '').trim(),
-            location,
-            training,
-            domain_origin: 'careerfast.in',
-            corporate_training,
-        };
-    };
+    const [counsellingFormData, setCounsellingFormData] = useState(() =>
+        createEmptyCounsellingForm(initialCourse?.title || '')
+    );
 
     const makeLeadInputHandler = (setFormData, setStatus) => (e) => {
         const { name, value } = e.target;
@@ -213,6 +153,7 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                 course: formData.course,
                 comments: formData.comments,
                 trainingMode: formData.trainingMode,
+                fallbackCourse: courseData?.title || '',
             });
             const res = await submitWebsiteLead(payload);
             if (!res?.success) {
@@ -243,14 +184,6 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
         setCounsellingFormData,
         setCounsellingLoading,
         setCounsellingStatus
-    );
-
-    const handleAdvisorInputChange = makeLeadInputHandler(setAdvisorFormData, setAdvisorStatus);
-    const handleAdvisorSubmit = makeLeadSubmitHandler(
-        advisorFormData,
-        setAdvisorFormData,
-        setAdvisorLoading,
-        setAdvisorStatus
     );
 
     const handleEnquiryInputChange = (e) => {
@@ -376,7 +309,6 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                 if (currentCourse) {
                     const title = currentCourse.title || '';
                     setCounsellingFormData(prev => (prev.course ? prev : { ...prev, course: title }));
-                    setAdvisorFormData(prev => (prev.course ? prev : { ...prev, course: title }));
                     try {
                         const allCourses = await getAllCourses();
                         if (allCourses && allCourses.length > 0) {
@@ -2369,46 +2301,8 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                 </div>
             )}
 
-            {/* Floating Bottom-Right "Talk To Career Advisor" Popup (Course Page Only) */}
-            {showAdvisorWidget && (
-                <div className={`advisor-floating-widget ${isAdvisorExpanded ? 'expanded' : 'collapsed'}`}>
-                    <button
-                        type="button"
-                        className="advisor-widget-header"
-                        onClick={() => setIsAdvisorExpanded(prev => !prev)}
-                        aria-expanded={isAdvisorExpanded}
-                    >
-                        <span className="advisor-header-left">
-                            <FaHeadset className="advisor-header-icon" />
-                            <span>Talk To Career Advisor</span>
-                        </span>
-                        {isAdvisorExpanded ? (
-                            <FaChevronDown className="advisor-toggle-icon" />
-                        ) : (
-                            <FaChevronUp className="advisor-toggle-icon" />
-                        )}
-                    </button>
-
-                    {isAdvisorExpanded && (
-                        <div className="advisor-widget-body">
-                            <div className="advisor-widget-heading">
-                                <h4>Book a <span>FREE</span> Counseling</h4>
-                                <p>Lowest fees with top quality trainers</p>
-                            </div>
-                            {renderCounsellingForm({
-                                bodyClassName: "advisor-widget-form",
-                                submitClassName: "advisor-widget-submit-btn",
-                                showPaperPlane: true,
-                                formData: advisorFormData,
-                                isSubmitting: advisorLoading,
-                                status: advisorStatus,
-                                onInputChange: handleAdvisorInputChange,
-                                onSubmit: handleAdvisorSubmit,
-                            })}
-                        </div>
-                    )}
-                </div>
-            )}
+            {/* Floating Bottom-Right "Talk To Career Advisor" Popup */}
+            <CareerAdvisorWidget defaultCourse={courseData?.title || initialCourse?.title || ''} />
 
             <Footer />
 

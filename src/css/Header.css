@@ -1063,6 +1063,34 @@
   background: #ffffff;
 }
 
+.naukri-header-compact-search.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.96);
+}
+
+/* Inline Expanding Header Search Shelf */
+.cf-header-inline-search-shelf {
+  width: 100%;
+  background: #ffffff;
+  border-top: 1px solid #f1f5f9;
+  position: relative;
+  z-index: 1060;
+}
+
+.cf-header-inline-search-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 15px 16px 8px;
+}
+
+@media (max-width: 768px) {
+  .cf-header-inline-search-inner {
+    padding: 10px 12px 12px;
+  }
+}
+
 .naukri-compact-placeholder {
   font-size: 14px;
   color: #64748b;

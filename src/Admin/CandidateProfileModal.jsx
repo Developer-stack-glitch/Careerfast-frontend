@@ -187,14 +187,27 @@ export default function CandidateProfileModal({ userId, candidateSummary, onClos
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [copiedEmail, setCopiedEmail] = useState(false);
+    const [showPhotoPreview, setShowPhotoPreview] = useState(false);
+    const [avatarLoadError, setAvatarLoadError] = useState(false);
 
     useEffect(() => {
         const handleKeyDown = (e) => {
-            if (e.key === 'Escape') onClose();
+            if (e.key === 'Escape') {
+                if (showPhotoPreview) {
+                    setShowPhotoPreview(false);
+                } else {
+                    onClose();
+                }
+            }
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [onClose]);
+    }, [onClose, showPhotoPreview]);
+
+    useEffect(() => {
+        setShowPhotoPreview(false);
+        setAvatarLoadError(false);
+    }, [userId]);
 
     useEffect(() => {
         if (!userId) return;
@@ -530,19 +543,30 @@ export default function CandidateProfileModal({ userId, candidateSummary, onClos
                         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5 relative z-10 min-w-0">
                             {/* Avatar */}
                             <div className="relative shrink-0">
-                                {displayImage ? (
-                                    <img
-                                        src={getImageUrl(displayImage)}
-                                        alt={displayName}
-                                        className="w-20 h-20 sm:w-22 sm:h-22 rounded-2xl object-cover border-3 border-white shadow-md bg-white"
-                                        onError={(e) => { e.target.style.display = 'none'; }}
-                                    />
+                                {displayImage && !avatarLoadError ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPhotoPreview(true)}
+                                        className="group relative block p-0 border-0 bg-transparent rounded-2xl cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                                        title="Click to view full photo"
+                                        aria-label={`View ${displayName} profile picture`}
+                                    >
+                                        <img
+                                            src={getImageUrl(displayImage)}
+                                            alt={displayName}
+                                            className="w-20 h-20 sm:w-22 sm:h-22 rounded-2xl object-cover border-3 border-white shadow-md bg-white transition-transform duration-200 group-hover:scale-[1.03]"
+                                            onError={() => setAvatarLoadError(true)}
+                                        />
+                                        <span className="absolute inset-0 rounded-2xl bg-slate-900/0 group-hover:bg-slate-900/20 transition-colors flex items-center justify-center">
+                                            <Eye className="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" />
+                                        </span>
+                                    </button>
                                 ) : (
                                     <div className="w-20 h-20 sm:w-22 sm:h-22 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center text-3xl font-extrabold border-3 border-white shadow-md">
                                         {displayName.charAt(0).toUpperCase()}
                                     </div>
                                 )}
-                                <span className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white ${displayStatus === 'Active' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                                <span className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white pointer-events-none ${displayStatus === 'Active' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
                             </div>
 
                             {/* Main Details */}
@@ -1064,6 +1088,45 @@ export default function CandidateProfileModal({ userId, candidateSummary, onClos
                     <span className="text-xs text-gray-400 font-medium">Careerfast Admin Portal</span>
                 </div>
             </div>
+
+            {/* Full-Size Profile Photo Popup */}
+            {showPhotoPreview && displayImage && !avatarLoadError && (
+                <div
+                    className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-150"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setShowPhotoPreview(false);
+                    }}
+                >
+                    <div
+                        className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-100 animate-in zoom-in-95 duration-150"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
+                            <div className="min-w-0">
+                                <h3 className="text-[15px] font-semibold text-gray-900 mb-0 truncate">{displayName}</h3>
+                                <p className="text-[11px] text-gray-400 font-medium mb-0">Profile Picture</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowPhotoPreview(false)}
+                                className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors cursor-pointer shrink-0"
+                                title="Close photo"
+                                aria-label="Close profile picture preview"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+                        <div className="bg-slate-50 p-4 flex items-center justify-center">
+                            <img
+                                src={getImageUrl(displayImage)}
+                                alt={displayName}
+                                className="max-h-[70vh] w-full rounded-2xl object-contain bg-white shadow-xs"
+                            />
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

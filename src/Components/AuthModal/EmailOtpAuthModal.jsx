@@ -14,12 +14,36 @@ import { requestForToken } from "../../firebase/fireBase";
 import logo from "../../images/careerfastlogofinal.png";
 import "./EmailOtpAuthModal.css";
 
+const MODAL_COPY = {
+  apply: {
+    heading: "Sign in to Apply",
+    subheading: "Enter your email address and verify with the 6-digit OTP to continue.",
+    verifyCta: "Verify OTP & Continue",
+    trustText: "100% Free & Verified CareerFast Job Application",
+  },
+  register: {
+    heading: "Create your CareerFast Account",
+    subheading: "Enter your email address and verify with the 6-digit OTP to register.",
+    verifyCta: "Verify OTP & Continue",
+    trustText: "100% Free & Verified CareerFast Candidate Account",
+  },
+  save: {
+    heading: "Sign in to Save Job",
+    subheading: "Enter your email address and verify with the 6-digit OTP to continue.",
+    verifyCta: "Verify OTP & Continue",
+    trustText: "100% Free & Verified CareerFast Candidate Account",
+  },
+};
+
 export default function EmailOtpAuthModal({
   open,
   onClose,
   job = null,
+  initialEmail = "",
+  mode = "apply",
   onLoginSuccess,
 }) {
+  const copy = MODAL_COPY[mode] || MODAL_COPY.apply;
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
@@ -36,7 +60,9 @@ export default function EmailOtpAuthModal({
     if (open) {
       try {
         const storedEmail = localStorage.getItem("rememberedEmail");
-        if (storedEmail && !email) {
+        if (initialEmail && initialEmail.trim()) {
+          setEmail(initialEmail.trim());
+        } else if (storedEmail && !email) {
           setEmail(storedEmail);
         }
       } catch (_) {}
@@ -45,7 +71,7 @@ export default function EmailOtpAuthModal({
       setOtp("");
       setErrors({ email: "", otp: "" });
     }
-  }, [open]);
+  }, [open, initialEmail]);
 
   useEffect(() => {
     if (!otpSent || countdown <= 0) return;
@@ -216,10 +242,8 @@ export default function EmailOtpAuthModal({
           </div>
         )}
 
-        <h3 className="cf-otp-heading">Sign in to Apply</h3>
-        <p className="cf-otp-subheading">
-          Enter your email address and verify with the 6-digit OTP to continue.
-        </p>
+        <h3 className="cf-otp-heading">{copy.heading}</h3>
+        <p className="cf-otp-subheading">{copy.subheading}</p>
 
         <form onSubmit={handleVerifyAndContinue} noValidate>
           {/* Email Input + Send OTP Button */}
@@ -306,7 +330,7 @@ export default function EmailOtpAuthModal({
               <span>Verifying...</span>
             ) : (
               <>
-                <span>{otpSent ? "Verify OTP & Continue" : "Send OTP"}</span>
+                <span>{otpSent ? copy.verifyCta : "Send OTP"}</span>
                 <ArrowRight size={16} />
               </>
             )}
@@ -315,7 +339,7 @@ export default function EmailOtpAuthModal({
 
         <div className="cf-otp-trust">
           <ShieldCheck size={14} color="#10b981" />
-          <span>100% Free & Verified CareerFast Job Application</span>
+          <span>{copy.trustText}</span>
         </div>
       </div>
     </Modal>
