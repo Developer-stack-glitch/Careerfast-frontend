@@ -440,10 +440,10 @@ export default function JobSeekers() {
             </div>
 
             {/* Filters and Search Bar Row */}
-            <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3 mb-6">
+            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-6">
 
                 {/* Left: Filter Tabs */}
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-2.5 overflow-x-auto py-1 hide-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                     {/* All Candidates Tab */}
                     <button
                         onClick={() => { setActiveFilter('All'); setCurrentPage(1); }}
@@ -558,7 +558,7 @@ export default function JobSeekers() {
                 </div>
 
                 {/* Right: Date Filter and Search */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full xl:w-auto shrink-0">
                     <AdminDateFilter
                         value={dateFilter}
                         onChange={(newFilter) => {
@@ -566,7 +566,7 @@ export default function JobSeekers() {
                             setCurrentPage(1);
                         }}
                     />
-                    <div className="relative group w-full sm:w-[240px]">
+                    <div className="relative group w-full sm:w-[280px]">
                         <input
                             type="text"
                             placeholder="Search candidates..."
