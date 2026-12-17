@@ -2,17 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  CheckCircle2,
   ChevronRight,
   GraduationCap,
-  BookOpen,
   Award,
   Sparkles,
-  Layers,
-  ShieldCheck,
   Briefcase,
-  Rocket,
-  Clock,
+  UserCheck,
+  Video,
+  MapPin,
 } from "lucide-react";
 
 const STORAGE_KEY = "cf_jobs_refresh_promo_idx";
@@ -36,126 +33,101 @@ const PARTNER_LOGOS = {
   },
 };
 
-const PROMO_CARDS = [
+const ADD_ON_BULLETS = [
   {
-    id: "official-course-partners",
-    theme: "violet-tint",
-    title: "Upskill with top course partners",
-    badge: "Sponsored courses with placement assistance",
-    bullets: [
-      {
-        icon: CheckCircle2,
-        strong: "Partner-led training",
-        text: "with hands-on real-world industry projects",
-      },
-      {
-        icon: CheckCircle2,
-        strong: "Priority hiring access",
-        text: "across top recruiters and curated job opportunities",
-      },
-      {
-        icon: CheckCircle2,
-        strong: "Co-branded certifications",
-        text: "from trusted training partners to boost visibility",
-      },
-    ],
-    footerLabel: "Official course partners",
-    logos: [
-      { ...PARTNER_LOGOS.acte, href: "/courses" },
-      { ...PARTNER_LOGOS.qubinex, href: "/courses" },
-      { ...PARTNER_LOGOS.careerfast, href: "/courses" },
-    ],
-    ctaLabel: "Enquire now",
-    ctaHref: "/courses",
-    ctaVariant: "solid",
+    icon: Sparkles,
+    strong: "AI & Aptitude Training",
+    text: "Worth (40k)",
   },
   {
-    id: "trusted-course-sponsors",
+    icon: Briefcase,
+    strong: "Job Preparation Training",
+    text: "",
+  },
+  {
+    icon: Video,
+    strong: "LMS & Recorded Videos",
+    text: "",
+  },
+  {
+    icon: GraduationCap,
+    strong: "Expert Training",
+    text: "",
+  },
+  {
+    icon: Award,
+    strong: "Top 3 Certification",
+    text: "",
+  },
+  {
+    icon: UserCheck,
+    strong: "Dedicated HR",
+    text: "for Placement Support",
+  },
+];
+
+const PROMO_CARDS = [
+  {
+    id: "addon-benefits-primary",
     theme: "violet-clean",
-    title: "Learn with trusted course sponsors",
-    badge: "100% online partner-backed learning",
-    bullets: [
-      {
-        icon: ShieldCheck,
-        strong: "Partner-curated curriculum",
-        text: "built with ACTE, Qubinex & CareerFast mentors",
-      },
-      {
-        icon: GraduationCap,
-        strong: "Industry certifications",
-        text: "in Software, Data Science, Cloud & Marketing",
-      },
-      {
-        icon: BookOpen,
-        strong: "Flexible learning tracks",
-        text: "for freshers, students & working professionals",
-      },
-    ],
-    footerLabel: "Course sponsors & partners",
+    title: "Exclusive Course Add-On Benefits",
+    badge: "100% Placement Support",
+    placementNote: "Placing 250+ candidates monthly in Chennai & Bangalore",
+    bullets: ADD_ON_BULLETS,
+    footerLabel: "Top 3 certified partners",
     logos: [
       { ...PARTNER_LOGOS.acte, href: "/courses" },
       { ...PARTNER_LOGOS.qubinex, href: "/courses" },
       { ...PARTNER_LOGOS.careerfast, href: "/courses" },
     ],
     extraLabel: "+ 50 Courses",
-    ctaLabel: "Explore now",
+    ctaLabel: "Enrol Now!",
     ctaHref: "/courses",
-    ctaVariant: "link",
+    ctaVariant: "solid",
   },
   {
-    id: "partner-backed-skills",
+    id: "addon-benefits-placement",
     theme: "violet-tint",
-    title: "Partner-backed skills to get hired",
-    badge: "Training partner programs with mentor support",
-    bullets: [
-      {
-        icon: Rocket,
-        strong: "Guided practical labs",
-        text: "designed and delivered by industry training partners",
-      },
-      {
-        icon: Layers,
-        strong: "Portfolio capstones",
-        text: "in Full Stack, AI/ML, Data Analytics & UI/UX Design",
-      },
-      {
-        icon: Briefcase,
-        strong: "Partner placement support",
-        text: "including resume reviews and mock interviews",
-      },
-    ],
+    title: "Job-Ready Training & Add-On Benefits",
+    badge: "100% Placement Support",
+    placementNote: "Placing 250+ candidates monthly in Chennai & Bangalore",
+    bullets: ADD_ON_BULLETS,
     footerLabel: "Sponsored & certified by",
     logos: [
       { ...PARTNER_LOGOS.careerfast, href: "/courses" },
       { ...PARTNER_LOGOS.qubinex, href: "/courses" },
       { ...PARTNER_LOGOS.acte, href: "/courses" },
     ],
-    ctaLabel: "Enquire now",
+    extraLabel: "+ 50 Courses",
+    ctaLabel: "Enrol Now!",
     ctaHref: "/courses",
     ctaVariant: "solid",
   },
   {
-    id: "partner-credentials",
+    id: "addon-benefits-training",
     theme: "violet-clean",
-    title: "Stand out with partner certifications",
-    badge: "Co-certified tracks by top training sponsors",
-    bullets: [
-      {
-        icon: Award,
-        strong: "Verified partner badges",
-        text: "that strengthen your resume and LinkedIn profile",
-      },
-      {
-        icon: Sparkles,
-        strong: "Employer-aligned projects",
-        text: "co-designed around skills top recruiters hire for",
-      },
-      {
-        icon: Clock,
-        strong: "Student-friendly batches",
-        text: "with flexible weekend, evening & self-paced options",
-      },
+    title: "Unlock Career-Boosting Add-On Benefits",
+    badge: "100% Placement Support",
+    placementNote: "Placing 250+ candidates monthly in Chennai & Bangalore",
+    bullets: ADD_ON_BULLETS,
+    footerLabel: "Course sponsors & partners",
+    logos: [
+      { ...PARTNER_LOGOS.qubinex, href: "/courses" },
+      { ...PARTNER_LOGOS.acte, href: "/courses" },
+      { ...PARTNER_LOGOS.careerfast, href: "/courses" },
     ],
+    extraLabel: "+ 50 Courses",
+    ctaLabel: "Enquire Now",
+    ctaHref: "/courses",
+    ctaVariant: "solid",
+  },
+  {
+    id: "addon-benefits-certified",
+    theme: "violet-tint",
+    title: "Skills & Placement Add-On Benefits",
+    badge: "100% Placement Support",
+    placementNote: "Placing 250+ candidates monthly in Chennai & Bangalore",
+    bullets: ADD_ON_BULLETS,
     footerLabel: "Certified training partners",
     logos: [
       { ...PARTNER_LOGOS.careerfast, href: "/courses" },
@@ -163,9 +135,9 @@ const PROMO_CARDS = [
       { ...PARTNER_LOGOS.qubinex, href: "/courses" },
     ],
     extraLabel: "+ 50 Courses",
-    ctaLabel: "View courses",
+    ctaLabel: "Enrol Now!",
     ctaHref: "/courses",
-    ctaVariant: "link",
+    ctaVariant: "solid",
   },
 ];
 
@@ -211,8 +183,8 @@ export default function JobsRefreshHighlightCard({ jobNatureSelected }) {
   const card = PROMO_CARDS[activeIndex] || PROMO_CARDS[0];
 
   const badgeText =
-    card.id === "official-course-partners" && jobNatureSelected === "Internship"
-      ? "Sponsored courses with internship & placement support"
+    jobNatureSelected === "Internship"
+      ? "100% Internship & Placement Support"
       : card.badge;
 
   return (
@@ -220,9 +192,21 @@ export default function JobsRefreshHighlightCard({ jobNatureSelected }) {
       className={`cf-refresh-promo-card cf-refresh-promo-${card.theme}`}
       aria-label={card.title}
     >
+      <span className="cf-refresh-promo-watermark" aria-label="Promoted content">
+        Promoted
+      </span>
+
       <div className="cf-refresh-promo-header">
         <h3 className="cf-refresh-promo-title">{card.title}</h3>
-        <span className="cf-refresh-promo-badge">{badgeText}</span>
+        <div className="cf-refresh-promo-badges">
+          <span className="cf-refresh-promo-badge">{badgeText}</span>
+          {card.placementNote && (
+            <span className="cf-refresh-promo-placement-pill">
+              <MapPin size={13} className="cf-refresh-promo-placement-icon" />
+              <span>{card.placementNote}</span>
+            </span>
+          )}
+        </div>
       </div>
 
       <ul className="cf-refresh-promo-bullets">
@@ -232,7 +216,8 @@ export default function JobsRefreshHighlightCard({ jobNatureSelected }) {
             <li key={idx} className="cf-refresh-promo-bullet">
               <BulletIcon size={16} className="cf-refresh-promo-bullet-icon" />
               <span>
-                <strong>{item.strong}</strong> {item.text}
+                <strong>{item.strong}</strong>
+                {item.text ? ` ${item.text}` : ""}
               </span>
             </li>
           );

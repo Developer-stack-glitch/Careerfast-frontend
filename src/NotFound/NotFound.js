@@ -2,7 +2,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "@/routing-shim";
 import { Home, Search, ArrowRight } from "lucide-react";
-import "../css/NotFound.css";
 
 const NotFound = () => {
   const navigate = useNavigate();

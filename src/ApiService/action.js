@@ -19,6 +19,7 @@ const resolveApiBaseUrl = () => {
 
 const api = axios.create({
   baseURL: resolveApiBaseUrl(),
+  timeout: 20000,
 });
 
 let isModalVisible = false;

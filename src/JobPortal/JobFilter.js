@@ -60,7 +60,7 @@ import { isInternshipOpportunity, getJobDetailsUrl, getJobSlug, formatExperience
 
 import "../css/JobFilter.css";
 import "../css/naukri-ui-styles.css";
-import { Search, SearchX, CheckCircle2, Sparkles, GraduationCap, ArrowRight, ChevronRight, Briefcase, Laptop, UserCheck, FileCheck2, ShieldCheck } from "lucide-react";
+import { Search, SearchX, CheckCircle2, Sparkles, GraduationCap, ArrowRight, ChevronRight, Briefcase, Star } from "lucide-react";
 import JobsRefreshHighlightCard from "./JobsRefreshHighlightCard";
 
 // Default curated courses for high-converting job & internship skill recommendations
@@ -3568,6 +3568,10 @@ export default function JobFilter() {
                                     className="cf-course-spotlight"
                                     aria-label="Relevant course spotlight"
                                   >
+                                    <span className="cf-refresh-promo-watermark" aria-label="Promoted content">
+                                      Promoted
+                                    </span>
+
                                     <div className="cf-spotlight-top">
                                       <span className="cf-spotlight-pill">
                                         <Sparkles size={12} />
@@ -3710,132 +3714,134 @@ export default function JobFilter() {
               <Col xs={0} lg={5} xl={5}>
                 <div className="cf-sidebar-sticky">
 
-                  {/* 1. NOT Logged In: Professional Vector Registration Promo Card */}
+                  {/* 1. NOT Logged In: Profile Creation Promo Card */}
                   {!isCandidateLoggedIn ? (
                     <div className="cf-sidebar-reg-card">
-                      {/* Top Vector Illustration Scene */}
-                      <div className="cf-reg-banner-graphic">
-                        <span className="cf-reg-pill-badge">
-                          <Sparkles size={11} />
-                          <span>Free Candidate Account</span>
-                        </span>
-                        <svg viewBox="0 0 300 142" fill="none" xmlns="http://www.w3.org/2000/svg" className="cf-reg-svg" aria-hidden="true">
-                          <defs>
-                            <linearGradient id="cfRegBgGrad" x1="0" y1="0" x2="300" y2="142" gradientUnits="userSpaceOnUse">
-                              <stop offset="0%" stopColor="#f5f3ff" />
-                              <stop offset="55%" stopColor="#ede9fe" />
-                              <stop offset="100%" stopColor="#e0e7ff" />
-                            </linearGradient>
-                            <linearGradient id="cfPrimaryGrad" x1="0" y1="0" x2="1" y2="1">
-                              <stop offset="0%" stopColor="#7f5af0" />
-                              <stop offset="100%" stopColor="#5f2eea" />
-                            </linearGradient>
-                            <linearGradient id="cfAccentBlue" x1="0" y1="0" x2="1" y2="1">
-                              <stop offset="0%" stopColor="#6366f1" />
-                              <stop offset="100%" stopColor="#3b82f6" />
-                            </linearGradient>
-                            <pattern id="cfDotGrid" x="0" y="0" width="16" height="16" patternUnits="userSpaceOnUse">
-                              <circle cx="2" cy="2" r="1" fill="#a78bfa" fillOpacity="0.28" />
-                            </pattern>
-                            <filter id="cfCardShadow" x="-15%" y="-15%" width="130%" height="140%">
-                              <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#4c1d95" floodOpacity="0.12" />
-                            </filter>
-                            <filter id="cfFloatShadow" x="-25%" y="-25%" width="150%" height="160%">
-                              <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#312e81" floodOpacity="0.16" />
-                            </filter>
-                          </defs>
-
-                          {/* Layered Backdrop */}
-                          <rect width="300" height="142" fill="url(#cfRegBgGrad)" />
-                          <rect width="300" height="142" fill="url(#cfDotGrid)" />
-                          <circle cx="248" cy="24" r="54" fill="#c4b5fd" fillOpacity="0.18" />
-                          <circle cx="52" cy="126" r="46" fill="#93c5fd" fillOpacity="0.18" />
-                          <circle cx="150" cy="82" r="56" stroke="#ffffff" strokeOpacity="0.65" strokeWidth="1.2" strokeDasharray="4 4" />
-
-                          {/* Momentum Arc + Paper Plane */}
-                          <path d="M 205 64 C 228 54, 242 40, 256 26" stroke="#7c3aed" strokeOpacity="0.45" strokeWidth="1.6" strokeDasharray="3 3" strokeLinecap="round" />
-                          <g transform="translate(254, 16) rotate(12)">
-                            <polygon points="0,12 18,0 9,16 7,10" fill="url(#cfAccentBlue)" />
-                            <polygon points="18,0 9,16 7,10" fill="#4338ca" />
-                            <polygon points="0,12 18,0 7,10" fill="#93c5fd" />
-                          </g>
-
-                          {/* Central Elevated Candidate Resume Card */}
-                          <g filter="url(#cfCardShadow)">
-                            <rect x="82" y="34" width="136" height="88" rx="12" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1" />
-                            {/* Avatar */}
-                            <circle cx="105" cy="56" r="12" fill="url(#cfPrimaryGrad)" />
-                            <circle cx="105" cy="53" r="4" fill="#ffffff" />
-                            <path d="M 98 63 C 98 59.5, 112 59.5, 112 63" fill="#ffffff" />
-                            {/* Name & Role Skeleton Bars */}
-                            <rect x="124" y="48" width="54" height="6" rx="3" fill="#1e293b" />
-                            <rect x="124" y="58" width="38" height="4.5" rx="2.25" fill="#94a3b8" />
-                            {/* Verified Emerald Badge */}
-                            <circle cx="201" cy="52" r="8" fill="#dcfce7" />
-                            <path d="M 197.5 52 L 200 54.5 L 204.8 49.5" stroke="#10b981" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                            {/* Resume Detail Lines */}
-                            <rect x="94" y="76" width="112" height="4" rx="2" fill="#f1f5f9" />
-                            <rect x="94" y="76" width="84" height="4" rx="2" fill="#cbd5e1" />
-                            <rect x="94" y="85" width="96" height="4" rx="2" fill="#e2e8f0" />
-                            {/* Skill Pills */}
-                            <rect x="94" y="96" width="34" height="14" rx="7" fill="#ede9fe" />
-                            <rect x="101" y="101.5" width="20" height="3" rx="1.5" fill="#7c3aed" />
-                            <rect x="132" y="96" width="38" height="14" rx="7" fill="#e0f2fe" />
-                            <rect x="139" y="101.5" width="24" height="3" rx="1.5" fill="#0284c7" />
-                            <rect x="174" y="96" width="32" height="14" rx="7" fill="#dcfce7" />
-                            <rect x="181" y="101.5" width="18" height="3" rx="1.5" fill="#059669" />
-                          </g>
-
-                          {/* Floating Briefcase Icon Card (Bottom-Left) */}
-                          <g filter="url(#cfFloatShadow)">
-                            <rect x="44" y="78" width="46" height="44" rx="12" fill="url(#cfPrimaryGrad)" />
-                            <path d="M 61 92 C 61 88.5, 73 88.5, 73 92" stroke="#e9d5ff" strokeWidth="2" strokeLinecap="round" />
-                            <rect x="55" y="92" width="24" height="17" rx="4" fill="#ffffff" />
-                            <path d="M 55 98 L 67 101.5 L 79 98" stroke="#c4b5fd" strokeWidth="1.6" strokeLinecap="round" />
-                            <rect x="65" y="99.5" width="4" height="3.5" rx="1" fill="#5f2eea" />
-                          </g>
-
-                          {/* Floating AI Match Badge (Top-Right) */}
-                          <g filter="url(#cfFloatShadow)">
-                            <rect x="196" y="76" width="66" height="34" rx="10" fill="#ffffff" stroke="#ede9fe" strokeWidth="1" />
-                            <circle cx="211" cy="93" r="8" fill="#f5f3ff" />
-                            <path d="M 211 87.5 L 212.3 91.2 L 216 92.5 L 212.3 93.8 L 211 97.5 L 209.7 93.8 L 206 92.5 L 209.7 91.2 Z" fill="#7c3aed" />
-                            <rect x="223" y="87" width="28" height="5" rx="2.5" fill="#10b981" />
-                            <rect x="223" y="95" width="20" height="4" rx="2" fill="#cbd5e1" />
-                          </g>
-
-                          {/* Subtle Accent Sparkles */}
-                          <path d="M 38 48 Q 38 53 33 53 Q 38 53 38 58 Q 38 53 43 53 Q 38 53 38 48 Z" fill="#f59e0b" />
-                          <path d="M 272 114 Q 272 118 268 118 Q 272 118 272 122 Q 272 118 276 118 Q 272 118 272 114 Z" fill="#f59e0b" />
-                        </svg>
-                      </div>
-
-                      <div className="cf-sidebar-reg-body">
-                        <div className="cf-reg-header-group">
-                          <h3 className="cf-sidebar-reg-title">Register now to</h3>
-                          <p className="cf-sidebar-reg-subtitle">Unlock verified openings &amp; smart AI career tools</p>
-                        </div>
+                      <div className="cf-reg-card-content">
+                        <h3 className="cf-sidebar-reg-title">
+                          Know more about latest {jobNatureSelected === "Internship" ? "internships" : "jobs"}
+                        </h3>
 
                         <div className="cf-reg-benefits-list">
                           <div className="cf-reg-benefit-item">
-                            <span className="cf-reg-icon-box cf-reg-icon-purple">
-                              <Laptop size={14} />
+                            <span className="cf-reg-check-dot" aria-hidden="true">
+                              <svg viewBox="0 0 12 12" width="9" height="9" fill="none">
+                                <path d="M2.5 6.2L4.9 8.6L9.5 3.6" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
                             </span>
                             <span className="cf-reg-benefit-text">
-                              Find all {jobNatureSelected === "Internship" ? "internships & starter roles" : "work from home & top jobs"}
+                              Personalised {jobNatureSelected === "Internship" ? "internship" : "job"} matches
                             </span>
                           </div>
                           <div className="cf-reg-benefit-item">
-                            <span className="cf-reg-icon-box cf-reg-icon-blue">
-                              <UserCheck size={14} />
+                            <span className="cf-reg-check-dot" aria-hidden="true">
+                              <svg viewBox="0 0 12 12" width="9" height="9" fill="none">
+                                <path d="M2.5 6.2L4.9 8.6L9.5 3.6" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
                             </span>
-                            <span className="cf-reg-benefit-text">Get contacted directly by top recruiters</span>
+                            <span className="cf-reg-benefit-text">Direct connect with HRs</span>
                           </div>
                           <div className="cf-reg-benefit-item">
-                            <span className="cf-reg-icon-box cf-reg-icon-emerald">
-                              <FileCheck2 size={14} />
+                            <span className="cf-reg-check-dot" aria-hidden="true">
+                              <svg viewBox="0 0 12 12" width="9" height="9" fill="none">
+                                <path d="M2.5 6.2L4.9 8.6L9.5 3.6" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
                             </span>
-                            <span className="cf-reg-benefit-text">Free AI mock interviews &amp; Resume Builder</span>
+                            <span className="cf-reg-benefit-text">
+                              Latest updates on the {jobNatureSelected === "Internship" ? "internship" : "job"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Phone Profile Preview Mockup */}
+                        <div className="cf-reg-phone-wrap" aria-hidden="true">
+                          <div className="cf-reg-phone-frame">
+                            <div className="cf-reg-phone-statusbar">
+                              <span className="cf-reg-phone-time">9:41</span>
+                              <span className="cf-reg-phone-cam" />
+                              <span className="cf-reg-phone-signals">
+                                <svg width="16" height="8" viewBox="0 0 18 9" fill="none">
+                                  <rect x="0" y="5" width="2" height="4" rx="0.6" fill="#475569" />
+                                  <rect x="3" y="3.5" width="2" height="5.5" rx="0.6" fill="#475569" />
+                                  <rect x="6" y="1.5" width="2" height="7.5" rx="0.6" fill="#475569" />
+                                  <rect x="10.5" y="1.5" width="6.5" height="6" rx="1.2" stroke="#475569" strokeWidth="1" />
+                                  <rect x="11.8" y="2.8" width="3.8" height="3.4" rx="0.5" fill="#475569" />
+                                </svg>
+                              </span>
+                            </div>
+
+                            <div className="cf-reg-phone-appbar">
+                              <span className="cf-reg-phone-brand">
+                                <span className="cf-reg-phone-brand-dot" />
+                                <strong>Career</strong><span>Fast</span>
+                              </span>
+                              <span className="cf-reg-phone-appicons">
+                                <span className="cf-reg-phone-icon-btn">
+                                  <svg width="8" height="8" viewBox="0 0 16 16" fill="none">
+                                    <path d="M8 2a4 4 0 0 0-4 4v2.6L2.8 10.5A.5.5 0 0 0 3.2 11.3h9.6a.5.5 0 0 0 .4-.8L12 8.6V6a4 4 0 0 0-4-4Z" stroke="#64748b" strokeWidth="1.4" />
+                                  </svg>
+                                  <i className="cf-reg-phone-notif-dot" />
+                                </span>
+                                <span className="cf-reg-phone-icon-btn">
+                                  <svg width="8" height="8" viewBox="0 0 16 16" fill="none">
+                                    <path d="M3 4h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H6l-3 2V5a1 1 0 0 1 1-1Z" stroke="#64748b" strokeWidth="1.4" />
+                                  </svg>
+                                </span>
+                              </span>
+                            </div>
+
+                            <div className="cf-reg-phone-profile-box">
+                              <div className="cf-reg-phone-avatar">
+                                <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                                  <circle cx="8" cy="5.5" r="2.6" fill="#5f2eea" />
+                                  <path d="M3.2 13c.6-2.2 2.4-3.4 4.8-3.4s4.2 1.2 4.8 3.4" stroke="#5f2eea" strokeWidth="1.6" strokeLinecap="round" />
+                                </svg>
+                              </div>
+                              <div className="cf-reg-phone-lines">
+                                <div className="cf-reg-phone-name">Candidate Profile</div>
+                                <div className="cf-reg-phone-line-sm" />
+                                <div className="cf-reg-phone-share">Share profile &rarr;</div>
+                              </div>
+                            </div>
+
+                            <div className="cf-reg-phone-stats">
+                              <div className="cf-reg-phone-stat">
+                                <strong>98</strong>
+                                <span>Matches</span>
+                              </div>
+                              <div className="cf-reg-phone-stat">
+                                <strong>117</strong>
+                                <span>Views</span>
+                              </div>
+                              <div className="cf-reg-phone-stat">
+                                <strong>23</strong>
+                                <span>Applied</span>
+                              </div>
+                            </div>
+
+                            <div className="cf-reg-phone-tabs">
+                              <span className="active">About Me</span>
+                              <span>Activity</span>
+                            </div>
+
+                            <div className="cf-reg-phone-verify">
+                              <div className="cf-reg-phone-verify-icon">
+                                <svg width="10" height="10" viewBox="0 0 16 16" fill="none">
+                                  <rect x="2" y="3.5" width="12" height="9" rx="1.6" stroke="#5f2eea" strokeWidth="1.4" />
+                                  <path d="M2.6 4.5 8 8.5l5.4-4" stroke="#5f2eea" strokeWidth="1.4" strokeLinecap="round" />
+                                </svg>
+                              </div>
+                              <div className="cf-reg-phone-verify-body">
+                                <div className="cf-reg-phone-verify-title">Verify your email ID!</div>
+                                <div className="cf-reg-phone-verify-sub">So HRs can reach you faster</div>
+                                <span className="cf-reg-phone-verify-btn">Verify now</span>
+                              </div>
+                            </div>
+
+                            <div className="cf-reg-phone-exp">
+                              <span>Experience</span>
+                              <span className="cf-reg-phone-exp-add">+ Add</span>
+                            </div>
                           </div>
                         </div>
 
@@ -3844,18 +3850,9 @@ export default function JobFilter() {
                           className="cf-sidebar-email-btn"
                           onClick={() => setAuthDrawerOpen(true)}
                         >
-                          <span>Create Free Profile</span>
-                          <ArrowRight size={15} className="cf-reg-cta-arrow" />
+                          <span>Create profile</span>
+                          <ChevronRight size={16} className="cf-reg-cta-arrow" />
                         </button>
-
-                        <div className="cf-reg-trust-note">
-                          <ShieldCheck size={12} />
-                          <span>Takes 60 seconds &bull; 100% Free</span>
-                        </div>
-
-                        <p className="cf-sidebar-terms">
-                          By continuing, you agree to our <a href="/about" target="_blank" rel="noopener noreferrer">T&amp;C</a>.
-                        </p>
                       </div>
                     </div>
                   ) : (
@@ -3915,17 +3912,19 @@ export default function JobFilter() {
                               )}
                             </div>
                             <div className="cf-course-info">
-                              <h5 className="cf-course-name">{course.title}</h5>
+                              <h5 className="cf-course-name" title={course.title}>{course.title}</h5>
                               <div className="cf-course-meta">
-                                <span className="cf-course-rating">⭐ {stats.rating}</span>
-                                <span className="cf-course-dot">•</span>
+                                <span className="cf-course-rating">
+                                  <Star size={11} fill="#f59e0b" color="#f59e0b" />
+                                  <span>{stats.rating}</span>
+                                </span>
+                                <span className="cf-course-dot">&bull;</span>
                                 <span className="cf-course-duration">{stats.duration}</span>
                               </div>
-                              <div className="cf-course-cta-row">
-                                <span className="cf-course-action">Explore Course</span>
-                                <ChevronRight size={12} className="cf-course-arrow" />
-                              </div>
                             </div>
+                            <span className="cf-course-chevron-btn" aria-hidden="true">
+                              <ChevronRight size={14} className="cf-course-arrow" />
+                            </span>
                           </a>
                         );
                       })}
