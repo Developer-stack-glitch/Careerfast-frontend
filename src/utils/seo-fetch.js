@@ -146,7 +146,7 @@ export const fetchCoursesForSEO = async (limit = 20) => {
 export const fetchCourseBySlugForSEO = async (slug) => {
   try {
     const response = await fetch(`${apiBaseUrl}/api/courses/${encodeURIComponent(slug)}`, {
-      next: { revalidate: 3600 }
+      cache: 'no-store',
     });
     if (!response.ok) return null;
     const course = await response.json();

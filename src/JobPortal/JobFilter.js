@@ -63,49 +63,14 @@ import "../css/naukri-ui-styles.css";
 import { Search, SearchX, CheckCircle2, Sparkles, GraduationCap, ArrowRight, ChevronRight, Briefcase, Star } from "lucide-react";
 import JobsRefreshHighlightCard from "./JobsRefreshHighlightCard";
 
-// Default curated courses for high-converting job & internship skill recommendations
-const DEFAULT_SIDEBAR_COURSES = [
-  {
-    id: "c-1",
-    slug: "full-stack-web-development",
-    title: "Full Stack Web Development",
-    category: "Development",
-    duration: "8 Weeks",
-    rating: "4.9",
-    tag: "High Hiring",
-    image: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=400&auto=format&fit=crop&q=60"
-  },
-  {
-    id: "c-2",
-    slug: "data-science-machine-learning",
-    title: "Data Science & AI / ML",
-    category: "Data & AI",
-    duration: "10 Weeks",
-    rating: "4.9",
-    tag: "Trending",
-    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&auto=format&fit=crop&q=60"
-  },
-  {
-    id: "c-3",
-    slug: "ui-ux-design-professional",
-    title: "UI/UX Product Design",
-    category: "Design",
-    duration: "8 Weeks",
-    rating: "4.8",
-    tag: "Fast Track",
-    image: "https://images.unsplash.com/photo-1581291518655-9523c932deb2?w=400&auto=format&fit=crop&q=60"
-  },
-  {
-    id: "c-4",
-    slug: "digital-marketing-masterclass",
-    title: "Digital Marketing & Growth",
-    category: "Marketing",
-    duration: "6 Weeks",
-    rating: "4.8",
-    tag: "Popular",
-    image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=400&auto=format&fit=crop&q=60"
+const getCourseHref = (course) => {
+  const slug = String(course?.slug || "").trim();
+  if (slug) return `/courses/${encodeURIComponent(slug)}`;
+  if (course?.id !== undefined && course?.id !== null && !isNaN(Number(course.id))) {
+    return `/courses/${course.id}`;
   }
-];
+  return "/courses";
+};
 
 const getCourseStats = (slug) => {
   const statsMap = {
@@ -1593,10 +1558,19 @@ export default function JobFilter() {
   }, [searchTerm, searchTerms, selectedCategories, jobNatureSelected]);
 
   const resolvedCoursePool = useMemo(() => {
-    const rawList = Array.isArray(courses) && courses.length > 0
+    const rawList = Array.isArray(courses)
       ? courses
-      : (courses?.data && Array.isArray(courses.data) ? courses.data : DEFAULT_SIDEBAR_COURSES);
-    return rawList.length > 0 ? rawList : DEFAULT_SIDEBAR_COURSES;
+      : (Array.isArray(courses?.data) ? courses.data : []);
+    return rawList.filter((c) => {
+      if (!c || !c.title || !String(c.title).trim()) return false;
+      const title = String(c.title).trim();
+      if (/(.)\1{3,}/i.test(title) || /^(dfd|wweo|asdf|qwerty|dummy|test\b)/i.test(title)) {
+        return false;
+      }
+      const slug = String(c.slug || "").trim();
+      const hasNumericId = c.id !== undefined && c.id !== null && !isNaN(Number(c.id));
+      return Boolean(slug || hasNumericId);
+    });
   }, [courses]);
 
   const displayCourses = useMemo(() => {
@@ -3591,7 +3565,7 @@ export default function JobFilter() {
 
                                     <div className="cf-spotlight-main">
                                       <a
-                                        href={`/courses/${course.slug || ""}`}
+                                        href={getCourseHref(course)}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="cf-spotlight-media"
@@ -3610,7 +3584,7 @@ export default function JobFilter() {
 
                                       <div className="cf-spotlight-info">
                                         <a
-                                          href={`/courses/${course.slug || ""}`}
+                                          href={getCourseHref(course)}
                                           target="_blank"
                                           rel="noopener noreferrer"
                                           className="cf-spotlight-title"
@@ -3637,7 +3611,7 @@ export default function JobFilter() {
 
                                       <div className="cf-spotlight-cta-wrap">
                                         <a
-                                          href={`/courses/${course.slug || ""}`}
+                                          href={getCourseHref(course)}
                                           target="_blank"
                                           rel="noopener noreferrer"
                                           className="cf-spotlight-cta-btn"
@@ -3876,67 +3850,69 @@ export default function JobFilter() {
                     </div>
                   )}
 
-                  {/* 2. Job / Internship Related Courses Section */}
-                  <div className="cf-sidebar-courses-card">
-                    <div className="cf-courses-card-header">
-                      <div className="cf-courses-badge">
-                        <GraduationCap size={13} className="cf-courses-badge-icon" />
-                        <span>{jobNatureSelected === "Internship" ? "Internship Skill Boosters" : "Job-Ready Certifications"}</span>
+                  {/* 2. Job / Internship Related Courses Section (only real available courses) */}
+                  {displayCourses.length > 0 && (
+                    <div className="cf-sidebar-courses-card">
+                      <div className="cf-courses-card-header">
+                        <div className="cf-courses-badge">
+                          <GraduationCap size={13} className="cf-courses-badge-icon" />
+                          <span>{jobNatureSelected === "Internship" ? "Internship Skill Boosters" : "Job-Ready Certifications"}</span>
+                        </div>
+                        <h4 className="cf-courses-card-title">Upskill &amp; Stand Out</h4>
+                        <p className="cf-courses-card-sub">Certifications top hiring managers look for</p>
                       </div>
-                      <h4 className="cf-courses-card-title">Upskill &amp; Stand Out</h4>
-                      <p className="cf-courses-card-sub">Certifications top hiring managers look for</p>
-                    </div>
 
-                    <div className="cf-courses-list">
-                      {displayCourses.map((course, idx) => {
-                        const stats = getCourseStats(course.slug);
-                        return (
-                          <a
-                            key={course.id || idx}
-                            href={`/courses/${course.slug || ""}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="cf-course-item"
-                          >
-                            <div className="cf-course-img-wrap">
-                              <img
-                                src={course.image || "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=300&auto=format&fit=crop&q=60"}
-                                alt={course.title}
-                                className="cf-course-img"
-                                onError={(e) => {
-                                  e.target.src = "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=300&auto=format&fit=crop&q=60";
-                                }}
-                              />
-                              {course.tag && (
-                                <span className="cf-course-tag-mini">{course.tag}</span>
-                              )}
-                            </div>
-                            <div className="cf-course-info">
-                              <h5 className="cf-course-name" title={course.title}>{course.title}</h5>
-                              <div className="cf-course-meta">
-                                <span className="cf-course-rating">
-                                  <Star size={11} fill="#f59e0b" color="#f59e0b" />
-                                  <span>{stats.rating}</span>
-                                </span>
-                                <span className="cf-course-dot">&bull;</span>
-                                <span className="cf-course-duration">{stats.duration}</span>
+                      <div className="cf-courses-list">
+                        {displayCourses.map((course, idx) => {
+                          const stats = getCourseStats(course.slug);
+                          return (
+                            <a
+                              key={course.id || idx}
+                              href={getCourseHref(course)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="cf-course-item"
+                            >
+                              <div className="cf-course-img-wrap">
+                                <img
+                                  src={course.image || "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=300&auto=format&fit=crop&q=60"}
+                                  alt={course.title}
+                                  className="cf-course-img"
+                                  onError={(e) => {
+                                    e.target.src = "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=300&auto=format&fit=crop&q=60";
+                                  }}
+                                />
+                                {course.tag && (
+                                  <span className="cf-course-tag-mini">{course.tag}</span>
+                                )}
                               </div>
-                            </div>
-                            <span className="cf-course-chevron-btn" aria-hidden="true">
-                              <ChevronRight size={14} className="cf-course-arrow" />
-                            </span>
-                          </a>
-                        );
-                      })}
-                    </div>
+                              <div className="cf-course-info">
+                                <h5 className="cf-course-name" title={course.title}>{course.title}</h5>
+                                <div className="cf-course-meta">
+                                  <span className="cf-course-rating">
+                                    <Star size={11} fill="#f59e0b" color="#f59e0b" />
+                                    <span>{stats.rating}</span>
+                                  </span>
+                                  <span className="cf-course-dot">&bull;</span>
+                                  <span className="cf-course-duration">{stats.duration}</span>
+                                </div>
+                              </div>
+                              <span className="cf-course-chevron-btn" aria-hidden="true">
+                                <ChevronRight size={14} className="cf-course-arrow" />
+                              </span>
+                            </a>
+                          );
+                        })}
+                      </div>
 
-                    <div className="cf-courses-card-footer">
-                      <a href="/courses" target="_blank" rel="noopener noreferrer" className="cf-courses-view-all">
-                        <span>View All Courses (50+)</span>
-                        <ArrowRight size={13} />
-                      </a>
+                      <div className="cf-courses-card-footer">
+                        <a href="/courses" target="_blank" rel="noopener noreferrer" className="cf-courses-view-all">
+                          <span>View All Courses ({resolvedCoursePool.length > 0 ? resolvedCoursePool.length : "50+"})</span>
+                          <ArrowRight size={13} />
+                        </a>
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                 </div>
               </Col>
