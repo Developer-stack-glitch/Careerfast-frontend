@@ -825,13 +825,18 @@ const LocationDetailsStep = ({ onNext, isLastStep = false }) => {
     : areaList;
   const combinedAreas = [
     ...filteredLocalAreas,
-    ...remoteAreaMatches.filter((r) => !filteredLocalAreas.some((l) => l.key === r.key)),
+    ...remoteAreaMatches.filter(
+      (r) =>
+        !filteredLocalAreas.some((l) => l.key === r.key) &&
+        (!trimmedAreaQuery || r.name.toLowerCase().includes(trimmedAreaQuery))
+    ),
   ].sort((a, b) => {
     if (!trimmedAreaQuery) return a.name.localeCompare(b.name);
-    const aExact = a.name.toLowerCase() === trimmedAreaQuery;
-    const bExact = b.name.toLowerCase() === trimmedAreaQuery;
-    if (aExact && !bExact) return -1;
-    if (!aExact && bExact) return 1;
+    const aLower = a.name.toLowerCase();
+    const bLower = b.name.toLowerCase();
+    const aRank = aLower === trimmedAreaQuery ? 0 : aLower.startsWith(trimmedAreaQuery) ? 1 : 2;
+    const bRank = bLower === trimmedAreaQuery ? 0 : bLower.startsWith(trimmedAreaQuery) ? 1 : 2;
+    if (aRank !== bRank) return aRank - bRank;
     return a.name.localeCompare(b.name);
   });
 
