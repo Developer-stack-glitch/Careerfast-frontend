@@ -4,7 +4,15 @@ import { CheckOutlined, LeftOutlined, LoadingOutlined } from '@ant-design/icons'
 import { Crosshair, MapPin, X } from 'lucide-react';
 import { City, State } from 'country-state-city';
 import { useProfile } from '../ProfileContext';
-import { updateBasicDetails } from '../../ApiService/action';
+import { updateBasicDetails, searchLocationsAPI, reverseGeocodeAPI } from '../../ApiService/action';
+
+const normalizeDistrictName = (name = '') =>
+  String(name || '')
+    .replace(/\b(rural|urban|district|suburban)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const areaListCache = new Map();
 
 const MAX_PREFERRED_CITIES = 3;
 
@@ -153,6 +161,7 @@ const LocationDetailsStep = ({ onNext, isLastStep = false }) => {
   const [areaList, setAreaList] = useState([]);
   const [remoteAreaMatches, setRemoteAreaMatches] = useState([]);
   const [isLoadingAreas, setIsLoadingAreas] = useState(false);
+  const [isSearchingAreas, setIsSearchingAreas] = useState(false);
 
   const [isLocating, setIsLocating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -202,7 +211,7 @@ const LocationDetailsStep = ({ onNext, isLastStep = false }) => {
     return () => clearTimeout(t);
   }, [isPrefModalOpen]);
 
-  // Live Pincode + City search
+  // Live Pincode + Instant City search (+ Photon/backend fallback for suburbs/areas)
   useEffect(() => {
     const trimmed = searchQuery.trim();
     if (!trimmed) {
@@ -211,15 +220,77 @@ const LocationDetailsStep = ({ onNext, isLastStep = false }) => {
       return;
     }
 
-    let cancelled = false;
     const isExactPincode = /^\d{6}$/.test(trimmed);
     const isPartialDigits = /^\d+$/.test(trimmed);
+
+    if (isPartialDigits && !isExactPincode) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    let cancelled = false;
+    const abortController = new AbortController();
+
+    // Instant 0ms local city matching (no debounce needed)
+    let localMatches = [];
+    if (!isExactPincode) {
+      const q = trimmed.toLowerCase();
+      const cities = getIndianCities();
+      const seen = new Set();
+
+      for (const c of cities) {
+        if (c.name.toLowerCase().startsWith(q)) {
+          const key = `${c.name}|${c.stateCode}`.toLowerCase();
+          if (!seen.has(key)) {
+            seen.add(key);
+            localMatches.push({
+              key,
+              label: `${c.name}, ${c.stateCode}`,
+              city: c.name,
+              state: INDIAN_STATE_CODE_MAP[c.stateCode] || c.stateCode,
+              stateCode: c.stateCode,
+              pincode: '',
+            });
+          }
+          if (localMatches.length >= 10) break;
+        }
+      }
+
+      if (localMatches.length < 10) {
+        for (const c of cities) {
+          if (c.name.toLowerCase().includes(q) && !c.name.toLowerCase().startsWith(q)) {
+            const key = `${c.name}|${c.stateCode}`.toLowerCase();
+            if (!seen.has(key)) {
+              seen.add(key);
+              localMatches.push({
+                key,
+                label: `${c.name}, ${c.stateCode}`,
+                city: c.name,
+                state: INDIAN_STATE_CODE_MAP[c.stateCode] || c.stateCode,
+                stateCode: c.stateCode,
+                pincode: '',
+              });
+            }
+            if (localMatches.length >= 10) break;
+          }
+        }
+      }
+
+      setSearchResults(localMatches);
+      if (trimmed.length < 2) {
+        setIsSearching(false);
+        return;
+      }
+    }
 
     const timer = setTimeout(async () => {
       if (isExactPincode) {
         setIsSearching(true);
         try {
-          const resp = await fetch(`https://api.postalpincode.in/pincode/${trimmed}`);
+          const resp = await fetch(`https://api.postalpincode.in/pincode/${trimmed}`, {
+            signal: abortController.signal,
+          });
           const json = await resp.json();
           if (cancelled) return;
           const postOffices = json?.[0]?.PostOffice || [];
@@ -262,111 +333,126 @@ const LocationDetailsStep = ({ onNext, isLastStep = false }) => {
           });
 
           setSearchResults(formatted.slice(0, 8));
-        } catch {
-          if (!cancelled) setSearchResults([]);
+        } catch (err) {
+          if (err?.name !== 'AbortError' && !cancelled) setSearchResults([]);
         } finally {
           if (!cancelled) setIsSearching(false);
         }
         return;
       }
 
-      if (isPartialDigits) {
-        setSearchResults([]);
-        setIsSearching(false);
-        return;
-      }
+      // Enrich with fast Photon/backend search when local results are sparse
+      if (localMatches.length < 6) {
+        setIsSearching(localMatches.length === 0);
+        try {
+          const remote = await searchLocationsAPI(trimmed, { signal: abortController.signal });
+          if (cancelled || !Array.isArray(remote) || remote.length === 0) return;
 
-      const q = trimmed.toLowerCase();
-      const cities = getIndianCities();
-      const matches = [];
-      const seen = new Set();
-
-      for (const c of cities) {
-        if (c.name.toLowerCase().startsWith(q)) {
-          const key = `${c.name}|${c.stateCode}`.toLowerCase();
-          if (!seen.has(key)) {
+          const seen = new Set(localMatches.map((m) => m.key));
+          const merged = [...localMatches];
+          for (const item of remote) {
+            const stCode = getStateAbbr(item.state || '');
+            const cityVal = item.name || item.city || '';
+            if (!cityVal) continue;
+            const key = `${cityVal}|${stCode}`.toLowerCase();
+            if (seen.has(key)) continue;
             seen.add(key);
-            matches.push({
+            merged.push({
               key,
-              label: `${c.name}, ${c.stateCode}`,
-              city: c.name,
-              state: INDIAN_STATE_CODE_MAP[c.stateCode] || c.stateCode,
-              stateCode: c.stateCode,
-              pincode: '',
+              label: [cityVal, item.city && item.city.toLowerCase() !== cityVal.toLowerCase() ? item.city : '', stCode]
+                .filter(Boolean)
+                .join(', '),
+              city: item.city || cityVal,
+              state: item.state || stCode,
+              stateCode: stCode,
+              pincode: item.postcode || '',
             });
+            if (merged.length >= 12) break;
           }
-          if (matches.length >= 10) break;
+          setSearchResults(merged);
+        } catch (err) {
+          // Ignore aborted requests
+        } finally {
+          if (!cancelled) setIsSearching(false);
         }
       }
-
-      if (matches.length < 10) {
-        for (const c of cities) {
-          if (c.name.toLowerCase().includes(q) && !c.name.toLowerCase().startsWith(q)) {
-            const key = `${c.name}|${c.stateCode}`.toLowerCase();
-            if (!seen.has(key)) {
-              seen.add(key);
-              matches.push({
-                key,
-                label: `${c.name}, ${c.stateCode}`,
-                city: c.name,
-                state: INDIAN_STATE_CODE_MAP[c.stateCode] || c.stateCode,
-                stateCode: c.stateCode,
-                pincode: '',
-              });
-            }
-            if (matches.length >= 10) break;
-          }
-        }
-      }
-
-      if (!cancelled) {
-        setSearchResults(matches);
-        setIsSearching(false);
-      }
-    }, isExactPincode ? 150 : 120);
+    }, isExactPincode ? 120 : 140);
 
     return () => {
       cancelled = true;
+      abortController.abort();
       clearTimeout(timer);
     };
   }, [searchQuery]);
 
-  // Fetch areas when a city is selected
+  // Fetch areas fast when a city is selected (in-memory cache + parallel Photon/Postal lookup)
   const fetchAreasForCity = async (cityItem) => {
+    const cleanCity = normalizeDistrictName(cityItem.city) || cityItem.city;
+    const cacheKey = `${(cityItem.pincode || '').trim()}|${cleanCity.toLowerCase()}|${(cityItem.stateCode || '').toLowerCase()}`;
+    const cached = areaListCache.get(cacheKey);
+    if (cached) {
+      setAreaList(cached);
+      setRemoteAreaMatches([]);
+      setIsLoadingAreas(false);
+      return;
+    }
+
     setIsLoadingAreas(true);
     setAreaList([]);
     setRemoteAreaMatches([]);
+
+    const seen = new Set();
+    const collected = [];
+    const addArea = (name, pincode = '') => {
+      const cleaned = cleanAreaName(name, cityItem.city);
+      const key = cleaned.toLowerCase();
+      if (!cleaned || key === cityItem.city.toLowerCase() || key === cleanCity.toLowerCase() || seen.has(key)) {
+        return;
+      }
+      seen.add(key);
+      collected.push({ key, name: cleaned, pincode: pincode || cityItem.pincode || '' });
+    };
+
     try {
-      const url = cityItem.pincode
-        ? `https://api.postalpincode.in/pincode/${cityItem.pincode}`
-        : `https://api.postalpincode.in/postoffice/${encodeURIComponent(cityItem.city)}`;
-      const resp = await fetch(url);
-      const json = await resp.json();
-      const postOffices = json?.[0]?.PostOffice || [];
-      const seen = new Set();
-      const areas = [];
-
-      postOffices.forEach((po) => {
-        const sameState =
-          !cityItem.state ||
-          (po.State || '').toLowerCase() === cityItem.state.toLowerCase() ||
-          getStateAbbr(po.State) === cityItem.stateCode;
-        if (!sameState) return;
-
-        const cleaned = cleanAreaName(po.Name, cityItem.city);
-        const key = cleaned.toLowerCase();
-        if (cleaned && key !== cityItem.city.toLowerCase() && !seen.has(key)) {
-          seen.add(key);
-          areas.push({
-            key,
-            name: cleaned,
-            pincode: po.Pincode || cityItem.pincode || '',
+      const postalPromise = (async () => {
+        try {
+          const url = cityItem.pincode
+            ? `https://api.postalpincode.in/pincode/${cityItem.pincode}`
+            : `https://api.postalpincode.in/postoffice/${encodeURIComponent(cleanCity)}`;
+          const resp = await fetch(url, { signal: AbortSignal.timeout(2500) });
+          const json = await resp.json();
+          const postOffices = json?.[0]?.PostOffice || [];
+          postOffices.forEach((po) => {
+            const sameState =
+              !cityItem.state ||
+              (po.State || '').toLowerCase() === cityItem.state.toLowerCase() ||
+              getStateAbbr(po.State) === cityItem.stateCode;
+            if (!sameState) return;
+            addArea(po.Name, po.Pincode);
           });
-        }
-      });
+        } catch {}
+      })();
 
-      areas.sort((a, b) => a.name.localeCompare(b.name));
-      setAreaList(areas);
+      const photonPromise = (async () => {
+        try {
+          const remote = await searchLocationsAPI('', {
+            city: cleanCity,
+            state: cityItem.state || '',
+          });
+          (remote || []).forEach((item) => {
+            addArea(item.name || item.city, item.postcode);
+          });
+        } catch {}
+      })();
+
+      // Return as soon as both fast calls settle (max ~2.5s)
+      await Promise.allSettled([postalPromise, photonPromise]);
+
+      collected.sort((a, b) => a.name.localeCompare(b.name));
+      if (collected.length > 0) {
+        areaListCache.set(cacheKey, collected);
+      }
+      setAreaList(collected);
     } catch {
       setAreaList([]);
     } finally {
@@ -374,59 +460,60 @@ const LocationDetailsStep = ({ onNext, isLastStep = false }) => {
     }
   };
 
-  // Remote fallback search when typing inside "Search area"
+  // Fast live area search while typing (Photon + Postal via cached backend, cancels stale requests)
   useEffect(() => {
     if (modalMode !== 'area' || !pendingCity) return;
     const trimmed = areaQuery.trim();
-    if (trimmed.length < 3) {
+    if (trimmed.length < 2) {
       setRemoteAreaMatches([]);
+      setIsSearchingAreas(false);
       return;
     }
 
     let cancelled = false;
+    const abortController = new AbortController();
+    const cleanCity = normalizeDistrictName(pendingCity.city) || pendingCity.city;
+
     const timer = setTimeout(async () => {
+      setIsSearchingAreas(true);
       try {
-        const resp = await fetch(
-          `https://api.postalpincode.in/postoffice/${encodeURIComponent(trimmed)}`
-        );
-        const json = await resp.json();
+        const remote = await searchLocationsAPI(trimmed, {
+          city: cleanCity,
+          state: pendingCity.state || '',
+          signal: abortController.signal,
+        });
         if (cancelled) return;
-        const postOffices = json?.[0]?.PostOffice || [];
+
         const seen = new Set(areaList.map((a) => a.key));
         const extra = [];
 
-        postOffices.forEach((po) => {
-          const sameState =
-            !pendingCity.state ||
-            (po.State || '').toLowerCase() === pendingCity.state.toLowerCase() ||
-            getStateAbbr(po.State) === pendingCity.stateCode;
-          const sameDistrict =
-            !po.District ||
-            po.District.toLowerCase().includes(pendingCity.city.toLowerCase()) ||
-            pendingCity.city.toLowerCase().includes(po.District.toLowerCase());
-          if (!sameState && !sameDistrict) return;
-          if (!sameState) return;
-
-          const cleaned = cleanAreaName(po.Name, pendingCity.city);
+        (remote || []).forEach((item) => {
+          const rawName = item.name || item.mainText?.split(',')[0] || '';
+          const cleaned = cleanAreaName(rawName, pendingCity.city);
           const key = cleaned.toLowerCase();
-          if (cleaned && key.includes(trimmed.toLowerCase()) && !seen.has(key)) {
+          if (cleaned && !seen.has(key)) {
             seen.add(key);
             extra.push({
               key,
               name: cleaned,
-              pincode: po.Pincode || pendingCity.pincode || '',
+              pincode: item.postcode || pendingCity.pincode || '',
             });
           }
         });
 
-        setRemoteAreaMatches(extra.slice(0, 8));
-      } catch {
-        if (!cancelled) setRemoteAreaMatches([]);
+        setRemoteAreaMatches(extra.slice(0, 15));
+      } catch (err) {
+        if (err?.name !== 'AbortError' && err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED' && !cancelled) {
+          setRemoteAreaMatches([]);
+        }
+      } finally {
+        if (!cancelled) setIsSearchingAreas(false);
       }
-    }, 280);
+    }, 120);
 
     return () => {
       cancelled = true;
+      abortController.abort();
       clearTimeout(timer);
     };
   }, [areaQuery, modalMode, pendingCity, areaList]);
@@ -567,20 +654,16 @@ const LocationDetailsStep = ({ onNext, isLastStep = false }) => {
       async (position) => {
         try {
           const { latitude, longitude } = position.coords;
-          const resp = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&accept-language=en`
-          );
-          const data = await resp.json();
-          const addr = data?.address || {};
-          const city =
-            addr.city || addr.town || addr.state_district || addr.county || '';
-          const area = addr.suburb || addr.neighbourhood || addr.quarter || addr.road || '';
-          const state = addr.state || '';
-          const pincode = addr.postcode || '';
+          const resolved = await reverseGeocodeAPI(latitude, longitude);
+          const city = resolved?.city || '';
+          const area = resolved?.area || '';
+          const state = resolved?.state || '';
+          const pincode = resolved?.pincode || '';
 
           if (!city && !state) {
             message.warning('Could not detect your city. Please search manually.');
-            openCityModal();
+            if (!isModalOpen) openCityModal();
+            else searchInputRef.current?.focus();
             return;
           }
 
@@ -593,7 +676,8 @@ const LocationDetailsStep = ({ onNext, isLastStep = false }) => {
           setIsModalOpen(false);
         } catch {
           message.error('Could not fetch address from location. Please search your city.');
-          openCityModal();
+          if (!isModalOpen) openCityModal();
+          else searchInputRef.current?.focus();
         } finally {
           setIsLocating(false);
         }
@@ -601,12 +685,17 @@ const LocationDetailsStep = ({ onNext, isLastStep = false }) => {
       (err) => {
         setIsLocating(false);
         if (err.code === err.PERMISSION_DENIED) {
-          message.warning('Location permission denied. Please search your city instead.');
+          message.warning(
+            'Location access is blocked. Please allow location permission in your browser or search your city below.'
+          );
+        } else if (err.code === err.TIMEOUT) {
+          message.warning('Location request timed out. Please try again or search your city.');
         } else {
           message.error('Unable to retrieve your current location. Please search your city.');
         }
+        searchInputRef.current?.focus();
       },
-      { timeout: 10000, enableHighAccuracy: false }
+      { timeout: 12000, enableHighAccuracy: false, maximumAge: 60000 }
     );
   };
 
@@ -1119,7 +1208,12 @@ const LocationDetailsStep = ({ onNext, isLastStep = false }) => {
                 )}
               </div>
 
-              <p className="ob-area-subtitle">Select areas in {pendingCityLabel}</p>
+              <p className="ob-area-subtitle">
+                Select areas in {pendingCityLabel}
+                {isSearchingAreas && (
+                  <LoadingOutlined style={{ marginLeft: 8, fontSize: 12, color: '#6800ad' }} />
+                )}
+              </p>
 
               {isLoadingAreas ? (
                 <div className="ob-city-empty">
@@ -1146,7 +1240,14 @@ const LocationDetailsStep = ({ onNext, isLastStep = false }) => {
                       <span className="ob-city-result-icon">
                         <MapPin size={16} />
                       </span>
-                      <span className="ob-city-result-label">{area.name}</span>
+                      <span className="ob-city-result-label">
+                        {area.name}
+                        {area.pincode ? (
+                          <span style={{ color: '#9ca3af', fontWeight: 400, marginLeft: 6, fontSize: 12.5 }}>
+                            {area.pincode}
+                          </span>
+                        ) : null}
+                      </span>
                     </button>
                   ))}
 

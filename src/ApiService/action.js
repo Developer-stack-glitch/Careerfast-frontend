@@ -446,60 +446,153 @@ export const getWorkPlaceLocation = async () => {
   }
 };
 
-export const searchLocationsAPI = async (query = "") => {
+const clientLocationCache = new Map();
+const CLIENT_LOC_CACHE_TTL = 10 * 60 * 1000;
+
+export const searchLocationsAPI = async (query = "", options = {}) => {
+  const q = String(query || "").trim();
+  const city = String(options?.city || "").trim();
+  const state = String(options?.state || "").trim();
+  const signal = options?.signal;
+
+  const cacheKey = `${q.toLowerCase()}|${city.toLowerCase()}|${state.toLowerCase()}`;
+  const cached = clientLocationCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < CLIENT_LOC_CACHE_TTL) {
+    return cached.data;
+  }
+
+  const saveCache = (data) => {
+    if (Array.isArray(data) && data.length > 0) {
+      clientLocationCache.set(cacheKey, { ts: Date.now(), data });
+      if (clientLocationCache.size > 300) {
+        const oldest = clientLocationCache.keys().next().value;
+        clientLocationCache.delete(oldest);
+      }
+    }
+    return data;
+  };
+
+  // Primary: fast cached backend endpoint (Photon osm_tag=place + Nominatim)
   try {
     const response = await api.get("/api/location/search", {
-      params: { q: query },
-      timeout: 5000,
+      params: {
+        q,
+        ...(city ? { city } : {}),
+        ...(state ? { state } : {}),
+      },
+      timeout: 3500,
+      ...(signal ? { signal } : {}),
     });
-    if (response?.data?.success && Array.isArray(response?.data?.data)) {
-      return response.data.data;
+    if (response?.data?.success && Array.isArray(response?.data?.data) && response.data.data.length > 0) {
+      return saveCache(response.data.data);
     }
   } catch (backendError) {
+    if (backendError?.name === "CanceledError" || backendError?.code === "ERR_CANCELED") {
+      throw backendError;
+    }
     console.warn("Backend location search failed, trying fallback:", backendError.message);
   }
 
-  // Fallback directly to Photon API (Indian locations only)
+  // Fallback directly to Photon API (Indian geographic places only)
   try {
-    const q = (query || "").trim();
-    if (!q || q.length < 2) return [];
-    const photonRes = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=en&lat=20.5937&lon=78.9629&bbox=68.1,6.5,97.4,35.7&limit=40`);
+    const normCity = city.replace(/\b(rural|urban|district|suburban)\b/gi, "").replace(/\s+/g, " ").trim();
+    const searchText = [q, normCity || state].filter(Boolean).join(" ").trim();
+    if (!searchText || searchText.length < 2) return [];
+
+    const photonRes = await fetch(
+      `https://photon.komoot.io/api/?q=${encodeURIComponent(searchText)}&lang=en&lat=20.5937&lon=78.9629&bbox=68.1,6.5,97.4,35.7&osm_tag=place&limit=25`,
+      signal ? { signal } : undefined
+    );
     if (photonRes.ok) {
       const data = await photonRes.json();
-      return (data.features || []).map(f => {
+      const stateLower = state.toLowerCase();
+      const parsed = (data.features || []).map((f) => {
         const p = f.properties || {};
         if (!p.name) return null;
         const cc = (p.countrycode || '').trim().toUpperCase();
         const c = (p.country || '').trim().toLowerCase();
         if (cc !== 'IN' && c !== 'india') return null;
-        const isPlace = (p.osm_key === 'place' || p.osm_key === 'boundary' ||
-          ['city', 'town', 'village', 'suburb', 'neighbourhood', 'locality', 'district', 'state', 'province'].includes(p.osm_value)) &&
-          p.osm_value !== 'country';
-        if (!isPlace) return null;
+        if (p.osm_value === 'country') return null;
+        if (stateLower && p.state && !p.state.toLowerCase().includes(stateLower)) return null;
         const name = p.name;
-        const city = p.city && p.city.toLowerCase() !== name.toLowerCase() ? p.city : null;
-        const state = p.state && p.state.toLowerCase() !== name.toLowerCase() ? p.state : null;
+        const cityVal = p.city || p.county || p.district || '';
+        const cityName = cityVal && cityVal.toLowerCase() !== name.toLowerCase() ? cityVal : (normCity || null);
+        const st = p.state || '';
         const country = p.country || 'India';
+        const postcode = p.postcode ? String(p.postcode).trim() : '';
         const fullParts = [name];
-        if (city && !fullParts.includes(city)) fullParts.push(city);
-        if (state && !fullParts.includes(state)) fullParts.push(state);
-        if (country && !fullParts.includes(country)) fullParts.push(country);
+        if (cityName && !fullParts.some((x) => x.toLowerCase() === cityName.toLowerCase())) fullParts.push(cityName);
+        if (st && !fullParts.some((x) => x.toLowerCase() === st.toLowerCase())) fullParts.push(st);
+        if (country && !fullParts.some((x) => x.toLowerCase() === country.toLowerCase())) fullParts.push(country);
         const fullLabel = fullParts.join(', ');
         return {
           label: fullLabel,
           value: fullLabel,
-          mainText: city ? `${name}, ${city}` : name,
-          subText: [state, country].filter(Boolean).join(', ') || country || '',
-          city: city || name,
-          state: state || '',
-          country
+          name,
+          mainText: cityName ? `${name}, ${cityName}` : name,
+          subText: [st, country].filter(Boolean).join(', ') || country || '',
+          city: cityName || name,
+          state: st,
+          country,
+          postcode,
         };
       }).filter(Boolean);
+      return saveCache(parsed);
     }
   } catch (fallbackError) {
+    if (fallbackError?.name === "AbortError") throw fallbackError;
     console.error("Direct photon fallback failed:", fallbackError);
   }
   return [];
+};
+
+export const reverseGeocodeAPI = async (lat, lon) => {
+  // Primary: backend endpoint (sets proper User-Agent + caches + Photon fallback)
+  try {
+    const response = await api.get("/api/location/reverse", {
+      params: { lat, lon },
+      timeout: 5000,
+    });
+    if (response?.data?.success && response?.data?.data) {
+      return response.data.data;
+    }
+  } catch (backendErr) {
+    console.warn("Backend reverse geocode failed, trying direct fallback:", backendErr.message);
+  }
+
+  // Fallback 1: Photon reverse (CORS-friendly)
+  try {
+    const photonRes = await fetch(
+      `https://photon.komoot.io/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&lang=en`,
+      { signal: AbortSignal.timeout(4000) }
+    );
+    if (photonRes.ok) {
+      const data = await photonRes.json();
+      const p = data?.features?.[0]?.properties || {};
+      const city = p.city || p.county || p.district || "";
+      const area = p.district && p.district !== city ? p.district : (p.name && p.name !== city ? p.name : "");
+      const state = p.state || "";
+      const pincode = p.postcode || "";
+      if (city || state) return { city, state, area, pincode };
+    }
+  } catch {}
+
+  // Fallback 2: Nominatim reverse
+  const resp = await fetch(
+    `https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&accept-language=en`,
+    { signal: AbortSignal.timeout(4500) }
+  );
+  if (resp.ok) {
+    const data = await resp.json();
+    const addr = data?.address || {};
+    const city = addr.city || addr.town || addr.village || addr.state_district || addr.county || "";
+    const area = addr.suburb || addr.neighbourhood || addr.quarter || addr.road || "";
+    const state = addr.state || "";
+    const pincode = addr.postcode || "";
+    if (city || state) return { city, state, area, pincode };
+  }
+
+  return null;
 };
 
 export const getBenifitsData = async () => {

@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Spin, ConfigProvider, message } from 'antd';
 import { LeftOutlined } from '@ant-design/icons';
+import { ShieldCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDispatch } from 'react-redux';
 import { storeLoginStatus } from '../Redux/Slice';
@@ -19,6 +20,7 @@ import CompanyRoleDatesStep from './steps/CompanyRoleDatesStep';
 import ExperienceRolesStep from './steps/ExperienceRolesStep';
 import ExperienceSalaryStep from './steps/ExperienceSalaryStep';
 import SkillsOnboardingStep from './steps/SkillsOnboardingStep';
+import PreferredLanguageStep from './steps/PreferredLanguageStep';
 import PreferredJobRoleStep from './steps/PreferredJobRoleStep';
 import ResumeUploadStep from './steps/ResumeUploadStep';
 
@@ -97,39 +99,42 @@ const WizardHeader = () => {
 
 const TrustBanner = () => (
   <section className="ob-trust" aria-label="Hiring partners">
-    <p className="ob-trust-title">Verified HRs Hiring Now</p>
+    <p className="ob-trust-title">
+      <ShieldCheck size={14} strokeWidth={2.1} className="ob-trust-icon" aria-hidden="true" />
+      <span>Verified HRs hiring now</span>
+    </p>
     <div className="ob-trust-logos">
-      <span className="ob-brand-item">
+      <span className="ob-brand-item" title="Google">
         <img
           src={getImageUrl(googleLogo)}
           alt="Google"
-          style={{ height: 18, width: 'auto', display: 'block' }}
+          className="ob-brand-logo ob-brand-logo--google"
         />
         <span className="ob-brand-name">Google</span>
       </span>
 
-      <span className="ob-brand-item">
+      <span className="ob-brand-item" title="Microsoft">
         <img
           src={getImageUrl(microsoftLogo)}
           alt="Microsoft"
-          style={{ height: 16, width: 'auto', display: 'block' }}
+          className="ob-brand-logo ob-brand-logo--ms"
         />
         <span className="ob-brand-name ob-brand-name--ms">Microsoft</span>
       </span>
 
-      <span className="ob-brand-item">
+      <span className="ob-brand-item" title="Amazon">
         <img
           src={getImageUrl(amazonLogo)}
           alt="Amazon"
-          style={{ height: 20, width: 'auto', display: 'block', transform: 'translateY(3px)' }}
+          className="ob-brand-logo ob-brand-logo--amazon"
         />
       </span>
 
-      <span className="ob-brand-item">
+      <span className="ob-brand-item" title="Samsung">
         <img
           src={getImageUrl(samsungLogo)}
           alt="Samsung"
-          style={{ height: 15, width: 'auto', display: 'block' }}
+          className="ob-brand-logo ob-brand-logo--samsung"
         />
       </span>
     </div>
@@ -265,6 +270,11 @@ const WizardContent = () => {
         id: 'skills',
         title: 'Skills',
         render: (props) => <SkillsOnboardingStep {...props} />,
+      },
+      {
+        id: 'preferred-language',
+        title: 'Preferred Language',
+        render: (props) => <PreferredLanguageStep {...props} />,
       },
       {
         id: 'preferred-job-role',

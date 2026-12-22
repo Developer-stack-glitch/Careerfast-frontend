@@ -124,7 +124,8 @@ export const ProfileProvider = ({ children }) => {
       profilePhoto: null,
       isEmailVerified: false,
       highestEducation: '',
-      whatsappUpdates: true
+      whatsappUpdates: true,
+      languages: []
     },
     professional: {
       jobTitle: '',
@@ -338,6 +339,7 @@ export const ProfileProvider = ({ children }) => {
             isEmailVerified: data.is_email_verified === 1 || data.is_email_verified === true || loginDetails.is_email_verified === 1 || false,
             highestEducation: data.highest_education || data.class || '',
             schoolMedium: data.school_medium || '',
+            languages: data.languages || [],
             whatsappUpdates: data.whatsapp_updates !== undefined && data.whatsapp_updates !== null ? Boolean(Number(data.whatsapp_updates)) : true,
           },
           professional: {

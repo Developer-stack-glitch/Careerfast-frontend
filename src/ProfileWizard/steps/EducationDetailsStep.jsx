@@ -75,6 +75,218 @@ const FALLBACK_DEGREE_OPTIONS = {
   ],
 };
 
+const ENGINEERING_SPECS = [
+  'Computer Science',
+  'Information Technology',
+  'Electronics and Communication',
+  'Electrical Engineering',
+  'Mechanical Engineering',
+  'Civil Engineering',
+  'Chemical Engineering',
+  'Biomedical Engineering',
+  'Instrumentation Engineering',
+  'Automobile Engineering',
+  'Aerospace Engineering',
+  'Environmental Engineering',
+  'Software Engineering',
+  'Data Science',
+  'Artificial Intelligence',
+  'Machine Learning',
+  'Cyber Security',
+  'Cloud Computing',
+  'Full Stack Development',
+  'UI/UX Design',
+  'Biotechnology',
+];
+
+const COMPUTING_SPECS = [
+  'Computer Science',
+  'Information Technology',
+  'Software Engineering',
+  'Data Science',
+  'Artificial Intelligence',
+  'Machine Learning',
+  'Cyber Security',
+  'Cloud Computing',
+  'Full Stack Development',
+  'UI/UX Design',
+  'Business Analytics',
+];
+
+const SCIENCE_SPECS = [
+  'Computer Science',
+  'Information Technology',
+  'Physics',
+  'Chemistry',
+  'Mathematics',
+  'Statistics',
+  'Biotechnology',
+  'Microbiology',
+  'Zoology',
+  'Botany',
+  'Environmental Science',
+  'Data Science',
+  'Artificial Intelligence',
+  'Machine Learning',
+  'Cyber Security',
+  'Cloud Computing',
+  'Software Engineering',
+  'Full Stack Development',
+  'Nursing',
+  'Physiotherapy',
+  'Psychology',
+  'Economics',
+];
+
+const MANAGEMENT_SPECS = [
+  'Finance',
+  'Accounting',
+  'Marketing',
+  'Human Resource Management',
+  'Business Analytics',
+  'International Business',
+  'Operations Management',
+  'Entrepreneurship',
+  'Information Technology',
+  'Data Science',
+  'Economics',
+];
+
+const COMMERCE_SPECS = [
+  'Accounting',
+  'Finance',
+  'Business Analytics',
+  'Economics',
+  'Corporate Law',
+  'International Business',
+  'Entrepreneurship',
+  'Marketing',
+  'Human Resource Management',
+];
+
+const ARTS_SPECS = [
+  'English Literature',
+  'Political Science',
+  'Sociology',
+  'Psychology',
+  'Economics',
+  'History',
+  'Philosophy',
+  'Geography',
+  'Educational Psychology',
+  'UI/UX Design',
+];
+
+const LAW_SPECS = [
+  'Corporate Law',
+  'Criminal Law',
+  'Constitutional Law',
+  'Intellectual Property Rights',
+];
+
+const EDUCATION_SPECS = [
+  'Educational Psychology',
+  'Curriculum and Instruction',
+  'Mathematics',
+  'Physics',
+  'Chemistry',
+  'English Literature',
+  'History',
+  'Geography',
+  'Computer Science',
+];
+
+const DESIGN_SPECS = [
+  'UI/UX Design',
+  'Full Stack Development',
+  'Computer Science',
+  'Entrepreneurship',
+  'Marketing',
+];
+
+const getDegreeSpecializationAllowlist = (degreeName = '') => {
+  const norm = String(degreeName || '')
+    .toLowerCase()
+    .replace(/\./g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!norm) return null;
+
+  // Engineering & Polytechnic
+  if (
+    /^(btech|mtech|be|me|b e|m e|b e \/ b tech|m e \/ m tech)$/.test(norm) ||
+    norm.includes('engineering') ||
+    norm.includes('polytechnic')
+  ) {
+    return ENGINEERING_SPECS;
+  }
+  // Computer Applications
+  if (/^(bca|mca|diploma in computer applications)$/.test(norm)) {
+    return COMPUTING_SPECS;
+  }
+  // Science
+  if (/^(bsc|msc)$/.test(norm)) {
+    return SCIENCE_SPECS;
+  }
+  // Management / Business
+  if (/^(bba|mba|pg diploma|bba \/ bms|mba \/ pgdm)$/.test(norm) || norm.includes('management')) {
+    return MANAGEMENT_SPECS;
+  }
+  // Commerce & Accounting certifications
+  if (
+    /^(bcom|mcom)$/.test(norm) ||
+    norm.startsWith('ca ') ||
+    norm === 'ca' ||
+    norm.startsWith('cs ') ||
+    norm === 'cs' ||
+    norm.startsWith('icwa')
+  ) {
+    return COMMERCE_SPECS;
+  }
+  // Arts / Humanities
+  if (/^(ba|ma)$/.test(norm)) {
+    return ARTS_SPECS;
+  }
+  // Law
+  if (/^(llb|llm)$/.test(norm)) {
+    return LAW_SPECS;
+  }
+  // Medical & Allied Health
+  if (norm === 'mbbs') return ['General Medicine', 'Physiotherapy', 'Biomedical Engineering'];
+  if (norm === 'bds') return ['Dentistry', 'General Medicine'];
+  if (norm === 'bhms') return ['Homeopathy', 'General Medicine'];
+  if (norm === 'bams') return ['Ayurveda', 'General Medicine'];
+  if (norm.includes('pharm')) return ['Pharmacy', 'Chemistry', 'Biotechnology'];
+  if (norm.includes('nursing')) return ['Nursing', 'General Medicine'];
+  if (norm.includes('veterinary')) return ['Veterinary Science'];
+  // Education
+  if (/^(ded|bed|med)$/.test(norm) || norm.includes('education')) {
+    return EDUCATION_SPECS;
+  }
+  // Architecture & Design & Fine Arts
+  if (/^(barch|march)$/.test(norm)) {
+    return ['Civil Engineering', 'Environmental Engineering', 'UI/UX Design', 'Environmental Science'];
+  }
+  if (/^(bdesign|bdes|mdesign|mdes|bfa|mfa)$/.test(norm) || norm.includes('fine arts') || norm.includes('design')) {
+    return DESIGN_SPECS;
+  }
+  // ITI trades
+  if (norm === 'iti') {
+    return [
+      'Electrical Engineering',
+      'Mechanical Engineering',
+      'Automobile Engineering',
+      'Electronics and Communication',
+      'Instrumentation Engineering',
+      'Computer Science',
+      'Information Technology',
+      'Civil Engineering',
+    ];
+  }
+  // PhD / custom degree -> allow all API specializations
+  return null;
+};
+
 const FALLBACK_SPECIALIZATIONS = [
   'General',
   'Computer Science',
@@ -357,11 +569,23 @@ const EducationDetailsStep = ({ onNext, isLastStep = false }) => {
     return merged.map((name) => ({ value: name, label: name }));
   }, [courses, educationLevel, degree]);
 
-  // Dynamic specialization options from getSpecialization API (with fallback if empty)
+  // Dynamic specialization options filtered strictly by selected degree
   const specializationOptions = useMemo(() => {
     if (!degree) return [];
     const apiNames = dedupeStrings(specializations.map((s) => s?.name));
-    const base = apiNames.length > 0 ? apiNames : FALLBACK_SPECIALIZATIONS;
+    const allowlist = getDegreeSpecializationAllowlist(degree);
+
+    let base;
+    if (allowlist) {
+      const apiLowerMap = new Map(apiNames.map((n) => [n.toLowerCase(), n]));
+      // Keep canonical DB casing where available, preserving curated order for this degree
+      base = dedupeStrings(
+        allowlist.map((name) => apiLowerMap.get(name.toLowerCase()) || name)
+      );
+    } else {
+      base = apiNames.length > 0 ? apiNames : FALLBACK_SPECIALIZATIONS;
+    }
+
     const merged = dedupeStrings(specialization ? [...base, specialization] : base);
     return merged.map((name) => ({ value: name, label: name }));
   }, [degree, specializations, specialization]);
@@ -640,28 +864,59 @@ const EducationDetailsStep = ({ onNext, isLastStep = false }) => {
                             <Spin size="small" />
                             <span>Loading colleges...</span>
                           </div>
-                        ) : filteredColleges.length > 0 ? (
-                          filteredColleges.map((item) => {
-                            const meta = [item.city, item.state].filter(Boolean).join(', ');
-                            return (
+                        ) : (
+                          <>
+                            {filteredColleges.map((item) => {
+                              const meta = [item.city, item.state].filter(Boolean).join(', ');
+                              return (
+                                <button
+                                  key={item.id || item.name}
+                                  type="button"
+                                  role="option"
+                                  onClick={() => handleCollegeSelect(item)}
+                                  className="ob-autocomplete-option"
+                                >
+                                  <span className="ob-autocomplete-option-name">{item.name}</span>
+                                  {meta && (
+                                    <span className="ob-autocomplete-option-meta">{meta}</span>
+                                  )}
+                                </button>
+                              );
+                            })}
+
+                            {!filteredColleges.some(
+                              (c) =>
+                                String(c.name || '').trim().toLowerCase() ===
+                                collegeName.trim().toLowerCase()
+                            ) && (
                               <button
-                                key={item.id || item.name}
                                 type="button"
                                 role="option"
-                                onClick={() => handleCollegeSelect(item)}
-                                className="ob-autocomplete-option"
+                                onClick={() =>
+                                  handleCollegeSelect({ name: collegeName.trim() })
+                                }
+                                className={`ob-autocomplete-custom${
+                                  filteredColleges.length > 0
+                                    ? ' ob-autocomplete-custom--divided'
+                                    : ''
+                                }`}
                               >
-                                <span className="ob-autocomplete-option-name">{item.name}</span>
-                                {meta && (
-                                  <span className="ob-autocomplete-option-meta">{meta}</span>
-                                )}
+                                <span className="ob-autocomplete-custom-icon" aria-hidden="true">
+                                  <PlusOutlined />
+                                </span>
+                                <span className="ob-autocomplete-custom-text">
+                                  <span className="ob-autocomplete-custom-title">
+                                    Add &ldquo;{collegeName.trim()}&rdquo;
+                                  </span>
+                                  <span className="ob-autocomplete-custom-sub">
+                                    {filteredColleges.length === 0
+                                      ? 'No matching college found · Use as custom college'
+                                      : 'Not in list · Use as custom college'}
+                                  </span>
+                                </span>
                               </button>
-                            );
-                          })
-                        ) : (
-                          <p className="ob-autocomplete-status">
-                            No matching colleges found — you can continue with &ldquo;{collegeName.trim()}&rdquo;
-                          </p>
+                            )}
+                          </>
                         )}
                       </div>
                     )}

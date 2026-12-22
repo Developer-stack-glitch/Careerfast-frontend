@@ -1,26 +1,50 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { DatePicker, message } from 'antd';
-import { CalendarOutlined, CheckOutlined, LoadingOutlined } from '@ant-design/icons';
+import { CalendarOutlined, CheckCircleFilled, CheckOutlined, LoadingOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useProfile } from '../ProfileContext';
 import { updateBasicDetails } from '../../ApiService/action';
 
 const GENDER_OPTIONS = ['Male', 'Female'];
 
+const readStoredLoginDetails = () => {
+  try {
+    if (typeof window === 'undefined') return {};
+    return JSON.parse(localStorage.getItem('loginDetails') || '{}') || {};
+  } catch {
+    return {};
+  }
+};
+
 const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
   const { profileData, updateProfileSection } = useProfile();
 
-  const initialFullName = [profileData?.basic?.firstName, profileData?.basic?.lastName]
+  const storedLogin = readStoredLoginDetails();
+  const initialOtpEmail = String(storedLogin.email || '').trim();
+  const isOtpEmailVerified =
+    storedLogin.is_email_verified === 1 ||
+    storedLogin.is_email_verified === true ||
+    profileData?.basic?.isEmailVerified === true ||
+    profileData?.basic?.isEmailVerified === 1;
+
+  const initialFullName = [
+    profileData?.basic?.firstName || storedLogin.first_name,
+    profileData?.basic?.lastName || storedLogin.last_name,
+  ]
     .filter(Boolean)
     .join(' ')
     .trim();
+
+  const initialResolvedEmail = String(
+    profileData?.basic?.email || initialOtpEmail || ''
+  ).trim();
 
   const [fullName, setFullName] = useState(initialFullName);
   const [dob, setDob] = useState(
     profileData?.basic?.dob ? dayjs(profileData.basic.dob) : null
   );
   const [gender, setGender] = useState(profileData?.basic?.gender || '');
-  const [email, setEmail] = useState(profileData?.basic?.email || '');
+  const [email, setEmail] = useState(initialResolvedEmail);
   const [whatsappUpdates, setWhatsappUpdates] = useState(
     profileData?.basic?.whatsappUpdates !== undefined
       ? Boolean(profileData.basic.whatsappUpdates)
@@ -29,8 +53,13 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
   const [errors, setErrors] = useState({});
   const [isSaving, setIsSaving] = useState(false);
 
-  // Sync if profile loads after mount
+  // Track the original account/OTP email so typing a new email always triggers duplicate check
+  const originalEmailRef = useRef(initialOtpEmail || initialResolvedEmail);
+  const emailInputRef = useRef(null);
+
+  // Sync if profile loads after mount (auto-fills OTP email reliably)
   useEffect(() => {
+    const loginDetails = readStoredLoginDetails();
     const loadedName = [profileData?.basic?.firstName, profileData?.basic?.lastName]
       .filter(Boolean)
       .join(' ')
@@ -45,8 +74,17 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
     if (profileData?.basic?.gender && !gender) {
       setGender(profileData.basic.gender);
     }
-    if (profileData?.basic?.email && !email) {
-      setEmail(profileData.basic.email);
+    const candidateEmail = String(
+      profileData?.basic?.email || loginDetails.email || ''
+    ).trim();
+    if (candidateEmail && !originalEmailRef.current) {
+      originalEmailRef.current = candidateEmail;
+    }
+    if (candidateEmail && !email) {
+      setEmail(candidateEmail);
+      if (!profileData?.basic?.email) {
+        updateProfileSection('basic', { email: candidateEmail });
+      }
     }
   }, [
     profileData?.basic?.firstName,
@@ -100,10 +138,18 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
   const handleEmailChange = (e) => {
     const value = e.target.value;
     setEmail(value);
-    if (errors.email && emailRegex.test(value.trim())) {
+    if (errors.email) {
       setErrors((prev) => ({ ...prev, email: '' }));
     }
     updateProfileSection('basic', { email: value });
+  };
+
+  const handleResetToOtpEmail = () => {
+    const verified = String(originalEmailRef.current || '').trim();
+    if (!verified) return;
+    setEmail(verified);
+    setErrors((prev) => ({ ...prev, email: '' }));
+    updateProfileSection('basic', { email: verified });
   };
 
   const handleWhatsappToggle = (e) => {
@@ -147,11 +193,11 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
 
     try {
       setIsSaving(true);
-      const loginDetails = JSON.parse(localStorage.getItem('loginDetails') || '{}');
+      const loginDetails = readStoredLoginDetails();
       const userId = loginDetails.id || localStorage.getItem('user_id');
 
       if (userId) {
-        const originalEmail = String(loginDetails.email || profileData?.basic?.email || '').trim();
+        const originalEmail = String(loginDetails.email || originalEmailRef.current || '').trim();
         const payload = {
           first_name: firstName,
           last_name: lastName,
@@ -167,6 +213,7 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
         const res = await updateBasicDetails(payload);
 
         if (res && res.status === 200) {
+          originalEmailRef.current = trimmedEmail;
           try {
             const updatedDetails = {
               ...loginDetails,
@@ -189,7 +236,19 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
       }
     } catch (error) {
       console.error('Failed to save personal details:', error);
-      message.error(error?.response?.data?.message || 'Failed to save personal details');
+      const respData = error?.response?.data || {};
+      const errMsg = respData.message || 'Failed to save personal details';
+      const isEmailExists =
+        error?.response?.status === 409 ||
+        respData.code === 'EMAIL_EXISTS' ||
+        respData.field === 'email' ||
+        /email.*already\s+exists/i.test(errMsg);
+
+      if (isEmailExists) {
+        setErrors((prev) => ({ ...prev, email: errMsg }));
+        emailInputRef.current?.focus();
+      }
+      message.error(errMsg);
     } finally {
       setIsSaving(false);
     }
@@ -259,10 +318,30 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
 
         {/* Email Address */}
         <div className="ob-field-compact">
-          <label htmlFor="profile-email" className="ob-field-label">
-            Email Address
-          </label>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <label htmlFor="profile-email" className="ob-field-label" style={{ marginBottom: 0 }}>
+              Email Address
+            </label>
+            {isOtpEmailVerified &&
+              originalEmailRef.current &&
+              email.trim().toLowerCase() === originalEmailRef.current.toLowerCase() && (
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    fontSize: 12,
+                    fontWeight: 500,
+                    color: '#059669',
+                  }}
+                >
+                  <CheckCircleFilled style={{ fontSize: 12 }} />
+                  Verified
+                </span>
+              )}
+          </div>
           <input
+            ref={emailInputRef}
             id="profile-email"
             type="email"
             value={email}
@@ -271,7 +350,30 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
             autoComplete="email"
             className={`ob-input${errors.email ? ' ob-input--error' : ''}`}
           />
-          {errors.email && <p className="ob-error">{errors.email}</p>}
+          {errors.email && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <p className="ob-error" style={{ margin: 0 }}>{errors.email}</p>
+              {isOtpEmailVerified &&
+                originalEmailRef.current &&
+                email.trim().toLowerCase() !== originalEmailRef.current.toLowerCase() && (
+                  <button
+                    type="button"
+                    onClick={handleResetToOtpEmail}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                      color: '#6800ad',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Use {originalEmailRef.current}
+                  </button>
+                )}
+            </div>
+          )}
         </div>
 
         {/* WhatsApp Updates Checkbox */}
