@@ -878,7 +878,7 @@ const LoginPage = () => {
                 <button
                   type="button"
                   className="cf-login-link-inline"
-                  onClick={() => navigate("/terms-conditions")}
+                  onClick={() => navigate("/terms")}
                 >
                   Terms & Conditions
                 </button>{" "}
@@ -886,7 +886,7 @@ const LoginPage = () => {
                 <button
                   type="button"
                   className="cf-login-link-inline"
-                  onClick={() => navigate("/privacy-policy")}
+                  onClick={() => navigate("/privacy")}
                 >
                   Privacy Policy
                 </button>{" "}
@@ -904,7 +904,7 @@ const LoginPage = () => {
             About Us
           </button>
           <span className="cf-login-footer-sep">•</span>
-          <button type="button" onClick={() => navigate("/contact-us")}>
+          <button type="button" onClick={() => navigate("/contact")}>
             Contact Us
           </button>
           <span className="cf-login-footer-sep">•</span>
@@ -912,11 +912,11 @@ const LoginPage = () => {
             FAQs
           </button>
           <span className="cf-login-footer-sep">•</span>
-          <button type="button" onClick={() => navigate("/terms-conditions")}>
+          <button type="button" onClick={() => navigate("/terms")}>
             Terms and Conditions
           </button>
           <span className="cf-login-footer-sep">•</span>
-          <button type="button" onClick={() => navigate("/privacy-policy")}>
+          <button type="button" onClick={() => navigate("/privacy")}>
             Privacy Policy
           </button>
         </div>

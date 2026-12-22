@@ -4,6 +4,7 @@ import { useParams } from "@/routing-shim";
 import { useSearchParams } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import { getImageUrl } from "../utils/getImageUrl";
+import { sanitizeHtml } from "../utils/sanitizeHtml";
 import {
   Row,
   Col,
@@ -1597,9 +1598,11 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
                     <div
                       className="njd-jd-text ql-editor rich-text"
                       dangerouslySetInnerHTML={{
-                        __html: (job.job_description && job.job_description.trim())
-                          ? job.job_description
-                          : (job.seo_description ? `<p>${job.seo_description}</p>` : '<p class="text-slate-500 italic">No detailed description available.</p>')
+                        __html: sanitizeHtml(
+                          (job.job_description && job.job_description.trim())
+                            ? job.job_description
+                            : (job.seo_description ? `<p>${job.seo_description}</p>` : '<p class="text-slate-500 italic">No detailed description available.</p>')
+                        )
                       }}
                     />
                     <div className="njd-section-divider"></div>

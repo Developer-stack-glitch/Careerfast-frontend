@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from "react";
 import { checkIsRegistered, getAllEvents, getUserProfile, registerForEvent } from "../ApiService/action";
+import { sanitizeHtml } from "../utils/sanitizeHtml";
 import {
   Card,
   Row,
@@ -1074,7 +1075,7 @@ export default function EventFilter() {
                             transition: "all 0.3s ease",
                           }}
                           dangerouslySetInnerHTML={{
-                            __html: selectedEvent.about,
+                            __html: sanitizeHtml(selectedEvent.about),
                           }}
                         />
                       </div>

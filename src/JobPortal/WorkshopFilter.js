@@ -7,6 +7,7 @@ import {
   checkIsRegisteredWorkshop,
 } from "../ApiService/action";
 import "../css/RegisterPage.css";
+import { sanitizeHtml } from "../utils/sanitizeHtml";
 import {
   Card,
   Row,
@@ -729,9 +730,10 @@ export default function WorkshopFilter() {
                           whiteSpace: "pre-wrap",
                         }}
                         dangerouslySetInnerHTML={{
-                          __html:
+                          __html: sanitizeHtml(
                             selectedWorkshop.about ||
-                            "<p>No description available.</p>",
+                              "<p>No description available.</p>"
+                          ),
                         }}
                       />
 

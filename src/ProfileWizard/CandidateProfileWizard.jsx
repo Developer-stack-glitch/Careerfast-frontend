@@ -1,27 +1,32 @@
-import React, { useState } from 'react';
-import { Spin, ConfigProvider, Drawer, message } from 'antd';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Spin, ConfigProvider, message } from 'antd';
+import { LeftOutlined } from '@ant-design/icons';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useDispatch } from 'react-redux';
 import { storeLoginStatus } from '../Redux/Slice';
 import { getImageUrl } from '../utils/getImageUrl';
-import logo from '../images/careerfastlogofinal.png';
-import { useProfile, ProfileProvider } from './ProfileContext';
-import ProfileSidebar, {
-  ProfileStepsList,
-  ProfilePromoCard,
-  calculateCompletedStepsCount,
-  wizardSteps,
-} from './ProfileSidebar';
-import BasicInformationStep from './steps/BasicInformationStep';
-import ProfessionalDetailsStep from './steps/ProfessionalDetailsStep';
-import ExperienceStep from './steps/ExperienceStep';
-import EducationStep from './steps/EducationStep';
-import SkillsStep from './steps/SkillsStep';
-import JobPreferencesStep from './steps/JobPreferencesStep';
-import ResumeStep from './steps/ResumeStep';
-import VisibilityStep from './steps/VisibilityStep';
-import ReviewStep from './steps/ReviewStep';
-import { QuestionCircleOutlined, UnorderedListOutlined, CloseOutlined } from '@ant-design/icons';
 import { useNavigate } from '@/routing-shim';
+import { useProfile, ProfileProvider, clearProfileWizardStorage } from './ProfileContext';
+import { isTokenExpired } from '../ApiService/action';
+import BasicDetailsStep from './steps/BasicDetailsStep';
+import PersonalInfoStep from './steps/PersonalInfoStep';
+import LocationDetailsStep from './steps/LocationDetailsStep';
+import EducationDetailsStep from './steps/EducationDetailsStep';
+import WorkStatusStep from './steps/WorkStatusStep';
+import TotalExperienceStep from './steps/TotalExperienceStep';
+import CompanyIndustryStep from './steps/CompanyIndustryStep';
+import CompanyRoleDatesStep from './steps/CompanyRoleDatesStep';
+import ExperienceRolesStep from './steps/ExperienceRolesStep';
+import ExperienceSalaryStep from './steps/ExperienceSalaryStep';
+import SkillsOnboardingStep from './steps/SkillsOnboardingStep';
+import PreferredJobRoleStep from './steps/PreferredJobRoleStep';
+import ResumeUploadStep from './steps/ResumeUploadStep';
+
+import logo from '../images/careerfastlogofinal.png';
+import googleLogo from '../images/google-svgrepo-com.svg';
+import microsoftLogo from '../images/microsoft-svgrepo-com.svg';
+import amazonLogo from '../images/amazon.svg';
+import samsungLogo from '../images/samsung-8.svg';
 
 const WizardHeader = () => {
   const navigate = useNavigate();
@@ -48,278 +53,393 @@ const WizardHeader = () => {
 
   const handleSignOut = () => {
     try {
+      clearProfileWizardStorage();
       localStorage.removeItem('AccessToken');
       localStorage.removeItem('loginDetails');
+      localStorage.removeItem('user_id');
+      localStorage.removeItem('profileProgress');
+      localStorage.removeItem('profileImage');
       document.cookie = 'AccessToken=; path=/; max-age=0';
       document.cookie = 'loginDetails=; path=/; max-age=0';
       dispatch(storeLoginStatus(false));
       window.dispatchEvent(new Event('storage'));
       window.dispatchEvent(new CustomEvent('authChange', { detail: null }));
     } catch {}
-    navigate('/');
+    navigate('/login');
   };
 
   return (
-    <header className="bg-white border-b border-gray-100 sticky top-0 z-50 h-16 flex items-center justify-between px-3 sm:px-6 md:px-8 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-      {/* Brand Logo */}
-      <div
-        onClick={handleLogoClick}
-        className="flex items-center gap-2 cursor-pointer select-none"
-      >
-        <img
-          src={getImageUrl(logo)}
-          alt="Careerfast"
-          className="w-32 sm:w-44 h-auto object-contain"
-        />
+    <header className="ob-header">
+      <div onClick={handleLogoClick} className="ob-header-logo">
+        <img src={getImageUrl(logo)} alt="Careerfast" />
       </div>
 
-      {/* Right Actions */}
-      <div className="flex items-center gap-2.5 sm:gap-4">
+      {isProfileCompleted ? (
         <button
           type="button"
-          onClick={() => window.open('mailto:careerfastcontact@gmail.com', '_blank')}
-          className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 hover:text-gray-900 transition-colors py-1.5 px-2 rounded-lg hover:bg-gray-50"
+          onClick={() => navigate('/candidate-profile/mainprofile')}
+          className="ob-header-action"
         >
-          <QuestionCircleOutlined className="text-sm text-[#6B21A8]" />
-          <span className="hidden xs:inline sm:inline">Need Help?</span>
-          <span className="xs:hidden sm:hidden">Help</span>
+          Back to Profile
         </button>
-
-        <span className="h-4 w-px bg-gray-200" />
-
-        {isProfileCompleted ? (
-          <button
-            type="button"
-            onClick={() => navigate('/candidate-profile/mainprofile')}
-            className="text-xs font-bold text-[#6B21A8] hover:text-[#581C87] hover:bg-purple-50 px-3 py-1.5 rounded-lg border border-purple-200 transition-colors shrink-0"
-          >
-            Save & Exit
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="text-xs font-semibold text-gray-600 hover:text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg border border-gray-200 transition-colors shrink-0"
-          >
-            Sign Out
-          </button>
-        )}
-      </div>
+      ) : (
+        <button
+          type="button"
+          onClick={handleSignOut}
+          className="ob-header-action ob-header-action--danger"
+        >
+          Sign Out
+        </button>
+      )}
     </header>
   );
 };
 
+const TrustBanner = () => (
+  <section className="ob-trust" aria-label="Hiring partners">
+    <p className="ob-trust-title">Verified HRs Hiring Now</p>
+    <div className="ob-trust-logos">
+      <span className="ob-brand-item">
+        <img
+          src={getImageUrl(googleLogo)}
+          alt="Google"
+          style={{ height: 18, width: 'auto', display: 'block' }}
+        />
+        <span className="ob-brand-name">Google</span>
+      </span>
+
+      <span className="ob-brand-item">
+        <img
+          src={getImageUrl(microsoftLogo)}
+          alt="Microsoft"
+          style={{ height: 16, width: 'auto', display: 'block' }}
+        />
+        <span className="ob-brand-name ob-brand-name--ms">Microsoft</span>
+      </span>
+
+      <span className="ob-brand-item">
+        <img
+          src={getImageUrl(amazonLogo)}
+          alt="Amazon"
+          style={{ height: 20, width: 'auto', display: 'block', transform: 'translateY(3px)' }}
+        />
+      </span>
+
+      <span className="ob-brand-item">
+        <img
+          src={getImageUrl(samsungLogo)}
+          alt="Samsung"
+          style={{ height: 15, width: 'auto', display: 'block' }}
+        />
+      </span>
+    </div>
+  </section>
+);
+
+const getStepStorageKey = () => {
+  try {
+    const token = localStorage.getItem('AccessToken');
+    const raw = localStorage.getItem('loginDetails');
+    if (!token || !raw || isTokenExpired(token)) return null;
+    const loginDetails = JSON.parse(raw);
+    return loginDetails?.id ? `careerfast_profile_step_${loginDetails.id}` : null;
+  } catch {
+    return null;
+  }
+};
+
+const readSavedWizardState = () => {
+  try {
+    if (typeof window === 'undefined') return null;
+    const key = getStepStorageKey();
+    if (!key) return null;
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+};
+
 const WizardContent = () => {
-  const { currentStep, loading, profileData, calculateCompletion } = useProfile();
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const { loading, profileData } = useProfile();
+  const [activeStepId, setActiveStepId] = useState(() => {
+    const saved = readSavedWizardState();
+    return saved?.activeStepId || 'basic-details';
+  });
+  const [selectedWorkStatus, setSelectedWorkStatus] = useState(() => {
+    const saved = readSavedWizardState();
+    return saved?.selectedWorkStatus || null;
+  });
+
+  useEffect(() => {
+    const key = getStepStorageKey();
+    if (!key) return;
+    try {
+      sessionStorage.setItem(
+        key,
+        JSON.stringify({ activeStepId, selectedWorkStatus })
+      );
+    } catch {}
+  }, [activeStepId, selectedWorkStatus]);
+
+  const isExperienced =
+    selectedWorkStatus === 'Experience' ||
+    (selectedWorkStatus === null &&
+      profileData?.experience?.isFresher === false &&
+      Boolean(profileData?.professional?.totalExperience));
+
+  // Single-page step registry with dynamic branching for experienced vs. fresher
+  const steps = useMemo(() => {
+    const list = [
+      {
+        id: 'basic-details',
+        title: 'Basic Details',
+        render: (props) => <BasicDetailsStep {...props} />,
+      },
+      {
+        id: 'personal-info',
+        title: 'Basic Details',
+        render: (props) => <PersonalInfoStep {...props} />,
+      },
+      {
+        id: 'location-details',
+        title: 'Location Details',
+        render: (props) => <LocationDetailsStep {...props} />,
+      },
+      {
+        id: 'education-details',
+        title: 'Education Details',
+        render: (props) => <EducationDetailsStep {...props} />,
+      },
+      {
+        id: 'work-status',
+        title: 'Experience Details',
+        render: (props) => (
+          <WorkStatusStep
+            {...props}
+            onSelectStatus={(status) => setSelectedWorkStatus(status)}
+            onNext={(status) => {
+              const target = status === 'Experience' ? 'total-experience' : 'skills';
+              setSelectedWorkStatus(status);
+              setActiveStepId(target);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        ),
+      },
+    ];
+
+    if (isExperienced) {
+      list.push(
+        {
+          id: 'total-experience',
+          title: 'Experience Details',
+          render: (props) => <TotalExperienceStep {...props} />,
+        },
+        {
+          id: 'exp-company',
+          title: 'Experience Details',
+          render: (props) => <CompanyIndustryStep {...props} />,
+        },
+        {
+          id: 'exp-role-dates',
+          title: 'Experience Details',
+          render: (props) => <CompanyRoleDatesStep {...props} />,
+        },
+        {
+          id: 'exp-responsibilities',
+          title: 'Experience Details',
+          render: (props) => <ExperienceRolesStep {...props} />,
+        },
+        {
+          id: 'exp-salary',
+          title: 'Experience Details',
+          render: (props) => <ExperienceSalaryStep {...props} />,
+        }
+      );
+    }
+
+    list.push(
+      {
+        id: 'skills',
+        title: 'Skills',
+        render: (props) => <SkillsOnboardingStep {...props} />,
+      },
+      {
+        id: 'preferred-job-role',
+        title: 'Preferred Job Role',
+        render: (props) => <PreferredJobRoleStep {...props} />,
+      },
+      {
+        id: 'resume',
+        title: 'Resume',
+        render: (props) => <ResumeUploadStep {...props} />,
+      }
+    );
+
+    return list;
+  }, [isExperienced]);
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[calc(100vh-140px)]">
-        <Spin size="large" />
+      <div className="ob-page">
+        <WizardHeader />
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Spin size="large" />
+        </div>
       </div>
     );
   }
 
-  const currentStepObj = wizardSteps.find((s) => s.id === currentStep);
-  const isFresher =
-    profileData?.experience?.isFresher === true ||
-    profileData?.professional?.careerLevel === 'Fresher';
-  const currentStepTitle =
-    currentStep === 3 && isFresher ? 'Internships & Projects' : currentStepObj?.title || 'Profile Step';
+  const totalSteps = steps.length;
+  const foundIndex = steps.findIndex((s) => s.id === activeStepId);
+  const activeStepIndex = foundIndex >= 0 ? foundIndex : 0;
+  const currentStep = steps[activeStepIndex] || steps[0];
+  const isFirstStep = activeStepIndex === 0;
+  const isLastStep = activeStepIndex === totalSteps - 1;
 
-  const completedStepsCount = calculateCompletedStepsCount(profileData);
-  const completion = calculateCompletion();
+  // Progress advances smoothly across steps
+  const progressPercent = Math.min(
+    100,
+    Math.round(((activeStepIndex + 1) / Math.max(totalSteps, 7)) * 100)
+  );
 
-  const renderStep = () => {
-    switch (currentStep) {
-      case 1:
-        return <BasicInformationStep />;
-      case 2:
-        return <ProfessionalDetailsStep />;
-      case 3:
-        return <ExperienceStep />;
-      case 4:
-        return <EducationStep />;
-      case 5:
-        return <SkillsStep />;
-      case 6:
-        return <JobPreferencesStep />;
-      case 7:
-        return <ResumeStep />;
-      case 8:
-        return <VisibilityStep />;
-      case 9:
-        return <ReviewStep />;
-      default:
-        return <BasicInformationStep />;
+  const handleNext = () => {
+    if (activeStepIndex < totalSteps - 1) {
+      setActiveStepId(steps[activeStepIndex + 1].id);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      message.success('Profile details saved successfully!');
+    }
+  };
+
+  const handleBack = () => {
+    if (activeStepIndex > 0) {
+      setActiveStepId(steps[activeStepIndex - 1].id);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
   return (
-    <div className="profile-wizard-scope min-h-screen bg-[#F4F5FA] flex flex-col">
+    <div className="ob-page">
       <WizardHeader />
 
-      {/* Mobile Top Step Indicator & Actions Bar */}
-      <div className="md:hidden bg-white/95 backdrop-blur-md border-b border-gray-100 px-4 py-3 sticky top-16 z-30 shadow-xs">
-        <div className="flex justify-between items-center gap-2">
-          <div className="min-w-0 flex items-center gap-2">
-            <span className="font-extrabold text-[#6B21A8] text-xs shrink-0 tracking-wide">
-              STEP {currentStep} OF 9
-            </span>
-            <span className="text-gray-300 text-xs shrink-0">•</span>
-            <span className="text-gray-800 font-semibold text-xs truncate">
-              {currentStepTitle}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setMobileDrawerOpen(true)}
-            className="flex items-center gap-1.5 text-xs font-bold text-[#6B21A8] bg-purple-50 hover:bg-purple-100/80 px-2.5 py-1 rounded-full border border-purple-200/80 shrink-0 transition-colors shadow-xs"
-          >
-            <UnorderedListOutlined className="text-[11px]" />
-            <span>Steps ({completedStepsCount}/8)</span>
-          </button>
-        </div>
-
-        {/* Progress Bar & Percentage */}
-        <div className="mt-2.5 flex items-center gap-2.5">
-          <div className="flex-1 bg-gray-100 rounded-full h-1.5 overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                completion === 100 ? 'bg-emerald-500' : 'bg-[#6B21A8]'
-              }`}
-              style={{ width: `${completion}%` }}
-            />
-          </div>
-          <span
-            className={`text-[11px] font-bold shrink-0 ${
-              completion === 100 ? 'text-emerald-600' : 'text-gray-700'
-            }`}
-          >
-            {completion}%
-          </span>
-        </div>
-      </div>
-
-      {/* Main Layout Container */}
-      <div className="max-w-[1360px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 md:py-8 flex flex-col md:flex-row items-start gap-6 flex-1">
-        {/* Desktop Sidebar (hidden on mobile) */}
-        <ProfileSidebar />
-
-        {/* Step Content */}
-        <main className="flex-1 w-full min-w-0">{renderStep()}</main>
-      </div>
-
-      {/* Mobile Steps Bottom Sheet Drawer */}
-      <Drawer
-        title={
-          <div className="flex items-center justify-between w-full pr-1">
-            <div>
-              <h3 className="text-base font-bold text-gray-900 mb-0">Profile Steps</h3>
-              <p className="text-xs text-gray-500 font-normal mt-0.5 mb-0">
-                {completedStepsCount} of 8 steps completed
-              </p>
+      <main className="ob-main">
+        <div className="ob-card">
+          <div className="ob-card-header">
+            <div className="ob-card-title-wrap">
+              {!isFirstStep && (
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="ob-back-btn"
+                  aria-label="Go back to previous step"
+                >
+                  <LeftOutlined />
+                </button>
+              )}
+              <h1 className="ob-card-title">{currentStep.title}</h1>
             </div>
-            <span className="text-xs font-bold text-[#6B21A8] bg-purple-50 border border-purple-200/80 px-2.5 py-1 rounded-full">
-              {completion}% Done
-            </span>
-          </div>
-        }
-        placement="bottom"
-        height="82vh"
-        open={mobileDrawerOpen}
-        onClose={() => setMobileDrawerOpen(false)}
-        closeIcon={<CloseOutlined className="text-gray-500 text-sm" />}
-        styles={{
-          header: { borderBottom: '1px solid #F3F4F6', padding: '16px 20px' },
-          body: { padding: '16px 20px', backgroundColor: '#FFFFFF' },
-          content: { borderTopLeftRadius: '24px', borderTopRightRadius: '24px', overflow: 'hidden' },
-        }}
-      >
-        <div className="flex flex-col justify-between min-h-full pb-6">
-          <div>
-            <p className="text-xs text-gray-400 mb-3 font-medium uppercase tracking-wider">
-              Tap any step to navigate
-            </p>
-            <ProfileStepsList onStepSelect={() => setMobileDrawerOpen(false)} />
+            <div className="ob-progress-track" aria-label={`Step ${activeStepIndex + 1} of ${totalSteps}`}>
+              <motion.div
+                className="ob-progress-fill"
+                initial={false}
+                animate={{ width: `${progressPercent}%` }}
+                transition={{ duration: 0.35, ease: 'easeOut' }}
+              />
+            </div>
           </div>
 
-          <div className="mt-6">
-            <ProfilePromoCard />
+          <div className="ob-card-body">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentStep.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+              >
+                {currentStep.render({
+                  onNext: handleNext,
+                  onBack: handleBack,
+                  isFirstStep,
+                  isLastStep,
+                  stepIndex: activeStepIndex,
+                  totalSteps,
+                })}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
-      </Drawer>
+
+        <TrustBanner />
+      </main>
     </div>
   );
 };
 
 const wizardTheme = {
   token: {
-    colorPrimary: '#6B21A8',
-    colorPrimaryHover: '#8B5CF6',
-    borderRadius: 12,
+    colorPrimary: '#6800AD',
+    colorPrimaryHover: '#54008C',
+    borderRadius: 10,
     controlHeight: 44,
     fontSize: 14,
-    colorBorder: '#E5E7EB',
+    colorBorder: '#d4d6dc',
     fontFamily: 'inherit',
-  },
-  components: {
-    Input: {
-      controlHeight: 44,
-      borderRadius: 12,
-      activeBorderColor: '#6B21A8',
-      hoverBorderColor: '#8B5CF6',
-      activeShadow: '0 0 0 3px rgba(107, 33, 168, 0.12)',
-    },
-    Select: {
-      controlHeight: 44,
-      borderRadius: 12,
-      colorPrimary: '#6B21A8',
-      colorPrimaryHover: '#8B5CF6',
-      controlOutline: 'rgba(107, 33, 168, 0.12)',
-      optionSelectedBg: '#F5F0FF',
-      optionSelectedColor: '#6B21A8',
-    },
-    DatePicker: {
-      controlHeight: 44,
-      borderRadius: 12,
-      colorPrimary: '#6B21A8',
-      colorPrimaryHover: '#8B5CF6',
-      controlOutline: 'rgba(107, 33, 168, 0.12)',
-      activeBorderColor: '#6B21A8',
-      hoverBorderColor: '#8B5CF6',
-      activeShadow: '0 0 0 3px rgba(107, 33, 168, 0.12)',
-    },
-    InputNumber: {
-      controlHeight: 44,
-      borderRadius: 12,
-      activeBorderColor: '#6B21A8',
-      hoverBorderColor: '#8B5CF6',
-      activeShadow: '0 0 0 3px rgba(107, 33, 168, 0.12)',
-    },
-    Radio: {
-      colorPrimary: '#6B21A8',
-    },
-    Checkbox: {
-      colorPrimary: '#6B21A8',
-      borderRadiusSM: 4,
-    },
-    Switch: {
-      colorPrimary: '#6B21A8',
-    },
-    Button: {
-      borderRadius: 12,
-      controlHeight: 44,
-    },
-    Modal: {
-      borderRadiusLG: 20,
-    },
   },
 };
 
 const CandidateProfileWizard = () => {
+  const navigate = useNavigate();
+  const [authStatus, setAuthStatus] = useState('checking'); // 'checking' | 'authed' | 'unauthed'
+
+  useEffect(() => {
+    const verifyAuth = () => {
+      try {
+        const token = localStorage.getItem('AccessToken');
+        const raw = localStorage.getItem('loginDetails');
+        if (!token || !raw || isTokenExpired(token)) {
+          clearProfileWizardStorage();
+          setAuthStatus('unauthed');
+          navigate('/login', { replace: true });
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (!parsed?.id) {
+          clearProfileWizardStorage();
+          setAuthStatus('unauthed');
+          navigate('/login', { replace: true });
+          return;
+        }
+        setAuthStatus('authed');
+      } catch {
+        clearProfileWizardStorage();
+        setAuthStatus('unauthed');
+        navigate('/login', { replace: true });
+      }
+    };
+
+    verifyAuth();
+    window.addEventListener('storage', verifyAuth);
+    window.addEventListener('authChange', verifyAuth);
+    return () => {
+      window.removeEventListener('storage', verifyAuth);
+      window.removeEventListener('authChange', verifyAuth);
+    };
+  }, [navigate]);
+
+  if (authStatus !== 'authed') {
+    return (
+      <div className="ob-page">
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Spin size="large" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <ConfigProvider theme={wizardTheme}>
       <ProfileProvider>

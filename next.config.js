@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  poweredByHeader: false,
   turbopack: {},
   env: Object.keys(process.env)
     .filter(key => key.startsWith('REACT_APP_'))
@@ -91,10 +92,19 @@ const nextConfig = {
     ];
   },
   async headers() {
+    const securityHeaders = [
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      { key: 'X-DNS-Prefetch-Control', value: 'on' },
+      { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+      { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+    ];
     const noindexHeaders = [
       { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
     ];
     return [
+      { source: '/:path*', headers: securityHeaders },
       { source: '/admin/:path*', headers: noindexHeaders },
       { source: '/superadmin/:path*', headers: noindexHeaders },
       { source: '/admin-dashboard/:path*', headers: noindexHeaders },

@@ -2008,3 +2008,52 @@
     width: 100%;
   }
 }
+
+/* Neat tags & badges inside Career Preferences card */
+.pref-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.pref-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #54008c;
+  background-color: #f5effc;
+  border: 1px solid #e6d7f7;
+}
+
+.pref-tag--location {
+  color: #334155;
+  background-color: #f1f5f9;
+  border-color: #e2e8f0;
+}
+
+.pref-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pref-status-badge--yes {
+  color: #047857;
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+}
+
+.pref-status-badge--no {
+  color: #475569;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+}

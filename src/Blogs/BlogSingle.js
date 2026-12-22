@@ -1,6 +1,7 @@
 'use client';
 import { getImageUrl } from "../utils/getImageUrl";
 import { compressImage } from "../utils/imageCompressor";
+import { sanitizeHtml } from "../utils/sanitizeHtml";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useNavigate } from "@/routing-shim";
@@ -380,7 +381,7 @@ export default function BlogSingle({ initialData, serverSlug }) {
                                                 <div
                                                     className="blog-inner-content"
                                                     dangerouslySetInnerHTML={{
-                                                        __html: blog.blogDescription,
+                                                        __html: sanitizeHtml(blog.blogDescription),
                                                     }}
                                                 />
                                             </article>

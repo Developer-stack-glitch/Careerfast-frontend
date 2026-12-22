@@ -259,7 +259,8 @@ export default function AdminLayout({ children }) {
     useEffect(() => {
         try {
             const stored = localStorage.getItem("loginDetails");
-            if (!stored) {
+            const token = localStorage.getItem("AccessToken");
+            if (!stored || !token) {
                 window.location.href = "/superadmin/login";
                 return;
             }
@@ -268,6 +269,22 @@ export default function AdminLayout({ children }) {
                 window.location.href = "/superadmin/login";
                 return;
             }
+            // Server-side session verification prevents spoofed localStorage role bypass
+            const apiBase = process.env.NEXT_PUBLIC_API_URL || process.env.REACT_APP_API_URL || "https://www.careerfast.in";
+            fetch(`${apiBase}/api/auth/verify-session`, {
+                headers: { Authorization: `Bearer ${token}` },
+            })
+                .then((res) => (res.ok ? res.json() : null))
+                .then((data) => {
+                    if (!data?.success || Number(data?.user?.role_id) !== 1) {
+                        localStorage.removeItem("AccessToken");
+                        localStorage.removeItem("loginDetails");
+                        window.location.href = "/superadmin/login";
+                    }
+                })
+                .catch(() => {
+                    // Leave network errors to API interceptors
+                });
         } catch (e) {
             window.location.href = "/superadmin/login";
         }

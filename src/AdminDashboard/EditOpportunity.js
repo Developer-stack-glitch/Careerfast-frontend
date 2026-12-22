@@ -2,6 +2,7 @@
 import { getImageUrl } from "../utils/getImageUrl";
 import { compressImage } from "../utils/imageCompressor";
 import { isInternshipOpportunity, processDescription, formatExperienceDisplay } from "../utils/slug";
+import { sanitizeHtml } from "../utils/sanitizeHtml";
 import React, { useEffect, useState } from "react";
 import {
   Button,
@@ -2277,7 +2278,7 @@ const EditOpportunity = () => {
                             <div
                               className="njd-jd-text ql-editor rich-text"
                               dangerouslySetInnerHTML={{
-                                __html: processDescription(job.job_description),
+                                __html: sanitizeHtml(processDescription(job.job_description)),
                               }}
                             />
 

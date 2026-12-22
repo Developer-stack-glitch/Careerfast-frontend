@@ -272,6 +272,7 @@ export default function Footer() {
             <h4 className="footer-menu-title">Company</h4>
             <ul className="footer-menu-list">
               <li><a href="/about" onClick={(e) => { e.preventDefault(); navigate("/about"); }} className="footer-menu-link">About Us</a></li>
+              <li><a href="/contact" onClick={(e) => { e.preventDefault(); navigate("/contact"); }} className="footer-menu-link">Contact Us</a></li>
               <li><a href="/jobs" onClick={(e) => { e.preventDefault(); navigate("/jobs"); }} className="footer-menu-link">Careers</a></li>
               <li><a href="/recruiter-pricing" onClick={(e) => { e.preventDefault(); navigate("/recruiter-pricing"); }} className="footer-menu-link">Recruiter Pricing</a></li>
               <li><a href="/blogs" onClick={(e) => { e.preventDefault(); navigate("/blogs"); }} className="footer-menu-link">Blog</a></li>
@@ -290,6 +291,7 @@ export default function Footer() {
           <div className="footer-nav-col">
             <h4 className="footer-menu-title">Resources</h4>
             <ul className="footer-menu-list">
+              <li><a href="/faqs" onClick={(e) => { e.preventDefault(); navigate("/faqs"); }} className="footer-menu-link">FAQs</a></li>
               <li><a href="/support" onClick={(e) => { e.preventDefault(); navigate("/support"); }} className="footer-menu-link">Help Center</a></li>
               <li><a href="/courses" onClick={(e) => { e.preventDefault(); navigate("/courses"); }} className="footer-menu-link">Courses</a></li>
               <li><a href="/mentors" onClick={(e) => { e.preventDefault(); navigate("/mentors"); }} className="footer-menu-link">Mentors</a></li>
@@ -384,7 +386,7 @@ export default function Footer() {
 
           <div className="footer-legal">
             <a href="/privacy" onClick={(e) => { e.preventDefault(); navigate("/privacy"); }} className="footer-legal-link">Privacy Policy</a>
-            <a href="/terms" onClick={(e) => { e.preventDefault(); navigate("/terms"); }} className="footer-legal-link">Terms of Service</a>
+            <a href="/terms" onClick={(e) => { e.preventDefault(); navigate("/terms"); }} className="footer-legal-link">Terms and Conditions</a>
             <a href="/cookies" onClick={(e) => { e.preventDefault(); navigate("/cookies"); }} className="footer-legal-link">Cookies</a>
           </div>
 

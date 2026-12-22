@@ -799,15 +799,34 @@ export default function Header({ noSticky = false, showSearch }) {
   }, [dispatch]);
 
   const handleLogOut = () => {
+    try {
+      const toRemove = [];
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const k = sessionStorage.key(i);
+        if (
+          k &&
+          (k.startsWith("careerfast_profile_draft_") ||
+            k.startsWith("careerfast_profile_step_"))
+        ) {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach((k) => sessionStorage.removeItem(k));
+    } catch {}
+
     localStorage.removeItem("loginDetails");
     localStorage.removeItem("AccessToken");
     localStorage.removeItem("profileProgress");
+    localStorage.removeItem("user_id");
+    localStorage.removeItem("profileImage");
 
     // Clear sync cookies
     document.cookie = "AccessToken=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
     document.cookie = "loginDetails=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
 
     dispatch(storeLoginStatus(false));
+    window.dispatchEvent(new Event("storage"));
+    window.dispatchEvent(new CustomEvent("authChange", { detail: null }));
     setRoleId(null);
     smartNavigate("/login");
     message.error("Your'e logged out");

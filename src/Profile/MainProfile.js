@@ -2645,18 +2645,19 @@ export default function MainProfile() {
                       fontWeight: 500
                     }}
                     onClick={() => {
-                      if (isResume.startsWith("http")) {
-                        window.open(isResume, "_blank");
-                      } else if (isResume.startsWith("data:application/pdf")) {
-                        const win = window.open("", "_blank");
-                        win.document.write(`
-                          <iframe 
-                            width="100%" 
-                            height="100%" 
-                            src="${isResume}" 
-                            frameborder="0"
-                          ></iframe>
-                        `);
+                      if (/^https?:\/\//i.test(isResume)) {
+                        window.open(isResume, "_blank", "noopener,noreferrer");
+                      } else if (/^data:application\/pdf;base64,[A-Za-z0-9+/=\s]+$/i.test(isResume)) {
+                        const win = window.open("", "_blank", "noopener,noreferrer");
+                        if (win) {
+                          win.document.body.style.margin = "0";
+                          const iframe = win.document.createElement("iframe");
+                          iframe.style.width = "100vw";
+                          iframe.style.height = "100vh";
+                          iframe.style.border = "0";
+                          iframe.setAttribute("src", isResume);
+                          win.document.body.appendChild(iframe);
+                        }
                       } else {
                         const a = document.createElement("a");
                         a.href = isResume;
@@ -4740,6 +4741,67 @@ export default function MainProfile() {
     }
   };
 
+  const formatExperienceMetric = (yearsRaw, monthsRaw, type) => {
+    const parseNum = (val) => {
+      if (val === undefined || val === null || val === "") return 0;
+      const m = String(val).match(/\d+/);
+      return m ? parseInt(m[0], 10) : 0;
+    };
+    const yrs = parseNum(yearsRaw);
+    const mos = parseNum(monthsRaw);
+
+    if (type === "Fresher" && yrs === 0 && mos === 0) return "Fresher";
+    if (yrs === 0 && mos === 0) return type === "Fresher" ? "Fresher" : "0 yrs";
+
+    const parts = [];
+    if (yrs > 0) parts.push(`${yrs} ${yrs === 1 ? "yr" : "yrs"}`);
+    if (mos > 0) parts.push(`${mos} ${mos === 1 ? "mo" : "mos"}`);
+    return parts.join(" ");
+  };
+
+  const parseTagList = (raw) => {
+    if (Array.isArray(raw)) {
+      return raw.map((item) => String(item || "").trim()).filter(Boolean);
+    }
+    if (!raw || typeof raw !== "string") return [];
+    return raw
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+  };
+
+  const parseLocationTags = (raw) => {
+    if (Array.isArray(raw)) {
+      return raw.map((item) => String(item || "").trim()).filter(Boolean);
+    }
+    if (!raw || typeof raw !== "string") return [];
+    const tokens = raw.split(",").map((t) => t.trim()).filter(Boolean);
+    const result = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const curr = tokens[i];
+      const next = tokens[i + 1];
+      if (next && /^[A-Z]{2,3}$/.test(next)) {
+        result.push(`${curr}, ${next}`);
+        i++;
+      } else {
+        result.push(curr);
+      }
+    }
+    return result;
+  };
+
+  const formatSalaryValue = (raw) => {
+    if (!raw) return "";
+    const str = String(raw).trim();
+    if (!str) return "";
+    if (/^[₹$€£]/.test(str) || /[a-zA-Z]/.test(str)) {
+      return str.startsWith("₹") ? str : str;
+    }
+    const digits = str.replace(/[^\d]/g, "");
+    if (!digits) return str;
+    return `₹${Number(digits).toLocaleString("en-IN")}`;
+  };
+
   if (userProfileLoading || isLoading) {
     return (
       <div className="candidate-profile-page-wrapper">
@@ -5227,9 +5289,11 @@ export default function MainProfile() {
                 </div>
                 <div className="hero-metric-info">
                   <div className="hero-metric-value">
-                    {totalYearsExperience
-                      ? `${totalYearsExperience}${totalMonthsExperience ? ` ${totalMonthsExperience}` : ""}`
-                      : (userType === "Fresher" ? "Fresher" : "0+ Years")}
+                    {formatExperienceMetric(
+                      totalYearsExperience,
+                      totalMonthsExperience,
+                      userType || selectExperienceType
+                    )}
                   </div>
                   <div className="hero-metric-label">Experience</div>
                 </div>
@@ -6257,9 +6321,22 @@ export default function MainProfile() {
                     <Briefcase size={13} />
                     <span>Job Roles</span>
                   </div>
-                  <div className="detail-value" title={preferredRoles || "Not specified"}>
-                    {preferredRoles || <span className="empty-placeholder-text">Not specified</span>}
-                  </div>
+                  {(() => {
+                    const roleTags = parseTagList(preferredRoles);
+                    return roleTags.length > 0 ? (
+                      <div className="pref-tag-list">
+                        {roleTags.map((role) => (
+                          <span key={role} className="pref-tag">
+                            {role}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="detail-value">
+                        <span className="empty-placeholder-text">Not specified</span>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <div className="detail-item">
@@ -6267,15 +6344,22 @@ export default function MainProfile() {
                     <Globe size={13} />
                     <span>Job Type</span>
                   </div>
-                  <div className="detail-value">
-                    {Array.isArray(preferredJobType) && preferredJobType.length > 0 ? (
-                      preferredJobType.join(", ")
-                    ) : preferredJobType && typeof preferredJobType === "string" ? (
-                      preferredJobType
+                  {(() => {
+                    const typeTags = parseTagList(preferredJobType);
+                    return typeTags.length > 0 ? (
+                      <div className="pref-tag-list">
+                        {typeTags.map((t) => (
+                          <span key={t} className="pref-tag pref-tag--location">
+                            {t}
+                          </span>
+                        ))}
+                      </div>
                     ) : (
-                      <span className="empty-placeholder-text">Not specified</span>
-                    )}
-                  </div>
+                      <div className="detail-value">
+                        <span className="empty-placeholder-text">Not specified</span>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <div className="detail-item">
@@ -6283,9 +6367,22 @@ export default function MainProfile() {
                     <MapPin size={13} />
                     <span>Preferred Location</span>
                   </div>
-                  <div className="detail-value">
-                    {preferredLocations || <span className="empty-placeholder-text">Not specified</span>}
-                  </div>
+                  {(() => {
+                    const locTags = parseLocationTags(preferredLocations);
+                    return locTags.length > 0 ? (
+                      <div className="pref-tag-list">
+                        {locTags.map((loc) => (
+                          <span key={loc} className="pref-tag pref-tag--location">
+                            {loc}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="detail-value">
+                        <span className="empty-placeholder-text">Not specified</span>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <div className="detail-item">
@@ -6293,8 +6390,20 @@ export default function MainProfile() {
                     <TrendingUp size={13} />
                     <span>Willing to Relocate</span>
                   </div>
-                  <div className="detail-value">
-                    {willingToRelocate || <span className="empty-placeholder-text">Not specified</span>}
+                  <div className="detail-value" style={{ marginTop: 4 }}>
+                    {willingToRelocate ? (
+                      <span
+                        className={`pref-status-badge ${
+                          String(willingToRelocate).toLowerCase() === "yes"
+                            ? "pref-status-badge--yes"
+                            : "pref-status-badge--no"
+                        }`}
+                      >
+                        {willingToRelocate}
+                      </span>
+                    ) : (
+                      <span className="empty-placeholder-text">Not specified</span>
+                    )}
                   </div>
                 </div>
 
@@ -6305,7 +6414,7 @@ export default function MainProfile() {
                   </div>
                   <div className="detail-value">
                     {expectedSalary ? (
-                      expectedSalary.startsWith("₹") ? expectedSalary : `₹${expectedSalary}`
+                      formatSalaryValue(expectedSalary)
                     ) : (
                       <span className="empty-placeholder-text">Not specified</span>
                     )}
@@ -6319,7 +6428,7 @@ export default function MainProfile() {
                   </div>
                   <div className="detail-value">
                     {currentSalary ? (
-                      currentSalary.startsWith("₹") ? currentSalary : `₹${currentSalary}`
+                      formatSalaryValue(currentSalary)
                     ) : (
                       <span className="empty-placeholder-text">Not specified</span>
                     )}

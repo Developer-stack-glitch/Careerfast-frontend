@@ -8,6 +8,7 @@ import Link from "next/link";
 import TrainingModeSelect from "./TrainingModeSelect";
 import CareerAdvisorWidget from "./CareerAdvisorWidget";
 import { buildWebsiteLeadPayload, createEmptyCounsellingForm } from "./courseLeadUtils";
+import { sanitizeHtml } from "../utils/sanitizeHtml";
 import { getAllCourses, submitWebsiteLead } from "../ApiService/action";
 import {
     FaCheckCircle,
@@ -492,10 +493,7 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
         ]
     };
 
-    const sanitizeHtml = (html) => {
-        if (!html) return "";
-        return html.replace(/&nbsp;|\u00A0/g, " ");
-    };
+    // HTML sanitization is delegated to the strict allowlist utility in ../utils/sanitizeHtml
 
     const renderCounsellingForm = ({
         bodyClassName = "counselling-form-body",
