@@ -151,16 +151,20 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
       const userId = loginDetails.id || localStorage.getItem('user_id');
 
       if (userId) {
-        const res = await updateBasicDetails({
+        const originalEmail = String(loginDetails.email || profileData?.basic?.email || '').trim();
+        const payload = {
           first_name: firstName,
           last_name: lastName,
           name: trimmedName,
           dob: formattedDob,
           gender,
-          email: trimmedEmail,
           whatsapp_updates: whatsappUpdates ? 1 : 0,
           user_id: userId,
-        });
+        };
+        if (trimmedEmail && trimmedEmail.toLowerCase() !== originalEmail.toLowerCase()) {
+          payload.email = trimmedEmail;
+        }
+        const res = await updateBasicDetails(payload);
 
         if (res && res.status === 200) {
           try {
