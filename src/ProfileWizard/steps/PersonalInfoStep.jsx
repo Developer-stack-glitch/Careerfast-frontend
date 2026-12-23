@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { DatePicker, message } from 'antd';
-import { CalendarOutlined, CheckCircleFilled, CheckOutlined, LoadingOutlined } from '@ant-design/icons';
+import { DatePicker, Select, message } from 'antd';
+import { CalendarOutlined, CheckCircleFilled, CheckOutlined, DownOutlined, LoadingOutlined } from '@ant-design/icons';
+import { Country } from 'country-state-city';
 import dayjs from 'dayjs';
 import { useProfile } from '../ProfileContext';
 import { updateBasicDetails } from '../../ApiService/action';
@@ -14,6 +15,67 @@ const readStoredLoginDetails = () => {
   } catch {
     return {};
   }
+};
+
+const formatPhoneCode = (raw = '') => {
+  const cleaned = String(raw || '').trim();
+  if (!cleaned) return '+91';
+  const digits = cleaned.replace(/\D/g, '');
+  if (!digits) return '+91';
+  return `+${digits.slice(0, 6)}`;
+};
+
+const COUNTRY_CODE_OPTIONS = (() => {
+  try {
+    const all = Country.getAllCountries() || [];
+    const mapped = all
+      .filter((c) => c?.phonecode)
+      .map((c) => {
+        const dialDigits = String(c.phonecode).split(',')[0].replace(/\D/g, '');
+        if (!dialDigits) return null;
+        const code = `+${dialDigits}`;
+        return {
+          value: `${c.isoCode}|${code}`,
+          isoCode: c.isoCode,
+          name: c.name,
+          flag: c.flag || '',
+          code,
+          searchText: `${c.name} ${c.isoCode} ${code}`.toLowerCase(),
+        };
+      })
+      .filter(Boolean);
+
+    // Pin India first, then sort alphabetically by country name
+    mapped.sort((a, b) => {
+      if (a.isoCode === 'IN') return -1;
+      if (b.isoCode === 'IN') return 1;
+      return a.name.localeCompare(b.name);
+    });
+    return mapped;
+  } catch {
+    return [{ value: 'IN|+91', isoCode: 'IN', name: 'India', flag: '🇮🇳', code: '+91', searchText: 'india in +91' }];
+  }
+})();
+
+const resolveCountryValue = (dialCode = '+91') => {
+  const normalized = formatPhoneCode(dialCode);
+  const match =
+    (normalized === '+91' && COUNTRY_CODE_OPTIONS.find((c) => c.isoCode === 'IN')) ||
+    COUNTRY_CODE_OPTIONS.find((c) => c.code === normalized);
+  return match ? match.value : 'IN|+91';
+};
+
+const extractDialCode = (countryVal = 'IN|+91') => {
+  const parts = String(countryVal || '').split('|');
+  return formatPhoneCode(parts[1] || parts[0] || '+91');
+};
+
+const normalizeMobile = (val = '', dialCode = '+91') => {
+  const digits = String(val || '').replace(/\D/g, '');
+  if (formatPhoneCode(dialCode) === '+91') {
+    return digits.length > 10 ? digits.slice(-10) : digits;
+  }
+  return digits.slice(0, 15);
 };
 
 const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
@@ -39,12 +101,22 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
     profileData?.basic?.email || initialOtpEmail || ''
   ).trim();
 
+  const initialDialCode = formatPhoneCode(
+    profileData?.basic?.phoneCode || storedLogin.phone_code || '+91'
+  );
+  const initialResolvedMobile = normalizeMobile(
+    profileData?.basic?.mobile || storedLogin.phone || '',
+    initialDialCode
+  );
+
   const [fullName, setFullName] = useState(initialFullName);
   const [dob, setDob] = useState(
     profileData?.basic?.dob ? dayjs(profileData.basic.dob) : null
   );
   const [gender, setGender] = useState(profileData?.basic?.gender || '');
   const [email, setEmail] = useState(initialResolvedEmail);
+  const [countryValue, setCountryValue] = useState(() => resolveCountryValue(initialDialCode));
+  const [mobile, setMobile] = useState(initialResolvedMobile);
   const [whatsappUpdates, setWhatsappUpdates] = useState(
     profileData?.basic?.whatsappUpdates !== undefined
       ? Boolean(profileData.basic.whatsappUpdates)
@@ -53,11 +125,14 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
   const [errors, setErrors] = useState({});
   const [isSaving, setIsSaving] = useState(false);
 
+  const phoneCode = extractDialCode(countryValue);
+  const isIndia = phoneCode === '+91';
+
   // Track the original account/OTP email so typing a new email always triggers duplicate check
   const originalEmailRef = useRef(initialOtpEmail || initialResolvedEmail);
   const emailInputRef = useRef(null);
 
-  // Sync if profile loads after mount (auto-fills OTP email reliably)
+  // Sync if profile loads after mount (auto-fills OTP email & mobile reliably)
   useEffect(() => {
     const loginDetails = readStoredLoginDetails();
     const loadedName = [profileData?.basic?.firstName, profileData?.basic?.lastName]
@@ -86,22 +161,43 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
         updateProfileSection('basic', { email: candidateEmail });
       }
     }
+    const loadedCode = formatPhoneCode(
+      profileData?.basic?.phoneCode || loginDetails.phone_code || '+91'
+    );
+    if (loadedCode && !mobile && loadedCode !== phoneCode) {
+      setCountryValue(resolveCountryValue(loadedCode));
+    }
+    const candidateMobile = normalizeMobile(
+      profileData?.basic?.mobile || loginDetails.phone || '',
+      loadedCode
+    );
+    if (candidateMobile && !mobile) {
+      setMobile(candidateMobile);
+      if (!profileData?.basic?.mobile) {
+        updateProfileSection('basic', { phoneCode: loadedCode, mobile: candidateMobile });
+      }
+    }
   }, [
     profileData?.basic?.firstName,
     profileData?.basic?.lastName,
     profileData?.basic?.dob,
     profileData?.basic?.gender,
     profileData?.basic?.email,
+    profileData?.basic?.phoneCode,
+    profileData?.basic?.mobile,
   ]);
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const isValidMobile = (num, code) =>
+    code === '+91' ? /^[6-9]\d{9}$/.test(num) : /^\d{6,15}$/.test(num);
   const isFormComplete = Boolean(
     fullName.trim() &&
       dob &&
       dob.isValid() &&
       gender &&
       email.trim() &&
-      emailRegex.test(email.trim())
+      emailRegex.test(email.trim()) &&
+      isValidMobile(mobile, phoneCode)
   );
 
   const handleNameChange = (e) => {
@@ -152,6 +248,27 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
     updateProfileSection('basic', { email: verified });
   };
 
+  const handleCountryChange = (val) => {
+    const nextCode = extractDialCode(val);
+    const trimmedDigits = normalizeMobile(mobile, nextCode);
+    setCountryValue(val);
+    setMobile(trimmedDigits);
+    if (errors.mobile && isValidMobile(trimmedDigits, nextCode)) {
+      setErrors((prev) => ({ ...prev, mobile: '' }));
+    }
+    updateProfileSection('basic', { phoneCode: nextCode, mobile: trimmedDigits });
+  };
+
+  const handleMobileChange = (e) => {
+    const maxLen = isIndia ? 10 : 15;
+    const digits = e.target.value.replace(/\D/g, '').slice(0, maxLen);
+    setMobile(digits);
+    if (errors.mobile && isValidMobile(digits, phoneCode)) {
+      setErrors((prev) => ({ ...prev, mobile: '' }));
+    }
+    updateProfileSection('basic', { phoneCode, mobile: digits });
+  };
+
   const handleWhatsappToggle = (e) => {
     const checked = e.target.checked;
     setWhatsappUpdates(checked);
@@ -161,6 +278,7 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
   const handleContinue = async () => {
     const trimmedName = fullName.trim();
     const trimmedEmail = email.trim();
+    const cleanMobile = normalizeMobile(mobile, phoneCode);
     const newErrors = {};
 
     if (!trimmedName) newErrors.fullName = 'Please enter your name';
@@ -170,6 +288,13 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
       newErrors.email = 'Please enter your email address';
     } else if (!emailRegex.test(trimmedEmail)) {
       newErrors.email = 'Please enter a valid email address';
+    }
+    if (!cleanMobile) {
+      newErrors.mobile = 'Please enter your mobile number';
+    } else if (!isValidMobile(cleanMobile, phoneCode)) {
+      newErrors.mobile = isIndia
+        ? 'Please enter a valid 10-digit mobile number'
+        : 'Please enter a valid mobile number (6–15 digits)';
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -188,6 +313,8 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
       dob: formattedDob,
       gender,
       email: trimmedEmail,
+      phoneCode,
+      mobile: cleanMobile,
       whatsappUpdates,
     });
 
@@ -204,6 +331,8 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
           name: trimmedName,
           dob: formattedDob,
           gender,
+          phone_code: phoneCode,
+          phone: cleanMobile,
           whatsapp_updates: whatsappUpdates ? 1 : 0,
           user_id: userId,
         };
@@ -220,6 +349,8 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
               first_name: firstName,
               last_name: lastName,
               email: trimmedEmail,
+              phone_code: phoneCode,
+              phone: cleanMobile,
             };
             localStorage.setItem('loginDetails', JSON.stringify(updatedDetails));
             document.cookie = `loginDetails=${encodeURIComponent(
@@ -374,6 +505,56 @@ const PersonalInfoStep = ({ onNext, isLastStep = false }) => {
                 )}
             </div>
           )}
+        </div>
+
+        {/* Mobile Number */}
+        <div className="ob-field-compact">
+          <label htmlFor="profile-mobile" className="ob-field-label">
+            Mobile Number
+          </label>
+          <div className={`ob-phone-wrap${errors.mobile ? ' ob-phone-wrap--error' : ''}`}>
+            <Select
+              aria-label="Country code"
+              value={countryValue}
+              onChange={handleCountryChange}
+              showSearch
+              variant="borderless"
+              suffixIcon={<DownOutlined style={{ fontSize: 10, color: '#6b7280' }} />}
+              className="ob-phone-select"
+              popupMatchSelectWidth={260}
+              classNames={{ popup: { root: 'ob-select-popup ob-phone-popup' } }}
+              optionLabelProp="codeLabel"
+              filterOption={(input, option) =>
+                String(option?.searchText || '').includes(String(input || '').toLowerCase().trim())
+              }
+              options={COUNTRY_CODE_OPTIONS.map((c) => ({
+                value: c.value,
+                searchText: c.searchText,
+                codeLabel: c.code,
+                label: (
+                  <span className="ob-phone-option">
+                    <span className="ob-phone-option-left">
+                      <span className="ob-phone-flag">{c.flag}</span>
+                      <span className="ob-phone-country">{c.name}</span>
+                    </span>
+                    <span className="ob-phone-code">{c.code}</span>
+                  </span>
+                ),
+              }))}
+            />
+            <input
+              id="profile-mobile"
+              type="tel"
+              inputMode="numeric"
+              maxLength={isIndia ? 10 : 15}
+              value={mobile}
+              onChange={handleMobileChange}
+              placeholder={isIndia ? 'Enter 10-digit mobile number' : 'Enter mobile number'}
+              autoComplete="tel-national"
+              className="ob-phone-input"
+            />
+          </div>
+          {errors.mobile && <p className="ob-error">{errors.mobile}</p>}
         </div>
 
         {/* WhatsApp Updates Checkbox */}
