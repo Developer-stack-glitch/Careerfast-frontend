@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Modal, message } from 'antd';
 import { CheckOutlined, LoadingOutlined } from '@ant-design/icons';
 import { motion } from 'framer-motion';
-import { FileText, Zap } from 'lucide-react';
+import { FileText, Upload, Zap } from 'lucide-react';
 import { useProfile } from '../ProfileContext';
 import { updateBasicDetails, updateResume } from '../../ApiService/action';
 import { useNavigate } from '@/routing-shim';
@@ -33,21 +33,16 @@ const ResumeFolderIllustration = () => (
     />
     {/* Folder front */}
     <rect x="14" y="31" width="64" height="51" rx="7" fill="#6800AD" />
-    {/* Brand badge */}
-    <rect x="31" y="46" width="30" height="22" rx="5" fill="#FFFFFF" />
-    <text
-      x="46"
-      y="61"
-      textAnchor="middle"
-      fill="#6800AD"
-      fontSize="11"
-      fontWeight="800"
-      fontFamily="Geist, system-ui, sans-serif"
-    >
-      CF
-    </text>
-    {/* Orange bottom accent bar inside badge */}
-    <rect x="36" y="64" width="20" height="2" rx="1" fill="#FF7300" />
+    {/* Brand favicon badge */}
+    <rect x="28" y="38.5" width="36" height="36" rx="10" fill="#FFFFFF" />
+    <image
+      href="/favicon.png"
+      x="33"
+      y="43.5"
+      width="26"
+      height="26"
+      preserveAspectRatio="xMidYMid meet"
+    />
   </svg>
 );
 
@@ -57,22 +52,41 @@ const BENEFITS = [
   'Get jobs specifically suited for your role and experience level',
 ];
 
+const getFriendlyResumeName = (raw) => {
+  if (!raw) return '';
+  if (typeof raw !== 'string') return raw?.name || '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  // Guard against raw base64 / data URI strings stored in DB
+  if (trimmed.startsWith('data:') || trimmed.length > 180) {
+    if (/word|docx?/i.test(trimmed.slice(0, 80))) return 'Uploaded Resume.docx';
+    return 'Uploaded Resume.pdf';
+  }
+  const base = trimmed.split(/[\\/]/).pop() || '';
+  return base || 'Uploaded Resume.pdf';
+};
+
 const ResumeUploadStep = ({ onComplete }) => {
   const { profileData, updateProfileSection } = useProfile();
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
-  const existingName =
-    typeof profileData?.resume === 'string'
-      ? profileData.resume.split('/').pop()
-      : profileData?.resume?.name || '';
+  const existingName = getFriendlyResumeName(profileData?.resume);
 
   const [uploadedFileName, setUploadedFileName] = useState(existingName);
+  const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [countdown, setCountdown] = useState(3);
   const redirectTimerRef = useRef(null);
+
+  useEffect(() => {
+    const incoming = getFriendlyResumeName(profileData?.resume);
+    if (incoming && !uploadedFileName) {
+      setUploadedFileName(incoming);
+    }
+  }, [profileData?.resume]);
 
   const goToDashboard = () => {
     if (redirectTimerRef.current) {
@@ -147,9 +161,7 @@ const ResumeUploadStep = ({ onComplete }) => {
     }
   };
 
-  const handleFileChange = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
+  const processResumeFile = async (file) => {
     if (!file) return;
 
     const lower = file.name.toLowerCase();
@@ -199,6 +211,34 @@ const ResumeUploadStep = ({ onComplete }) => {
     }
   };
 
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    await processResumeFile(file);
+  };
+
+  const handleDrop = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (isUploading || isFinishing) return;
+    const file = e.dataTransfer?.files?.[0];
+    await processResumeFile(file);
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragging && !isUploading && !isFinishing) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.currentTarget.contains(e.relatedTarget)) return;
+    setIsDragging(false);
+  };
+
   return (
     <div>
       <input
@@ -219,34 +259,58 @@ const ResumeUploadStep = ({ onComplete }) => {
           <span>Takes less than a min to upload</span>
         </span>
 
-        <div className="ob-resume-graphic">
-          <ResumeFolderIllustration />
-        </div>
-
-        <p className="ob-resume-hint">Upload .pdf or .docx file only</p>
-        <p className="ob-resume-hint">(Max file size: 5 MB)</p>
-
-        {uploadedFileName && (
-          <div className="ob-resume-file-card">
-            <div className="ob-resume-file-info">
-              <span className="ob-resume-file-icon">
-                <FileText size={18} />
-              </span>
-              <div style={{ minWidth: 0 }}>
-                <p className="ob-resume-file-name">{uploadedFileName}</p>
-                <p className="ob-resume-file-meta">Ready &bull; Uploaded</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isUploading}
-              className="ob-location-change-btn"
-            >
-              Change
-            </button>
+        <div
+          className={`ob-resume-dropzone${isDragging ? ' ob-resume-dropzone--active' : ''}`}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
+          <div className="ob-resume-graphic">
+            <ResumeFolderIllustration />
           </div>
-        )}
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading || isFinishing}
+            className="ob-resume-upload-btn"
+          >
+            {isUploading ? (
+              <>
+                <LoadingOutlined />
+                <span>Uploading...</span>
+              </>
+            ) : (
+              <>
+                <Upload size={16} strokeWidth={2.2} />
+                <span>{uploadedFileName ? 'Upload New Resume' : 'Upload Resume'}</span>
+              </>
+            )}
+          </button>
+
+          <p className="ob-resume-hint">
+            Drag &amp; drop or choose a .pdf, .doc or .docx file (Max 5 MB)
+          </p>
+
+          {uploadedFileName && (
+            <div className="ob-resume-file-card">
+              <div className="ob-resume-file-info">
+                <span className="ob-resume-file-icon">
+                  <FileText size={18} />
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <p className="ob-resume-file-name" title={uploadedFileName}>
+                    {uploadedFileName}
+                  </p>
+                  <p className="ob-resume-file-meta">Ready &bull; Uploaded</p>
+                </div>
+              </div>
+              <span className="ob-resume-uploaded-check" aria-hidden="true">
+                <CheckOutlined style={{ fontSize: 12, fontWeight: 700 }} />
+              </span>
+            </div>
+          )}
+        </div>
 
         <ul className="ob-resume-benefits">
           {BENEFITS.map((text) => (
@@ -279,39 +343,21 @@ const ResumeUploadStep = ({ onComplete }) => {
             )}
           </button>
 
-          {uploadedFileName ? (
-            <button
-              type="button"
-              onClick={finalizeProfile}
-              disabled={isUploading || isFinishing}
-              className="ob-btn-primary ob-btn-full"
-            >
-              {isFinishing ? (
-                <>
-                  <LoadingOutlined />
-                  <span>Completing Profile...</span>
-                </>
-              ) : (
-                <span>Complete Profile</span>
-              )}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isUploading || isFinishing}
-              className="ob-btn-primary ob-btn-full"
-            >
-              {isUploading ? (
-                <>
-                  <LoadingOutlined />
-                  <span>Uploading...</span>
-                </>
-              ) : (
-                <span>Select</span>
-              )}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={finalizeProfile}
+            disabled={isUploading || isFinishing || !uploadedFileName}
+            className="ob-btn-primary ob-btn-full"
+          >
+            {isFinishing && uploadedFileName ? (
+              <>
+                <LoadingOutlined />
+                <span>Completing Profile...</span>
+              </>
+            ) : (
+              <span>Complete Profile</span>
+            )}
+          </button>
         </div>
       </div>
 

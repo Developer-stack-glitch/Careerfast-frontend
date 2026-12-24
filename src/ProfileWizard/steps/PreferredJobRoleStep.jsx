@@ -299,8 +299,11 @@ const PreferredJobRoleStep = ({ onNext, isLastStep = false }) => {
             onKeyDown={(e) => {
               if (e.key === 'Enter' && searchQuery.trim()) {
                 e.preventDefault();
-                if (searchResults.length > 0) addRole(searchResults[0]);
-                else addRole(searchQuery.trim());
+                const trimmed = searchQuery.trim();
+                const exact = searchResults.find(
+                  (r) => String(r || '').trim().toLowerCase() === trimmed.toLowerCase()
+                );
+                addRole(exact || trimmed);
               }
             }}
             placeholder="Search by job title/role"
@@ -325,6 +328,28 @@ const PreferredJobRoleStep = ({ onNext, isLastStep = false }) => {
 
         {isDropdownOpen && searchQuery.trim() && (
           <div className="ob-autocomplete-dropdown" role="listbox" aria-label="Job role suggestions">
+            {!exactMatchExists && (
+              <button
+                type="button"
+                onClick={() => addRole(searchQuery.trim())}
+                className={`ob-autocomplete-custom${
+                  searchResults.length > 0 ? ' ob-autocomplete-custom--divided-bottom' : ''
+                }`}
+              >
+                <span className="ob-autocomplete-custom-icon" aria-hidden="true">
+                  <PlusOutlined />
+                </span>
+                <span className="ob-autocomplete-custom-text">
+                  <span className="ob-autocomplete-custom-title">
+                    Add &ldquo;{searchQuery.trim()}&rdquo;
+                  </span>
+                  <span className="ob-autocomplete-custom-sub">
+                    {searchResults.length === 0 ? 'No matching role · Use as custom role' : 'Not in list · Use as custom role'}
+                  </span>
+                </span>
+              </button>
+            )}
+
             {searchResults.map((role) => {
               const added = hasRole(role);
               return (
@@ -343,18 +368,6 @@ const PreferredJobRoleStep = ({ onNext, isLastStep = false }) => {
                 </button>
               );
             })}
-
-            {!exactMatchExists && (
-              <button
-                type="button"
-                onClick={() => addRole(searchQuery.trim())}
-                className="ob-select-add-btn"
-                style={{ borderRadius: 0 }}
-              >
-                <PlusOutlined />
-                <span>Add &ldquo;{searchQuery.trim()}&rdquo;</span>
-              </button>
-            )}
 
             {isSearching && searchResults.length === 0 && (
               <div className="ob-autocomplete-status" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

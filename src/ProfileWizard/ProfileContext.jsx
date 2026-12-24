@@ -400,7 +400,15 @@ export const ProfileProvider = ({ children }) => {
                 ? data.preferred_locations.split(',').map((s) => s.trim()).filter(Boolean)
                 : [],
             workMode: preferredJobObj.workMode || [],
-            jobType: preferredJobObj.jobType || [],
+            jobType: Array.isArray(preferredJobObj.jobType)
+              ? preferredJobObj.jobType.filter(Boolean)
+              : typeof preferredJobObj.jobType === 'string' && preferredJobObj.jobType.trim()
+              ? preferredJobObj.jobType.split(',').map((s) => s.trim()).filter(Boolean)
+              : typeof data.preferred_job_type === 'string' &&
+                data.preferred_job_type.trim() &&
+                !data.preferred_job_type.trim().startsWith('{')
+              ? data.preferred_job_type.split(',').map((s) => s.trim()).filter(Boolean)
+              : [],
             expectedSalary: preferredJobObj.expectedSalary || data.expected_salary || '',
             currentSalary: preferredJobObj.currentSalary || data.current_salary || '',
             noticePeriod: preferredJobObj.noticePeriod || data.notice_period || null,

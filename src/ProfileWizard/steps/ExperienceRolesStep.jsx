@@ -7,6 +7,58 @@ import { useProfile } from '../ProfileContext';
 const MAX_ROLES = 10;
 
 const ROLE_SUGGESTIONS_BY_FIELD = {
+  marketing: [
+    'Digital Marketing',
+    'SEO / SEM',
+    'Social Media Management',
+    'Content Strategy & Copywriting',
+    'Performance Marketing (Ads)',
+    'Google & Meta Ads Campaigns',
+    'Email Marketing Automation',
+    'Lead Generation & Funnels',
+    'Analytics & Conversion Tracking',
+    'Brand Communications',
+  ],
+  frontend: [
+    'Frontend Development',
+    'UI Implementation & Responsive Design',
+    'Component Library & State Management',
+    'REST / GraphQL API Integration',
+    'Performance Optimization',
+    'Cross-Browser Testing',
+    'Accessibility (WCAG)',
+    'Code Reviews & Documentation',
+  ],
+  backend: [
+    'Backend Development',
+    'REST / GraphQL API Design',
+    'Database Design & Optimization',
+    'Authentication & Security',
+    'Microservices Architecture',
+    'Caching & Performance Tuning',
+    'Unit & Integration Testing',
+    'Cloud Deployment & CI/CD',
+  ],
+  qa: [
+    'Manual Testing',
+    'Automated Testing',
+    'Test Case Design & Execution',
+    'Regression & Smoke Testing',
+    'API Testing (Postman)',
+    'Bug Tracking & Reporting',
+    'Performance & Load Testing',
+    'Quality Assurance Processes',
+  ],
+  data: [
+    'Data Analysis & Reporting',
+    'SQL & Database Querying',
+    'Dashboard & BI Visualization',
+    'Data Cleaning & ETL Pipelines',
+    'Statistical Modeling',
+    'A/B Testing & Experimentation',
+    'KPI Tracking & Insights',
+    'Stakeholder Presentations',
+  ],
   tech: [
     'Backend Development',
     'Frontend Development',
@@ -28,26 +80,20 @@ const ROLE_SUGGESTIONS_BY_FIELD = {
     'Brand Identity',
     'Graphic Design',
     'Motion Design',
-  ],
-  marketing: [
-    'Digital Marketing',
-    'SEO / SEM',
-    'Content Strategy',
-    'Social Media Management',
-    'Performance Marketing',
-    'Email Campaigns',
-    'Lead Generation',
-    'Brand Communications',
+    'Usability Testing',
+    'Figma & Design Handoff',
   ],
   sales: [
     'Client Acquisition',
     'B2B Sales',
     'Account Management',
     'Lead Qualification',
-    'Sales Presentations',
+    'Sales Presentations & Demos',
     'Negotiation & Closing',
     'CRM Management',
     'Customer Retention',
+    'Pipeline Forecasting',
+    'Cold Outreach & Follow-ups',
   ],
   finance: [
     'Financial Analysis',
@@ -58,9 +104,12 @@ const ROLE_SUGGESTIONS_BY_FIELD = {
     'Payroll Processing',
     'GST & TDS Filing',
     'Reconciliation',
+    'MIS Reporting',
+    'Accounts Payable & Receivable',
   ],
   hr: [
     'Talent Acquisition',
+    'Candidate Screening & Interviews',
     'Employee Onboarding',
     'Payroll & Compliance',
     'Performance Management',
@@ -68,6 +117,67 @@ const ROLE_SUGGESTIONS_BY_FIELD = {
     'Employee Relations',
     'HR Operations',
     'Policy Formulation',
+    'Employer Branding',
+  ],
+  product: [
+    'Product Roadmap Planning',
+    'Requirements Gathering (PRD)',
+    'Agile & Sprint Management',
+    'Stakeholder Coordination',
+    'User Research & Feedback',
+    'Feature Prioritization',
+    'Go-To-Market Planning',
+    'Product Analytics & Metrics',
+  ],
+  support: [
+    'Customer Support & Resolution',
+    'Ticket & CRM Management',
+    'Inbound / Outbound Calls',
+    'Live Chat & Email Support',
+    'Escalation Handling',
+    'Customer Onboarding',
+    'SLA Compliance',
+    'Knowledge Base Documentation',
+  ],
+  operations: [
+    'Operations Management',
+    'Process Optimization',
+    'Vendor Coordination',
+    'Inventory & Supply Chain',
+    'Scheduling & Dispatch',
+    'Quality Control',
+    'MIS & Performance Reporting',
+    'Team Supervision',
+  ],
+  healthcare: [
+    'Patient Care & Assessment',
+    'Clinical Documentation',
+    'Medication Administration',
+    'Diagnostic Coordination',
+    'Emergency Response',
+    'Infection Control',
+    'Patient Counseling',
+    'Hospital Compliance',
+  ],
+  education: [
+    'Lesson Planning & Delivery',
+    'Student Assessment & Grading',
+    'Curriculum Development',
+    'Classroom Management',
+    'Parent & Student Counseling',
+    'Online Teaching & LMS',
+    'Mentoring & Coaching',
+    'Academic Documentation',
+  ],
+  coreEng: [
+    'CAD Design & Drafting',
+    'Site Inspection & Supervision',
+    'Quality Control & Testing',
+    'Preventive Maintenance',
+    'Production Planning',
+    'Safety & Compliance',
+    'Vendor & Material Coordination',
+    'Technical Documentation',
   ],
   general: [
     'Project Management',
@@ -83,26 +193,70 @@ const ROLE_SUGGESTIONS_BY_FIELD = {
 
 const getShortMonth = (m = '') => (m ? m.slice(0, 3) : '');
 
-const getSuggestedRoles = (jobTitle = '', industry = '') => {
-  const text = `${jobTitle} ${industry}`.toLowerCase();
-  if (/dev|engineer|software|programmer|tech|it |web|mobile|cloud|data|qa|test|cyber/.test(text)) {
-    return ROLE_SUGGESTIONS_BY_FIELD.tech;
-  }
-  if (/design|ui|ux|graphic|creative|video|animator/.test(text)) {
-    return ROLE_SUGGESTIONS_BY_FIELD.design;
-  }
-  if (/market|seo|content|brand|social|growth/.test(text)) {
+const matchFieldByText = (raw = '') => {
+  const text = String(raw || '').toLowerCase().trim();
+  if (!text) return null;
+
+  // Check specific non-tech job domains first so "IT Services" never hijacks them
+  if (/market|seo|sem|smm|ppc|content|copywrit|brand|social media|growth|campaign|digital|pr |public relation|advertis/.test(text)) {
     return ROLE_SUGGESTIONS_BY_FIELD.marketing;
   }
-  if (/sales|business dev|account|bdm|bde|telesales/.test(text)) {
+  if (/sales|business dev|\bbdm\b|\bbde\b|account exec|account manag|telesales|inside sales|field sales|relationship manag/.test(text)) {
     return ROLE_SUGGESTIONS_BY_FIELD.sales;
   }
-  if (/account|finance|audit|tax|bank|chartered/.test(text)) {
-    return ROLE_SUGGESTIONS_BY_FIELD.finance;
+  if (/design|ui\s*\/?\s*ux|\bui\b|\bux\b|graphic|creative|video edit|animator|illustrator|motion/.test(text)) {
+    return ROLE_SUGGESTIONS_BY_FIELD.design;
   }
-  if (/hr|human resource|recruit|talent|people/.test(text)) {
+  if (/\bhr\b|human resource|recruit|talent|people ops|staffing|payroll/.test(text)) {
     return ROLE_SUGGESTIONS_BY_FIELD.hr;
   }
+  if (/accountant|accounting|finance|financial|audit|tax|gst|chartered|\bca\b|bookkeep|billing|treasury/.test(text)) {
+    return ROLE_SUGGESTIONS_BY_FIELD.finance;
+  }
+  if (/product manag|project manag|scrum|agile|program manag|delivery manag/.test(text)) {
+    return ROLE_SUGGESTIONS_BY_FIELD.product;
+  }
+  if (/customer support|customer service|helpdesk|tech support|\bbpo\b|call center|voice process|chat support|client success/.test(text)) {
+    return ROLE_SUGGESTIONS_BY_FIELD.support;
+  }
+  if (/operation|supply chain|logistics|procurement|warehouse|inventory|admin|executive assistant/.test(text)) {
+    return ROLE_SUGGESTIONS_BY_FIELD.operations;
+  }
+  if (/nurs|doctor|pharmac|medical|clinical|hospital|dentist|physio|health/.test(text)) {
+    return ROLE_SUGGESTIONS_BY_FIELD.healthcare;
+  }
+  if (/teach|professor|lecturer|tutor|trainer|faculty|educat|counselor/.test(text)) {
+    return ROLE_SUGGESTIONS_BY_FIELD.education;
+  }
+  if (/mechanical|civil|electrical|structural|hvac|manufacturing|production|maintenance|site engineer|cad/.test(text)) {
+    return ROLE_SUGGESTIONS_BY_FIELD.coreEng;
+  }
+  if (/data analyst|data scien|business analyst|bi developer|power bi|tableau|analytics/.test(text)) {
+    return ROLE_SUGGESTIONS_BY_FIELD.data;
+  }
+  if (/\bqa\b|quality assurance|tester|testing|sdet|automation test/.test(text)) {
+    return ROLE_SUGGESTIONS_BY_FIELD.qa;
+  }
+  if (/front\s*-?\s*end|react|angular|vue|next\.?js|web designer/.test(text)) {
+    return ROLE_SUGGESTIONS_BY_FIELD.frontend;
+  }
+  if (/back\s*-?\s*end|node|django|spring|laravel|golang|api developer|php developer/.test(text)) {
+    return ROLE_SUGGESTIONS_BY_FIELD.backend;
+  }
+  if (/dev|engineer|software|programmer|full\s*-?\s*stack|mobile|android|ios|flutter|cloud|devops|cyber|security|it\b/.test(text)) {
+    return ROLE_SUGGESTIONS_BY_FIELD.tech;
+  }
+  return null;
+};
+
+const getSuggestedRoles = (jobTitle = '', industry = '') => {
+  // Always prioritize the selected Job Title over Industry
+  const byJobTitle = matchFieldByText(jobTitle);
+  if (byJobTitle) return byJobTitle;
+
+  const byIndustry = matchFieldByText(industry);
+  if (byIndustry) return byIndustry;
+
   return ROLE_SUGGESTIONS_BY_FIELD.general;
 };
 
@@ -213,6 +367,20 @@ const ExperienceRolesStep = ({ onNext }) => {
           showSearch
           value={undefined}
           onSearch={setRoleSearch}
+          onInputKeyDown={(e) => {
+            if (e.key === 'Enter' && roleSearch.trim()) {
+              e.preventDefault();
+              e.stopPropagation();
+              const trimmed = roleSearch.trim();
+              const availableOpts = dropdownOptions.filter(
+                (opt) => !selectedRoles.includes(opt.value)
+              );
+              const exact = availableOpts.find(
+                (o) => String(o.label || '').trim().toLowerCase() === trimmed.toLowerCase()
+              );
+              addRole(exact ? exact.value : trimmed);
+            }
+          }}
           onSelect={(val) => addRole(val)}
           options={dropdownOptions.filter(
             (opt) => !selectedRoles.includes(opt.value)
@@ -222,18 +390,69 @@ const ExperienceRolesStep = ({ onNext }) => {
           suffixIcon={<DownOutlined />}
           className="ob-select"
           classNames={{ popup: { root: 'ob-select-popup' } }}
+          popupRender={(menu) => {
+            const trimmed = roleSearch.trim();
+            const availableOpts = dropdownOptions.filter(
+              (opt) => !selectedRoles.includes(opt.value)
+            );
+            const exactMatch =
+              trimmed &&
+              availableOpts.some(
+                (o) => String(o.label || '').trim().toLowerCase() === trimmed.toLowerCase()
+              );
+            const hasMatches =
+              !trimmed ||
+              availableOpts.some((o) =>
+                String(o.label || '').toLowerCase().includes(trimmed.toLowerCase())
+              );
+            if (!trimmed || exactMatch || !hasMatches) return menu;
+            return (
+              <>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => addRole(trimmed)}
+                  className="ob-autocomplete-custom ob-autocomplete-custom--divided-bottom"
+                >
+                  <span className="ob-autocomplete-custom-icon" aria-hidden="true">
+                    <PlusOutlined />
+                  </span>
+                  <span className="ob-autocomplete-custom-text">
+                    <span className="ob-autocomplete-custom-title">
+                      Add &ldquo;{trimmed}&rdquo;
+                    </span>
+                    <span className="ob-autocomplete-custom-sub">
+                      Not in list · Use as custom role
+                    </span>
+                  </span>
+                </button>
+                {menu}
+              </>
+            );
+          }}
           notFoundContent={
             roleSearch.trim() ? (
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => addRole(roleSearch)}
-                className="ob-select-add-btn"
+                className="ob-autocomplete-custom"
               >
-                <PlusOutlined />
-                <span>Add &ldquo;{roleSearch.trim()}&rdquo;</span>
+                <span className="ob-autocomplete-custom-icon" aria-hidden="true">
+                  <PlusOutlined />
+                </span>
+                <span className="ob-autocomplete-custom-text">
+                  <span className="ob-autocomplete-custom-title">
+                    Add &ldquo;{roleSearch.trim()}&rdquo;
+                  </span>
+                  <span className="ob-autocomplete-custom-sub">
+                    No matching role found · Use as custom role
+                  </span>
+                </span>
               </button>
-            ) : null
+            ) : (
+              <div className="ob-autocomplete-status">No options</div>
+            )
           }
         />
 

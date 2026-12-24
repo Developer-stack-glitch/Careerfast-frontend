@@ -1,9 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { message } from 'antd';
+import { Modal, Slider, message } from 'antd';
 import { LoadingOutlined, ArrowRightOutlined } from '@ant-design/icons';
-import { Camera, User } from 'lucide-react';
+import { Camera, Crop, RotateCcw, User, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useProfile } from '../ProfileContext';
 import { updateBasicDetails, updateProfileImage } from '../../ApiService/action';
+
+const CROP_VIEW_SIZE = 240;
+const CROP_OUTPUT_SIZE = 400;
+
+const clampOffset = (offset, imgSize, zoom) => {
+  if (!imgSize.width || !imgSize.height) return { x: 0, y: 0 };
+  const baseScale = Math.max(CROP_VIEW_SIZE / imgSize.width, CROP_VIEW_SIZE / imgSize.height);
+  const renderedW = imgSize.width * baseScale * zoom;
+  const renderedH = imgSize.height * baseScale * zoom;
+  const maxX = Math.max(0, (renderedW - CROP_VIEW_SIZE) / 2);
+  const maxY = Math.max(0, (renderedH - CROP_VIEW_SIZE) / 2);
+  return {
+    x: Math.min(maxX, Math.max(-maxX, offset.x)),
+    y: Math.min(maxY, Math.max(-maxY, offset.y)),
+  };
+};
 
 const EDUCATION_LEVELS = [
   '10th or Below 10th',
@@ -32,6 +48,15 @@ const BasicDetailsStep = ({ onNext, isLastStep = false }) => {
   const [isSaving, setIsSaving] = useState(false);
 
   const fileInputRef = useRef(null);
+  const dragStateRef = useRef(null);
+
+  // Interactive crop modal state
+  const [cropSrc, setCropSrc] = useState('');
+  const [isCropOpen, setIsCropOpen] = useState(false);
+  const [cropNaturalSize, setCropNaturalSize] = useState({ width: 0, height: 0 });
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropOffset, setCropOffset] = useState({ x: 0, y: 0 });
+  const [cropMimeType, setCropMimeType] = useState('image/jpeg');
 
   // Hydrate when profile loads asynchronously (only if user hasn't typed yet)
   useEffect(() => {
@@ -55,7 +80,16 @@ const BasicDetailsStep = ({ onNext, isLastStep = false }) => {
     profileData?.basic?.profilePhoto,
   ]);
 
-  const handlePhotoChange = async (e) => {
+  const openCropperWithSrc = (dataUrl, mime = 'image/jpeg') => {
+    setCropSrc(dataUrl);
+    setCropMimeType(mime === 'image/png' ? 'image/png' : 'image/jpeg');
+    setCropZoom(1);
+    setCropOffset({ x: 0, y: 0 });
+    setCropNaturalSize({ width: 0, height: 0 });
+    setIsCropOpen(true);
+  };
+
+  const handlePhotoChange = (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -72,37 +106,130 @@ const BasicDetailsStep = ({ onNext, isLastStep = false }) => {
     }
 
     const reader = new FileReader();
-    reader.onload = async () => {
+    reader.onload = () => {
       const dataUrl = typeof reader.result === 'string' ? reader.result : '';
-      try {
-        setIsUploadingPhoto(true);
-        const loginDetails = JSON.parse(localStorage.getItem('loginDetails') || '{}');
-        const userId = loginDetails.id || localStorage.getItem('user_id');
-
-        const formData = new FormData();
-        formData.append('profile_image', file);
-        if (userId) formData.append('user_id', userId);
-
-        const res = await updateProfileImage(formData);
-        if (res && res.status === 200) {
-          setPhotoPreview(dataUrl);
-          updateProfileSection('basic', { profilePhoto: dataUrl });
-          try {
-            const updatedDetails = { ...loginDetails, profile_image: dataUrl };
-            localStorage.setItem('loginDetails', JSON.stringify(updatedDetails));
-          } catch {}
-          message.success('Profile photo updated!');
-        } else {
-          message.error('Failed to upload profile photo.');
-        }
-      } catch (err) {
-        console.error('Profile photo upload error:', err);
-        message.error(err?.response?.data?.message || 'Failed to upload profile photo.');
-      } finally {
-        setIsUploadingPhoto(false);
+      if (!dataUrl) {
+        message.error('Could not read the selected image.');
+        return;
       }
+      openCropperWithSrc(dataUrl, file.type);
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleCropImageLoad = (e) => {
+    const img = e.currentTarget;
+    setCropNaturalSize({ width: img.naturalWidth || 1, height: img.naturalHeight || 1 });
+    setCropOffset({ x: 0, y: 0 });
+  };
+
+  const handleCropZoomChange = (val) => {
+    const nextZoom = Number(val) || 1;
+    setCropZoom(nextZoom);
+    setCropOffset((prev) => clampOffset(prev, cropNaturalSize, nextZoom));
+  };
+
+  const handleCropPointerDown = (e) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    dragStateRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: cropOffset.x,
+      originY: cropOffset.y,
+    };
+  };
+
+  const handleCropPointerMove = (e) => {
+    if (!dragStateRef.current) return;
+    const dx = e.clientX - dragStateRef.current.startX;
+    const dy = e.clientY - dragStateRef.current.startY;
+    setCropOffset(
+      clampOffset(
+        { x: dragStateRef.current.originX + dx, y: dragStateRef.current.originY + dy },
+        cropNaturalSize,
+        cropZoom
+      )
+    );
+  };
+
+  const handleCropPointerUp = () => {
+    dragStateRef.current = null;
+  };
+
+  const handleSaveCroppedPhoto = async () => {
+    if (!cropSrc || !cropNaturalSize.width || !cropNaturalSize.height) return;
+    try {
+      setIsUploadingPhoto(true);
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = cropSrc;
+      });
+
+      const canvas = document.createElement('canvas');
+      canvas.width = CROP_OUTPUT_SIZE;
+      canvas.height = CROP_OUTPUT_SIZE;
+      const ctx = canvas.getContext('2d');
+
+      if (cropMimeType === 'image/jpeg') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, CROP_OUTPUT_SIZE, CROP_OUTPUT_SIZE);
+      }
+
+      const baseScale = Math.max(
+        CROP_VIEW_SIZE / cropNaturalSize.width,
+        CROP_VIEW_SIZE / cropNaturalSize.height
+      );
+      const displayScale = baseScale * cropZoom;
+      const outRatio = CROP_OUTPUT_SIZE / CROP_VIEW_SIZE;
+
+      const drawW = cropNaturalSize.width * displayScale * outRatio;
+      const drawH = cropNaturalSize.height * displayScale * outRatio;
+      const drawX = (CROP_OUTPUT_SIZE - drawW) / 2 + cropOffset.x * outRatio;
+      const drawY = (CROP_OUTPUT_SIZE - drawH) / 2 + cropOffset.y * outRatio;
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+      const outputMime = cropMimeType === 'image/png' ? 'image/png' : 'image/jpeg';
+      const outputExt = outputMime === 'image/png' ? 'png' : 'jpg';
+      const blob = await new Promise((resolve) =>
+        canvas.toBlob(resolve, outputMime, 0.9)
+      );
+      if (!blob) throw new Error('Failed to generate cropped image.');
+      const croppedDataUrl = canvas.toDataURL(outputMime, 0.9);
+
+      const loginDetails = JSON.parse(localStorage.getItem('loginDetails') || '{}');
+      const userId = loginDetails.id || localStorage.getItem('user_id');
+
+      const formData = new FormData();
+      formData.append('profile_image', blob, `profile.${outputExt}`);
+      if (userId) formData.append('user_id', userId);
+
+      const res = await updateProfileImage(formData);
+      if (res && res.status === 200) {
+        setPhotoPreview(croppedDataUrl);
+        updateProfileSection('basic', { profilePhoto: croppedDataUrl });
+        try {
+          const updatedDetails = { ...loginDetails, profile_image: croppedDataUrl };
+          localStorage.setItem('loginDetails', JSON.stringify(updatedDetails));
+        } catch {}
+        setIsCropOpen(false);
+        setCropSrc('');
+        message.success('Profile photo updated!');
+      } else {
+        message.error('Failed to upload profile photo.');
+      }
+    } catch (err) {
+      console.error('Profile photo crop/upload error:', err);
+      message.error(err?.response?.data?.message || 'Failed to save cropped photo.');
+    } finally {
+      setIsUploadingPhoto(false);
+    }
   };
 
   const handleNameChange = (e) => {
@@ -232,18 +359,30 @@ const BasicDetailsStep = ({ onNext, isLastStep = false }) => {
         </button>
 
         <div className="ob-photo-meta">
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isUploadingPhoto}
-            className="ob-photo-link-btn"
-          >
-            {isUploadingPhoto
-              ? 'Uploading...'
-              : photoPreview
-              ? 'Change photo'
-              : 'Add profile photo'}
-          </button>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isUploadingPhoto}
+              className="ob-photo-link-btn"
+            >
+              {isUploadingPhoto
+                ? 'Uploading...'
+                : photoPreview
+                ? 'Change photo'
+                : 'Add profile photo'}
+            </button>
+            {photoPreview && photoPreview.startsWith('data:') && !isUploadingPhoto && (
+              <button
+                type="button"
+                onClick={() => openCropperWithSrc(photoPreview)}
+                className="ob-photo-crop-btn"
+              >
+                <Crop size={13} />
+                <span>Crop</span>
+              </button>
+            )}
+          </div>
           <p className="ob-photo-hint">Optional &middot; JPG, PNG or WebP (max 5 MB)</p>
         </div>
       </div>
@@ -320,6 +459,144 @@ const BasicDetailsStep = ({ onNext, isLastStep = false }) => {
           </button>
         </div>
       )}
+
+      {/* Interactive Circular Profile Photo Cropper Modal */}
+      <Modal
+        open={isCropOpen}
+        onCancel={() => {
+          if (!isUploadingPhoto) {
+            setIsCropOpen(false);
+            setCropSrc('');
+          }
+        }}
+        footer={null}
+        closable={false}
+        centered
+        width="92%"
+        style={{ maxWidth: 420 }}
+        className="ob-city-modal"
+        destroyOnHidden
+      >
+        <div className="ob-city-modal-header">
+          <h3 className="ob-city-modal-title">Crop profile photo</h3>
+          <button
+            type="button"
+            onClick={() => {
+              if (!isUploadingPhoto) {
+                setIsCropOpen(false);
+                setCropSrc('');
+              }
+            }}
+            className="ob-city-modal-close"
+            aria-label="Close crop modal"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="ob-crop-body">
+          <p className="ob-crop-hint">Drag to reposition and use the slider to zoom</p>
+
+          <div
+            className="ob-crop-stage"
+            onPointerDown={handleCropPointerDown}
+            onPointerMove={handleCropPointerMove}
+            onPointerUp={handleCropPointerUp}
+            onPointerCancel={handleCropPointerUp}
+            style={{ width: CROP_VIEW_SIZE, height: CROP_VIEW_SIZE }}
+          >
+            {cropSrc && (
+              <img
+                src={cropSrc}
+                alt="Crop preview"
+                draggable={false}
+                onLoad={handleCropImageLoad}
+                className="ob-crop-img"
+                style={{
+                  width: cropNaturalSize.width
+                    ? `${
+                        cropNaturalSize.width *
+                        Math.max(
+                          CROP_VIEW_SIZE / cropNaturalSize.width,
+                          CROP_VIEW_SIZE / cropNaturalSize.height
+                        ) *
+                        cropZoom
+                      }px`
+                    : '100%',
+                  height: cropNaturalSize.height
+                    ? `${
+                        cropNaturalSize.height *
+                        Math.max(
+                          CROP_VIEW_SIZE / cropNaturalSize.width,
+                          CROP_VIEW_SIZE / cropNaturalSize.height
+                        ) *
+                        cropZoom
+                      }px`
+                    : 'auto',
+                  transform: `translate(calc(-50% + ${cropOffset.x}px), calc(-50% + ${cropOffset.y}px))`,
+                }}
+              />
+            )}
+            <div className="ob-crop-ring" aria-hidden="true" />
+          </div>
+
+          <div className="ob-crop-controls">
+            <ZoomOut size={16} className="ob-crop-zoom-icon" aria-hidden="true" />
+            <Slider
+              min={1}
+              max={3}
+              step={0.05}
+              value={cropZoom}
+              onChange={handleCropZoomChange}
+              tooltip={{ formatter: (v) => `${Math.round((v || 1) * 100)}%` }}
+              style={{ flex: 1, margin: '0 4px' }}
+            />
+            <ZoomIn size={16} className="ob-crop-zoom-icon" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => {
+                setCropZoom(1);
+                setCropOffset({ x: 0, y: 0 });
+              }}
+              className="ob-crop-reset-btn"
+              title="Reset crop"
+            >
+              <RotateCcw size={14} />
+            </button>
+          </div>
+        </div>
+
+        <div className="ob-crop-footer">
+          <button
+            type="button"
+            disabled={isUploadingPhoto}
+            onClick={() => {
+              setIsCropOpen(false);
+              setCropSrc('');
+            }}
+            className="ob-btn-outline"
+            style={{ flex: 1 }}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={isUploadingPhoto || !cropNaturalSize.width}
+            onClick={handleSaveCroppedPhoto}
+            className="ob-btn-primary"
+            style={{ flex: 1 }}
+          >
+            {isUploadingPhoto ? (
+              <>
+                <LoadingOutlined />
+                <span>Saving...</span>
+              </>
+            ) : (
+              <span>Save Photo</span>
+            )}
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 };

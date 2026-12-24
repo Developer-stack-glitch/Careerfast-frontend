@@ -947,16 +947,26 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
     const payload = { user_id: currentId, job_post_id: Number(postId) };
     try {
       const response = await checkIsJobSaved(payload);
-      setIsSaved((prev) => ({ ...prev, [postId]: response?.data?.data || false }));
+      const saved = Boolean(response?.data?.data);
+      setIsSaved((prev) => ({ ...prev, [postId]: saved }));
+      setWishlistedJobs((prev) => {
+        const updated = { ...prev, [postId]: saved };
+        localStorage.setItem("wishlist", JSON.stringify(updated));
+        return updated;
+      });
     } catch (error) {
       setIsSaved((prev) => ({ ...prev, [postId]: false }));
+      setWishlistedJobs((prev) => ({ ...prev, [postId]: false }));
     }
   };
 
   useEffect(() => {
     if (postDetails.length > 0) {
       const jobId = postDetails[0]?.id;
-      if (jobId) checkIsJobSavedData(jobId);
+      if (jobId) {
+        checkIsJobSavedData(jobId);
+        getSavedJobsData();
+      }
     }
   }, [postDetails]);
 
@@ -968,25 +978,32 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
       setAuthDrawerOpen(true);
       return;
     }
+
+    const currentlySaved = Boolean(isSaved[targetJobId]);
+    const nextSaved = !currentlySaved;
+
+    // Optimistically update both states in sync with the button
+    setIsSaved((prev) => ({ ...prev, [targetJobId]: nextSaved }));
+    setWishlistedJobs((prev) => {
+      const updated = { ...prev, [targetJobId]: nextSaved };
+      localStorage.setItem("wishlist", JSON.stringify(updated));
+      return updated;
+    });
+
     try {
-      const isWishlisted = !wishlistedJobs[targetJobId];
-      setWishlistedJobs((prev) => {
-        const updated = { ...prev, [targetJobId]: isWishlisted };
-        localStorage.setItem("wishlist", JSON.stringify(updated));
-        return updated;
-      });
-      if (isWishlisted) {
+      if (nextSaved) {
         await saveJobPostData(targetJobId, effectiveUserId);
         CommonToaster("Added to wishlist ❤️", "success");
       } else {
         await removeSavedJobsData(targetJobId, effectiveUserId);
-        CommonToaster("Removed from wishlist 💔", "error");
+        CommonToaster("Removed from wishlist", "info");
       }
-      setIsSaved((prev) => ({ ...prev, [targetJobId]: !prev[targetJobId] }));
-      await getSavedJobsData();
+      await getSavedJobsData(effectiveUserId);
     } catch (error) {
+      // Revert both states back to the previous server-backed state
+      setIsSaved((prev) => ({ ...prev, [targetJobId]: currentlySaved }));
       setWishlistedJobs((prev) => {
-        const updated = { ...prev, [targetJobId]: !prev[targetJobId] };
+        const updated = { ...prev, [targetJobId]: currentlySaved };
         localStorage.setItem("wishlist", JSON.stringify(updated));
         return updated;
       });
@@ -999,16 +1016,14 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
     const effectiveUserId = getCleanUserId(overrideUserId);
     if (!effectiveUserId || !jobId) return;
     const payload = { user_id: effectiveUserId, job_post_id: Number(jobId) };
-    try {
-      return await saveJobPost(payload);
-    } catch (error) {
-      throw error;
-    }
+    return await saveJobPost(payload);
   };
 
-  const getSavedJobsData = async () => {
+  const getSavedJobsData = async (overrideUserId) => {
+    const effectiveUserId = getCleanUserId(overrideUserId);
+    if (!effectiveUserId) return;
     try {
-      const response = await getSavedJobs({ user_id: loginUserId });
+      const response = await getSavedJobs({ user_id: effectiveUserId });
       const savedJobs = response?.data?.data || [];
       const jobMap = {};
       savedJobs.forEach((job) => { jobMap[job.job_post_id] = job.id; });
@@ -1018,14 +1033,16 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
     }
   };
 
-  const removeSavedJobsData = async (jobId) => {
-    try {
-      const savedJobId = savedJobMap[jobId];
-      if (!savedJobId) throw new Error("Saved job ID not found");
-      return await removeSavedJobs({ id: savedJobId });
-    } catch (error) {
-      throw error;
+  const removeSavedJobsData = async (jobId, overrideUserId) => {
+    const effectiveUserId = getCleanUserId(overrideUserId);
+    if (!effectiveUserId || !jobId) {
+      throw new Error("Missing user or job ID to remove saved job");
     }
+    const savedJobId = savedJobMap[jobId];
+    const params = savedJobId
+      ? { id: savedJobId, user_id: effectiveUserId, job_post_id: Number(jobId) }
+      : { user_id: effectiveUserId, job_post_id: Number(jobId) };
+    return await removeSavedJobs(params);
   };
 
   const handleShare = (job) => {

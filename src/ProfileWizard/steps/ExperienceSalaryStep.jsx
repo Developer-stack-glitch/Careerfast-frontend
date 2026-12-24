@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { message } from 'antd';
+import { Slider, message } from 'antd';
 import { LoadingOutlined } from '@ant-design/icons';
 import { Building2, TrendingUp } from 'lucide-react';
 import { useProfile } from '../ProfileContext';
@@ -18,6 +18,26 @@ const MONTH_INDEX = {
   October: '10',
   November: '11',
   December: '12',
+};
+
+const SALARY_SLIDER_MAX = 5000000; // ₹50,00,000 (50 LPA)
+const SALARY_SLIDER_STEP = 10000;  // ₹10,000 increments
+
+const SALARY_MARKS = {
+  0: '₹0',
+  500000: '₹5L',
+  1000000: '₹10L',
+  2000000: '₹20L',
+  3500000: '₹35L',
+  5000000: '₹50L+',
+};
+
+const formatLpaLabel = (amount) => {
+  const num = Number(amount) || 0;
+  if (num <= 0) return '';
+  if (num < 100000) return `₹${num.toLocaleString('en-IN')} / yr`;
+  const lakhs = num / 100000;
+  return `${Number.isInteger(lakhs) ? lakhs : lakhs.toFixed(1)} LPA`;
 };
 
 const getShortMonth = (m = '') => (m ? m.slice(0, 3) : '');
@@ -46,8 +66,7 @@ const ExperienceSalaryStep = ({ onNext, isLastStep = false }) => {
     ? profileData.skills.map((s) => (typeof s === 'string' ? s.split(' | ')[0] : s?.name || '')).filter(Boolean)
     : [];
 
-  const handleSalaryChange = (e) => {
-    const digitsOnly = e.target.value.replace(/[^\d]/g, '');
+  const applySalaryValue = (digitsOnly) => {
     const formatted = digitsOnly ? Number(digitsOnly).toLocaleString('en-IN') : '';
     setSalary(formatted);
     updateProfileSection('experience', {
@@ -58,6 +77,20 @@ const ExperienceSalaryStep = ({ onNext, isLastStep = false }) => {
     });
     updateProfileSection('jobPreferences', { currentSalary: formatted });
   };
+
+  const handleSalaryChange = (e) => {
+    const digitsOnly = e.target.value.replace(/[^\d]/g, '').slice(0, 9);
+    applySalaryValue(digitsOnly);
+  };
+
+  const handleSalarySliderChange = (val) => {
+    const num = Number(val) || 0;
+    applySalaryValue(num > 0 ? String(num) : '');
+  };
+
+  const numericSalaryValue = Number(salary.replace(/[^\d]/g, '')) || 0;
+  const sliderValue = Math.min(SALARY_SLIDER_MAX, Math.max(0, numericSalaryValue));
+  const lpaLabel = formatLpaLabel(numericSalaryValue);
 
   const toIsoDate = (monthName, yearVal) => {
     if (!yearVal) return null;
@@ -180,11 +213,14 @@ const ExperienceSalaryStep = ({ onNext, isLastStep = false }) => {
         )}
       </div>
 
-      {/* Annual Salary (CTC) Input */}
+      {/* Annual Salary (CTC) Input + Slider */}
       <div className="ob-field-compact">
-        <label htmlFor="exp-ctc" className="ob-field-label">
-          Current annual salary (CTC)
-        </label>
+        <div style={{ marginBottom: 10 }} className="ob-salary-label-row">
+          <label htmlFor="exp-ctc" className="ob-field-label" style={{ marginBottom: 0 }}>
+            Current annual salary (CTC)
+          </label>
+          {lpaLabel && <span className="ob-salary-lpa-badge">{lpaLabel}</span>}
+        </div>
         <div className="ob-input-with-prefix">
           <span className="ob-input-prefix-icon" style={{ left: 16 }}>
             ₹
@@ -198,6 +234,20 @@ const ExperienceSalaryStep = ({ onNext, isLastStep = false }) => {
             placeholder="Amount"
             className="ob-input ob-input--prefixed"
             style={{ paddingLeft: 34 }}
+          />
+        </div>
+
+        <div className="ob-salary-slider-wrap">
+          <Slider
+            min={0}
+            max={SALARY_SLIDER_MAX}
+            step={SALARY_SLIDER_STEP}
+            marks={SALARY_MARKS}
+            value={sliderValue}
+            onChange={handleSalarySliderChange}
+            tooltip={{
+              formatter: (v) => formatLpaLabel(v) || '₹0',
+            }}
           />
         </div>
 

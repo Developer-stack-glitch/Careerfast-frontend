@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import '../css/JobInvites.css';
 
 /**
  * Full-page route skeleton displayed while the Candidate Profile / Invites bundle loads.

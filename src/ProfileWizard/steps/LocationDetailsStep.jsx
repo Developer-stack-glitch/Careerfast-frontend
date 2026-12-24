@@ -14,7 +14,7 @@ const normalizeDistrictName = (name = '') =>
 
 const areaListCache = new Map();
 
-const MAX_PREFERRED_CITIES = 3;
+const MAX_PREFERRED_CITIES = 5;
 
 const INDIAN_STATE_CODE_MAP = (() => {
   const map = {};
@@ -1194,6 +1194,20 @@ const LocationDetailsStep = ({ onNext, isLastStep = false }) => {
                   type="text"
                   value={areaQuery}
                   onChange={(e) => setAreaQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && areaQuery.trim()) {
+                      e.preventDefault();
+                      const trimmed = areaQuery.trim();
+                      const exact = combinedAreas.find(
+                        (a) => a.name.toLowerCase() === trimmed.toLowerCase()
+                      );
+                      if (exact) {
+                        handleAreaChosen(exact.name, exact.pincode);
+                      } else {
+                        handleAreaChosen(trimmed);
+                      }
+                    }
+                  }}
                   placeholder="Search area"
                   className="ob-search-input"
                   autoComplete="off"
@@ -1234,6 +1248,34 @@ const LocationDetailsStep = ({ onNext, isLastStep = false }) => {
                   aria-label="Area suggestions"
                   style={{ maxHeight: 310, marginTop: 4 }}
                 >
+                  {areaQuery.trim() &&
+                    !combinedAreas.some(
+                      (a) => a.name.toLowerCase() === areaQuery.trim().toLowerCase()
+                    ) && (
+                      <button
+                        type="button"
+                        role="option"
+                        onClick={() => handleAreaChosen(areaQuery.trim())}
+                        className={`ob-autocomplete-custom${
+                          combinedAreas.length > 0 ? ' ob-autocomplete-custom--divided-bottom' : ''
+                        }`}
+                      >
+                        <span className="ob-autocomplete-custom-icon" aria-hidden="true">
+                          +
+                        </span>
+                        <span className="ob-autocomplete-custom-text">
+                          <span className="ob-autocomplete-custom-title">
+                            Add &ldquo;{areaQuery.trim()}&rdquo;
+                          </span>
+                          <span className="ob-autocomplete-custom-sub">
+                            {combinedAreas.length === 0
+                              ? 'No matching area · Use as custom area'
+                              : 'Not in list · Use as custom area'}
+                          </span>
+                        </span>
+                      </button>
+                    )}
+
                   {combinedAreas.map((area) => (
                     <button
                       key={area.key}
@@ -1255,22 +1297,6 @@ const LocationDetailsStep = ({ onNext, isLastStep = false }) => {
                       </span>
                     </button>
                   ))}
-
-                  {areaQuery.trim() && combinedAreas.length === 0 && (
-                    <button
-                      type="button"
-                      role="option"
-                      onClick={() => handleAreaChosen(areaQuery.trim())}
-                      className="ob-city-result-item"
-                    >
-                      <span className="ob-city-result-icon">
-                        <MapPin size={16} />
-                      </span>
-                      <span className="ob-city-result-label">
-                        Use &ldquo;{areaQuery.trim()}&rdquo;
-                      </span>
-                    </button>
-                  )}
 
                   {combinedAreas.length === 0 && !areaQuery.trim() && (
                     <button

@@ -149,13 +149,31 @@
   flex-shrink: 0;
 }
 
+.ob-progress-wrap {
+  flex: 1;
+  max-width: 390px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .ob-progress-track {
   flex: 1;
-  max-width: 360px;
   height: 9px;
   background-color: #e8e3f0;
   border-radius: 9999px;
   overflow: hidden;
+}
+
+.ob-progress-percent {
+  flex-shrink: 0;
+  min-width: 36px;
+  text-align: right;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: #6800ad;
+  font-variant-numeric: tabular-nums;
 }
 
 .ob-progress-fill {
@@ -305,10 +323,10 @@
 
 .ob-question {
   display: block;
-  margin: 0 0 14px 0;
+  margin: 0 0 10px 0;
   padding: 0;
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.02em;
   color: #18181b;
@@ -1004,20 +1022,28 @@
 
 .ob-current-loc-change {
   appearance: none;
-  background: transparent;
-  border: none;
-  padding: 0;
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background-color: #f6effc;
+  border: 1px solid #d9c2ee;
+  border-radius: 8px;
+  padding: 6px 14px;
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
   color: #6800ad;
   cursor: pointer;
-  transition: color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .ob-current-loc-change:hover {
+  background-color: #efe2fa;
+  border-color: #b78ae0;
   color: #4f0085;
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .ob-relocate-group {
@@ -1219,18 +1245,26 @@
 
 .ob-pref-clear-btn {
   appearance: none;
-  background: transparent;
-  border: none;
-  padding: 2px 4px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #6800ad;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #4b5563;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .ob-pref-clear-btn:hover {
-  color: #4f0085;
-  text-decoration: underline;
+  background-color: #f3f4f6;
+  border-color: #d1d5db;
+  color: #1f2937;
+  text-decoration: none;
 }
 
 .ob-pref-cities-stack {
@@ -1427,6 +1461,10 @@
 
 .ob-autocomplete-custom--divided {
   border-top: 1px solid #f0edf6;
+}
+
+.ob-autocomplete-custom--divided-bottom {
+  border-bottom: 1px solid #f0edf6;
 }
 
 .ob-autocomplete-custom-icon {
@@ -1727,6 +1765,21 @@
 .ob-ai-pill:hover {
   border-color: #6800ad;
   background-color: #f3eafb;
+  color: #4f0085;
+}
+
+.ob-ai-pill--toggle {
+  border-color: #d9c2ee;
+  border-style: dashed;
+  background-color: #f6effc;
+  color: #6800ad;
+  font-weight: 600;
+}
+
+.ob-ai-pill--toggle:hover {
+  border-color: #6800ad;
+  border-style: solid;
+  background-color: #efe2fa;
   color: #4f0085;
 }
 
@@ -2099,6 +2152,26 @@
   margin-bottom: 22px;
 }
 
+.ob-resume-dropzone {
+  width: 100%;
+  max-width: 440px;
+  padding: 22px 20px 20px;
+  border-radius: 16px;
+  border: 1.5px dashed #d4c4e8;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ob-resume-dropzone--active {
+  border-color: #6800ad;
+  background-color: #f6effc;
+  box-shadow: 0 0 0 4px rgba(104, 0, 173, 0.08);
+}
+
 .ob-resume-graphic {
   margin-bottom: 14px;
   display: flex;
@@ -2106,11 +2179,48 @@
   justify-content: center;
 }
 
+.ob-resume-upload-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 26px;
+  margin-bottom: 10px;
+  border-radius: 9999px;
+  border: 1.5px solid #6800ad;
+  background-color: #6800ad;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.ob-resume-upload-btn:hover:not(:disabled) {
+  background-color: #54008c;
+  border-color: #54008c;
+  transform: translateY(-1px);
+}
+
+.ob-resume-upload-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.ob-resume-upload-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
 .ob-resume-hint {
   margin: 0;
   font-size: 12.5px;
   line-height: 1.5;
-  color: #4b5563;
+  color: #6b7280;
 }
 
 .ob-resume-benefits {
@@ -2150,16 +2260,27 @@
 .ob-resume-file-card {
   margin-top: 16px;
   width: 100%;
-  max-width: 420px;
-  padding: 12px 16px;
+  padding: 11px 14px;
   border-radius: 12px;
-  border: 1.5px solid #6800ad;
-  background-color: #ffffff;
+  border: 1px solid #e3d6f3;
+  background-color: #faf8fd;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   text-align: left;
+}
+
+.ob-resume-uploaded-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background-color: #d1fae5;
+  color: #059669;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .ob-resume-file-info {
@@ -2522,6 +2643,253 @@
   background-color: #efe3fa;
 }
 
+/* Profile Photo Cropper */
+.ob-photo-crop-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid #d9c2ee;
+  background-color: #f6effc;
+  color: #6800ad;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.ob-photo-crop-btn:hover {
+  background-color: #efe2fa;
+  border-color: #b78ae0;
+}
+
+.ob-crop-body {
+  padding: 18px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.ob-crop-hint {
+  margin: 0;
+  font-size: 13px;
+  color: #6b7280;
+  text-align: center;
+}
+
+.ob-crop-stage {
+  position: relative;
+  border-radius: 50%;
+  overflow: hidden;
+  background-color: #f3f4f6;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 0 0 4px #f3eafb, 0 8px 24px rgba(17, 24, 39, 0.12);
+}
+
+.ob-crop-stage:active {
+  cursor: grabbing;
+}
+
+.ob-crop-img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  max-height: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ob-crop-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 0 0 1px rgba(104, 0, 173, 0.25);
+  pointer-events: none;
+}
+
+.ob-crop-controls {
+  width: 100%;
+  max-width: 280px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ob-crop-zoom-icon {
+  color: #6b7280;
+  flex-shrink: 0;
+}
+
+.ob-crop-reset-btn {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background-color: #ffffff;
+  color: #4b5563;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ob-crop-reset-btn:hover {
+  background-color: #f3f4f6;
+  color: #18181b;
+}
+
+.ob-crop-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px 20px;
+  border-top: 1px solid #f0edf6;
+}
+
+/* Salary CTC Slider */
+.ob-salary-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ob-salary-lpa-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background-color: #f6effc;
+  border: 1px solid #e3d1f4;
+  color: #6800ad;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.ob-salary-slider-wrap {
+  padding: 10px 8px 2px;
+}
+
+.ob-salary-slider-wrap .ant-slider-mark-text {
+  font-size: 11.5px;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+.ob-salary-slider-wrap .ant-slider-mark-text-active {
+  color: #6800ad;
+  font-weight: 500;
+}
+
+.ob-jobtype-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.ob-jobtype-card {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1.5px solid #e5e7eb;
+  background-color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ob-jobtype-card:hover {
+  border-color: #c49ee6;
+  background-color: #faf7fd;
+}
+
+.ob-jobtype-card--selected {
+  border-color: #6800ad;
+  background-color: #f6effc;
+  box-shadow: 0 0 0 3px rgba(104, 0, 173, 0.08);
+}
+
+.ob-jobtype-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background-color: #f3f4f6;
+  color: #4b5563;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ob-jobtype-card--selected .ob-jobtype-icon {
+  background-color: #6800ad;
+  color: #ffffff;
+}
+
+.ob-jobtype-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ob-jobtype-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #18181b;
+  line-height: 1.3;
+}
+
+.ob-jobtype-desc {
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 1.35;
+}
+
+.ob-jobtype-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid #d1d5db;
+  background-color: #ffffff;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.ob-jobtype-card--selected .ob-jobtype-check {
+  border-color: #6800ad;
+  background-color: #6800ad;
+}
+
+@media (max-width: 560px) {
+  .ob-jobtype-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Bottom trust section */
 .ob-trust {
   width: 100%;
@@ -2637,9 +3005,18 @@
     font-size: 16px;
   }
 
+  .ob-progress-wrap {
+    max-width: 170px;
+    gap: 8px;
+  }
+
   .ob-progress-track {
-    max-width: 150px;
     height: 8px;
+  }
+
+  .ob-progress-percent {
+    min-width: 32px;
+    font-size: 12px;
   }
 
   .ob-card-body {

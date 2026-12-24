@@ -18,6 +18,7 @@ import {
   Skeleton,
   Alert,
   Dropdown,
+  Slider,
 } from "antd";
 import {
   DeactivateProfileModal,
@@ -26,6 +27,45 @@ import {
 } from "./CandidateAccountActionsModal";
 import toast from "react-hot-toast";
 import { CommonToaster } from "../Common/CommonToaster";
+
+const SALARY_SLIDER_MAX = 5000000; // ₹50,00,000 (50 LPA)
+const SALARY_SLIDER_STEP = 10000;  // ₹10,000 increments
+const SALARY_MARKS = {
+  0: "₹0",
+  500000: "₹5L",
+  1000000: "₹10L",
+  2000000: "₹20L",
+  3500000: "₹35L",
+  5000000: "₹50L+",
+};
+
+const formatSalaryInput = (raw) => {
+  if (raw === null || raw === undefined) return "";
+  const str = String(raw).trim();
+  if (!str) return "";
+  if (/[a-zA-Z]/.test(str)) return str;
+  const digits = str.replace(/[^\d]/g, "").slice(0, 9);
+  if (!digits) return "";
+  return Number(digits).toLocaleString("en-IN");
+};
+
+const toRawSalaryValue = (raw) => {
+  if (raw === null || raw === undefined) return "";
+  const str = String(raw).trim();
+  if (!str) return "";
+  if (/[a-zA-Z]/.test(str)) return str;
+  return str.replace(/[^\d]/g, "");
+};
+
+const formatLpaBadge = (raw) => {
+  if (!raw || /[a-zA-Z]/.test(String(raw))) return "";
+  const digits = String(raw).replace(/[^\d]/g, "");
+  const num = Number(digits) || 0;
+  if (num <= 0) return "";
+  if (num < 100000) return `₹${num.toLocaleString("en-IN")} / yr`;
+  const lakhs = num / 100000;
+  return `${Number.isInteger(lakhs) ? lakhs : lakhs.toFixed(1)} LPA`;
+};
 
 // Unified toaster linking to the app's react-hot-toast system
 const message = {
@@ -116,11 +156,7 @@ import { IoIosMale } from "react-icons/io";
 import { IoFemaleOutline } from "react-icons/io5";
 import { GiOfficeChair } from "react-icons/gi";
 import { FiEdit } from "react-icons/fi";
-
-import "../css/Profile.css";
-import "../css/ProfileDetailsPage.css";
-import "../css/ModernCandidateProfile.css";
-import { FaTwitter, FaGithub } from "react-icons/fa";
+import { FaTwitter, FaGithub, FaFacebookF, FaDribbble, FaBehance } from "react-icons/fa";
 import { FiBriefcase, FiCalendar, FiPlusCircle } from "react-icons/fi";
 import { FaInstagram } from "react-icons/fa";
 import { MdDeleteForever } from "react-icons/md";
@@ -134,8 +170,6 @@ import { MdEdit } from "react-icons/md";
 import { IoLocationSharp } from "react-icons/io5";
 
 import { MdFileDownloadDone } from "react-icons/md";
-
-import "react-calendar-heatmap/dist/styles.css";
 import { motion } from "framer-motion";
 import CommonInputField from "../Common/CommonInputField";
 import CommonSelectField from "../Common/CommonSelectField";
@@ -272,7 +306,7 @@ export default function MainProfile() {
   const [newAccTitle, setNewAccTitle] = useState("");
   const [newAccIcon, setNewAccIcon] = useState("🏆");
   const [newLangName, setNewLangName] = useState("");
-  const [newLangProf, setNewLangProf] = useState("Professional");
+  const [newLangProf, setNewLangProf] = useState("Intermediate");
   const [newStrength, setNewStrength] = useState("");
   const [newInterest, setNewInterest] = useState("");
   const [editingEduId, setEditingEduId] = useState(null);
@@ -734,16 +768,19 @@ export default function MainProfile() {
         if (profile.experince_type) setSelectExperienceType(profile.experince_type);
         if (profile.notice_period) setNoticePeriod(profile.notice_period);
         if (profile.expected_salary) setExpectedSalary(profile.expected_salary);
-        if (profile.current_salary) setCurrentSalary(profile.current_salary);
+        if (profile.current_salary) setCurrentSalary(formatSalaryInput(profile.current_salary));
         if (profile.available_from) setAvailableFrom(profile.available_from);
         if (profile.preferred_roles) setPreferredRoles(profile.preferred_roles);
         if (profile.preferred_locations) setPreferredLocations(profile.preferred_locations);
         if (profile.willing_to_relocate) setWillingToRelocate(profile.willing_to_relocate);
         if (profile.preferred_job_type) {
           if (typeof profile.preferred_job_type === "object") {
-            if (profile.preferred_job_type.jobType) setPreferredJobType(profile.preferred_job_type.jobType);
+            if (profile.preferred_job_type.jobType) {
+              const jt = profile.preferred_job_type.jobType;
+              setPreferredJobType(Array.isArray(jt) ? jt.join(", ") : jt);
+            }
             if (profile.preferred_job_type.expectedSalary) setExpectedSalary(profile.preferred_job_type.expectedSalary);
-            if (profile.preferred_job_type.currentSalary) setCurrentSalary(profile.preferred_job_type.currentSalary);
+            if (profile.preferred_job_type.currentSalary) setCurrentSalary(formatSalaryInput(profile.preferred_job_type.currentSalary));
             if (profile.preferred_job_type.noticePeriod) setNoticePeriod(profile.preferred_job_type.noticePeriod);
             if (profile.preferred_job_type.preferredRoles) setPreferredRoles(Array.isArray(profile.preferred_job_type.preferredRoles) ? profile.preferred_job_type.preferredRoles.join(", ") : profile.preferred_job_type.preferredRoles);
             if (profile.preferred_job_type.preferredLocations) setPreferredLocations(Array.isArray(profile.preferred_job_type.preferredLocations) ? profile.preferred_job_type.preferredLocations.join(", ") : profile.preferred_job_type.preferredLocations);
@@ -950,7 +987,7 @@ export default function MainProfile() {
     e.preventDefault();
 
     const fnameValidate = nameValidator(fname);
-    const lnameValidate = nameValidator(lname);
+    const lnameValidate = lname && lname.trim() ? nameValidator(lname) : "";
     const emailValidate = emailValidator(email);
     const phoneValidate = phoneValidation(phoneNumber);
     const genderValidate = genderValidator(gender);
@@ -1051,7 +1088,7 @@ export default function MainProfile() {
         classes: Class,
       }),
 
-      current_salary: currentSalary,
+      current_salary: toRawSalaryValue(currentSalary),
       user_id: loginUserId,
     };
     try {
@@ -1074,7 +1111,7 @@ export default function MainProfile() {
       willing_to_relocate: willingToRelocate,
       notice_period: noticePeriod,
       expected_salary: expectedSalary,
-      current_salary: currentSalary,
+      current_salary: toRawSalaryValue(currentSalary),
       available_from: availableFrom,
       marital_status: maritalStatus,
       dob: dob,
@@ -2071,13 +2108,14 @@ export default function MainProfile() {
               <div className="form-group">
                 <CommonInputField
                   label="Last Name"
-                  mandatory={true}
+                  mandatory={false}
                   value={lname}
                   placeholder="Enter your Last Name"
                   type="text"
                   onChange={(e) => {
-                    setLname(e.target.value);
-                    setLnameError(nameValidator(e.target.value));
+                    const val = e.target.value;
+                    setLname(val);
+                    setLnameError(val.trim() ? nameValidator(val) : "");
                   }}
                   error={lnameError}
                 />
@@ -2428,14 +2466,55 @@ export default function MainProfile() {
             </div>
 
             <div style={{ marginTop: 0 }} className="form-group">
-              <CommonInputField
-                name="currentSalary"
-                label="Current Salary"
-                value={currentSalary}
-                placeholder="e.g. ₹3,50,000 / Year or 10 LPA"
-                type="text"
-                onChange={(e) => setCurrentSalary(e.target.value)}
-              />
+              <div className="mp-salary-label-row">
+                <label htmlFor="mp-current-salary" className="mp-salary-label">
+                  Current Salary
+                </label>
+                {formatLpaBadge(currentSalary) && (
+                  <span className="mp-salary-lpa-badge">
+                    {formatLpaBadge(currentSalary)}
+                  </span>
+                )}
+              </div>
+              <div className="mp-salary-input-wrap">
+                <span className="mp-salary-prefix">₹</span>
+                <input
+                  id="mp-current-salary"
+                  name="currentSalary"
+                  type="text"
+                  inputMode="numeric"
+                  value={currentSalary}
+                  placeholder="e.g. 6,00,000"
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/[^\d]/g, "").slice(0, 9);
+                    setCurrentSalary(digits ? Number(digits).toLocaleString("en-IN") : "");
+                  }}
+                  className="mp-salary-input"
+                />
+              </div>
+              <div className="mp-salary-slider-wrap">
+                <Slider
+                  min={0}
+                  max={SALARY_SLIDER_MAX}
+                  step={SALARY_SLIDER_STEP}
+                  marks={SALARY_MARKS}
+                  value={Math.min(
+                    SALARY_SLIDER_MAX,
+                    Math.max(0, Number(String(currentSalary || "").replace(/[^\d]/g, "")) || 0)
+                  )}
+                  onChange={(val) => {
+                    const num = Number(val) || 0;
+                    setCurrentSalary(num > 0 ? num.toLocaleString("en-IN") : "");
+                  }}
+                  tooltip={{
+                    formatter: (v) => formatLpaBadge(v) || "₹0",
+                  }}
+                  styles={{
+                    track: { backgroundColor: "#6800ad" },
+                    handle: { borderColor: "#6800ad" },
+                  }}
+                />
+              </div>
             </div>
             <div style={{ textAlign: "-webkit-right" }} className="save_btn">
               <Button
@@ -2552,13 +2631,55 @@ export default function MainProfile() {
         </div>
 
         <div className="form-group" style={{ marginBottom: 20 }}>
-          <CommonInputField
-            label="Current Salary"
-            name="currentSalary"
-            value={currentSalary}
-            placeholder="e.g. ₹3,50,000 / Year"
-            onChange={(e) => setCurrentSalary(e.target.value)}
-          />
+          <div className="mp-salary-label-row">
+            <label htmlFor="mp-pref-current-salary" className="mp-salary-label">
+              Current Salary
+            </label>
+            {formatLpaBadge(currentSalary) && (
+              <span className="mp-salary-lpa-badge">
+                {formatLpaBadge(currentSalary)}
+              </span>
+            )}
+          </div>
+          <div className="mp-salary-input-wrap">
+            <span className="mp-salary-prefix">₹</span>
+            <input
+              id="mp-pref-current-salary"
+              name="currentSalary"
+              type="text"
+              inputMode="numeric"
+              value={currentSalary}
+              placeholder="e.g. 6,00,000"
+              onChange={(e) => {
+                const digits = e.target.value.replace(/[^\d]/g, "").slice(0, 9);
+                setCurrentSalary(digits ? Number(digits).toLocaleString("en-IN") : "");
+              }}
+              className="mp-salary-input"
+            />
+          </div>
+          <div className="mp-salary-slider-wrap">
+            <Slider
+              min={0}
+              max={SALARY_SLIDER_MAX}
+              step={SALARY_SLIDER_STEP}
+              marks={SALARY_MARKS}
+              value={Math.min(
+                SALARY_SLIDER_MAX,
+                Math.max(0, Number(String(currentSalary || "").replace(/[^\d]/g, "")) || 0)
+              )}
+              onChange={(val) => {
+                const num = Number(val) || 0;
+                setCurrentSalary(num > 0 ? num.toLocaleString("en-IN") : "");
+              }}
+              tooltip={{
+                formatter: (v) => formatLpaBadge(v) || "₹0",
+              }}
+              styles={{
+                track: { backgroundColor: "#6800ad" },
+                handle: { borderColor: "#6800ad" },
+              }}
+            />
+          </div>
         </div>
 
         <div style={{ textAlign: "right" }} className="save_btn">
@@ -2777,7 +2898,6 @@ export default function MainProfile() {
           background: "#fff",
           borderRadius: 8,
           padding: 24,
-          boxShadow: "0 1px 4px rgba(0,0,0,0.1)",
         }}
       >
         {detailsLoading ? (
@@ -2967,18 +3087,7 @@ export default function MainProfile() {
                 type="primary"
                 size="large"
                 onClick={handleSkillsSave}
-                style={{
-                  background: "#6800ad",
-                  borderRadius: "8px",
-                  fontWeight: 600,
-                  height: "44px",
-                  padding: "0 24px",
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  border: 'none',
-                  boxShadow: '0 4px 14px rgba(104, 0, 173, 0.2)'
-                }}
+                className="nav-btn next-btn"
               >
                 <MdFileDownloadDone style={{ fontSize: 20 }} />
                 Save Skills
@@ -4002,53 +4111,166 @@ export default function MainProfile() {
       </>
     ),
 
-    sociallinks: () => (
-      <>
-        {detailsLoading ? (
-          <Skeleton active />
-        ) : (
-          <div>
-            <div style={{ marginBottom: 24 }}>
-              <Title level={4} style={{ margin: 0 }}>Social Links</Title>
-              <Text type="secondary" style={{ fontSize: 15 }}>
-                Connect your social profiles to let employers know more about you.
-              </Text>
-            </div>
+    sociallinks: () => {
+      const platforms = [
+        {
+          key: "Linkedin",
+          label: "LinkedIn",
+          placeholder: "https://linkedin.com/in/username",
+          icon: <FaLinkedinIn size={14} />,
+          accent: "linkedin",
+        },
+        {
+          key: "Facebook",
+          label: "Facebook",
+          placeholder: "https://facebook.com/username",
+          icon: <FaFacebookF size={14} />,
+          accent: "facebook",
+        },
+        {
+          key: "Instagram",
+          label: "Instagram",
+          placeholder: "https://instagram.com/username",
+          icon: <FaInstagram size={15} />,
+          accent: "instagram",
+        },
+        {
+          key: "Twitter",
+          label: "Twitter",
+          placeholder: "https://twitter.com/username",
+          icon: <FaTwitter size={14} />,
+          accent: "twitter",
+        },
+        {
+          key: "Dribbble",
+          label: "Dribbble",
+          placeholder: "https://dribbble.com/username",
+          icon: <FaDribbble size={15} />,
+          accent: "dribbble",
+        },
+        {
+          key: "Behance",
+          label: "Behance",
+          placeholder: "https://behance.net/username",
+          icon: <FaBehance size={15} />,
+          accent: "behance",
+        },
+      ];
 
-            <div style={{ background: "#ffffff", borderRadius: 16, padding: "32px", border: "1px solid #e8e8e8", boxShadow: "0 8px 24px rgba(0,0,0,0.04)" }}>
-              <Row gutter={24}>
-                <Col xs={24} md={12} style={{ marginBottom: 20 }}>
-                  <CommonInputField name="Linkedin" label="Linkedin" placeholder="Add link" type="text" value={socialLinks.Linkedin} onChange={(e) => handleSocialLinksSave("Linkedin", e.target.value)} error={socialLinkErrors.Linkedin} />
-                </Col>
-                <Col xs={24} md={12} style={{ marginBottom: 20 }}>
-                  <CommonInputField name="Facebook" label="Facebook" placeholder="Add link" type="text" value={socialLinks.Facebook} onChange={(e) => handleSocialLinksSave("Facebook", e.target.value)} error={socialLinkErrors.Facebook} />
-                </Col>
-              </Row>
-              <Row gutter={24}>
-                <Col xs={24} md={12} style={{ marginBottom: 20 }}>
-                  <CommonInputField name="Instagram" label="Instagram" placeholder="Add link" type="text" value={socialLinks.Instagram} onChange={(e) => handleSocialLinksSave("Instagram", e.target.value)} error={socialLinkErrors.Instagram} />
-                </Col>
-                <Col xs={24} md={12} style={{ marginBottom: 20 }}>
-                  <CommonInputField name="Twitter" label="Twitter" placeholder="Add link" type="text" value={socialLinks.Twitter} onChange={(e) => handleSocialLinksSave("Twitter", e.target.value)} error={socialLinkErrors.Twitter} />
-                </Col>
-              </Row>
-              <Row gutter={24}>
-                <Col xs={24} md={12} style={{ marginBottom: 20 }}>
-                  <CommonInputField name="Dribbble" label="Dribbble" placeholder="Add link" type="text" value={socialLinks.Dribbble} onChange={(e) => handleSocialLinksSave("Dribbble", e.target.value)} error={socialLinkErrors.Dribbble} />
-                </Col>
-                <Col xs={24} md={12} style={{ marginBottom: 20 }}>
-                  <CommonInputField name="Behance" label="Behance" placeholder="Add link" type="text" value={socialLinks.Behance} onChange={(e) => handleSocialLinksSave("Behance", e.target.value)} error={socialLinkErrors.Behance} />
-                </Col>
-              </Row>
+      const connectedCount = platforms.filter((p) =>
+        Boolean(String(socialLinks?.[p.key] || "").trim())
+      ).length;
 
-              <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12, paddingTop: 24, borderTop: "1px solid #f0f0f0" }}>
-                <Button type="primary" size="large" onClick={handleAddSocialLinks} style={{ background: "#5f2eea", borderRadius: 8, padding: "0 32px", fontWeight: 600, boxShadow: "0 4px 12px rgba(95, 46, 234, 0.2)" }}>Save Links</Button>
+      const toHref = (raw) => {
+        const val = String(raw || "").trim();
+        if (!val) return "#";
+        return /^https?:\/\//i.test(val) ? val : `https://${val}`;
+      };
+
+      return (
+        <>
+          {detailsLoading ? (
+            <Skeleton active />
+          ) : (
+            <div className="acc-drawer-container social-drawer-container">
+              <div className="social-drawer-intro">
+                <p className="acc-drawer-subtitle">
+                  Connect your social profiles to let employers know more about you.
+                </p>
+                <span className="social-drawer-summary-pill">
+                  {connectedCount} / {platforms.length} connected
+                </span>
+              </div>
+
+              <div className="social-drawer-card">
+                <div className="social-drawer-grid">
+                  {platforms.map((platform) => {
+                    const value = socialLinks?.[platform.key] || "";
+                    const hasValue = Boolean(String(value).trim());
+                    const error = socialLinkErrors?.[platform.key];
+
+                    return (
+                      <div
+                        key={platform.key}
+                        className={`social-drawer-item ${hasValue ? "connected" : ""}`}
+                      >
+                        <div className="social-drawer-item-header">
+                          <div className="social-drawer-item-label-wrap">
+                            <span className={`social-drawer-icon ${platform.accent}`}>
+                              {platform.icon}
+                            </span>
+                            <span className="social-drawer-item-label">
+                              {platform.label}
+                            </span>
+                            {hasValue && !error && (
+                              <span
+                                className="social-drawer-status-dot"
+                                title="Connected"
+                                aria-label="Connected"
+                              />
+                            )}
+                          </div>
+
+                          {hasValue && (
+                            <div className="social-drawer-item-actions">
+                              {!error && (
+                                <a
+                                  href={toHref(value)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="social-drawer-action-btn"
+                                  title={`Open ${platform.label}`}
+                                  aria-label={`Open ${platform.label}`}
+                                >
+                                  <ExternalLink size={13} />
+                                </a>
+                              )}
+                              <button
+                                type="button"
+                                className="social-drawer-action-btn danger"
+                                title={`Clear ${platform.label}`}
+                                aria-label={`Clear ${platform.label}`}
+                                onClick={() => handleSocialLinksSave(platform.key, "")}
+                              >
+                                <X size={13} />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="acc-drawer-input-wrap social-drawer-input-wrap">
+                          <CommonInputField
+                            name={platform.key}
+                            label=""
+                            placeholder={platform.placeholder}
+                            type="text"
+                            value={value}
+                            onChange={(e) =>
+                              handleSocialLinksSave(platform.key, e.target.value)
+                            }
+                            error={error}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="addl-drawer-footer">
+                <Button
+                  type="primary"
+                  onClick={handleAddSocialLinks}
+                  className="addl-drawer-save-btn"
+                >
+                  Save Links
+                </Button>
               </div>
             </div>
-          </div>
-        )}
-      </>
-    ),
+          )}
+        </>
+      );
+    },
 
     certifications: () => (
       <div>
@@ -4201,350 +4423,491 @@ export default function MainProfile() {
       </div>
     ),
 
-    accomplishments: () => (
-      <div>
-        <Title level={4}>Accomplishments & Awards</Title>
-        <Text type="secondary">
-          Add key milestones, awards, achievements, or notable contributions.
-        </Text>
-        <Divider style={{ margin: "16px 0" }} />
+    accomplishments: () => {
+      const iconOptions = [
+        { value: "🏆", label: "Trophy" },
+        { value: "⭐", label: "Star" },
+        { value: "⚡", label: "Lightning" },
+        { value: "🥇", label: "First" },
+        { value: "🎯", label: "Target" },
+        { value: "🚀", label: "Rocket" },
+      ];
+      const selectedIconLabel =
+        iconOptions.find((opt) => opt.value === newAccIcon)?.label || "Trophy";
 
-        {/* Existing Accomplishments */}
-        {accomplishments && accomplishments.length > 0 && (
-          <div style={{ marginBottom: 24 }}>
-            <Text strong style={{ display: "block", marginBottom: 12 }}>
-              Your Accomplishments ({accomplishments.length})
-            </Text>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {accomplishments.map((acc, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    padding: "12px 16px",
-                    background: "#f8fafc",
-                    border: "1px solid #e2e8f0",
-                    borderRadius: 8,
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <span style={{ fontSize: 18 }}>{acc.icon || "🏆"}</span>
-                    <span style={{ fontSize: 13, color: "#1e293b", fontWeight: 500 }}>
-                      {typeof acc === "string" ? acc : acc.title || acc.description}
-                    </span>
+      const handleAddAccomplishmentItem = () => {
+        if (!newAccTitle.trim()) {
+          message.warning("Please enter an accomplishment description");
+          return;
+        }
+        const newEntry = {
+          id: Date.now(),
+          icon: newAccIcon || "🏆",
+          title: newAccTitle.trim(),
+        };
+        const updated = [...accomplishments, newEntry];
+        handleSaveAccomplishments(updated, true);
+        setNewAccTitle("");
+      };
+
+      return (
+        <div className="acc-drawer-container">
+          <p className="acc-drawer-subtitle">
+            Highlight key milestones, awards, achievements, or notable contributions.
+          </p>
+
+          {/* Existing Accomplishments */}
+          <div className="acc-drawer-section">
+            <div className="acc-drawer-section-header">
+              <span className="acc-drawer-section-title">Your Accomplishments</span>
+              <span className="acc-drawer-count">{accomplishments?.length || 0}</span>
+            </div>
+
+            {accomplishments && accomplishments.length > 0 ? (
+              <div className="acc-drawer-list">
+                {accomplishments.map((acc, idx) => (
+                  <div key={acc?.id || idx} className="acc-drawer-item">
+                    <div className="acc-drawer-item-left">
+                      <span className="acc-drawer-item-icon" aria-hidden="true">
+                        {typeof acc === "object" && acc?.icon ? acc.icon : "🏆"}
+                      </span>
+                      <span className="acc-drawer-item-text">
+                        {typeof acc === "string" ? acc : acc.title || acc.description}
+                      </span>
+                    </div>
+                    <Popconfirm
+                      title="Remove this accomplishment?"
+                      okText="Remove"
+                      cancelText="Cancel"
+                      okButtonProps={{ danger: true }}
+                      onConfirm={() => {
+                        const updated = accomplishments.filter((_, i) => i !== idx);
+                        handleSaveAccomplishments(updated, false);
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className="acc-drawer-delete-btn"
+                        aria-label="Remove accomplishment"
+                        title="Remove"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </Popconfirm>
                   </div>
-                  <Button
-                    danger
-                    type="text"
-                    icon={<Trash2 size={15} />}
-                    onClick={() => {
-                      const updated = accomplishments.filter((_, i) => i !== idx);
-                      handleSaveAccomplishments(updated, false);
-                    }}
+                ))}
+              </div>
+            ) : (
+              <div className="acc-drawer-empty">
+                <Trophy size={18} className="acc-drawer-empty-icon" />
+                <span>No accomplishments added yet. Add your first milestone below.</span>
+              </div>
+            )}
+          </div>
+
+          {/* Add New Accomplishment Form */}
+          <div className="acc-drawer-form-card">
+            <div className="acc-drawer-form-header">
+              <div className="acc-drawer-form-icon">
+                <Trophy size={16} />
+              </div>
+              <span className="acc-drawer-form-title">Add Accomplishment</span>
+            </div>
+
+            <div className="acc-drawer-field">
+              <div className="acc-drawer-field-label-row">
+                <label className="acc-drawer-field-label">Icon</label>
+                <span className="acc-drawer-selected-label">{selectedIconLabel}</span>
+              </div>
+              <div className="acc-drawer-icon-picker" role="group" aria-label="Select accomplishment icon">
+                {iconOptions.map((opt) => {
+                  const isSelected = newAccIcon === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      className={`acc-drawer-icon-chip ${isSelected ? "selected" : ""}`}
+                      onClick={() => setNewAccIcon(opt.value)}
+                      title={opt.label}
+                      aria-label={opt.label}
+                      aria-pressed={isSelected}
+                    >
+                      <span aria-hidden="true">{opt.value}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="acc-drawer-field">
+              <label className="acc-drawer-field-label">Description</label>
+              <div className="acc-drawer-input-row">
+                <div className="acc-drawer-input-wrap">
+                  <CommonInputField
+                    label=""
+                    value={newAccTitle}
+                    placeholder="e.g. Delivered 5+ client applications on time with 99.9% uptime"
+                    onChange={(e) => setNewAccTitle(e.target.value)}
+                    onPressEnter={handleAddAccomplishmentItem}
                   />
                 </div>
-              ))}
-            </div>
-            <Divider style={{ margin: "20px 0" }} />
-          </div>
-        )}
-
-        {/* Add New Accomplishment Form */}
-        <div style={{ background: "#ffffff", borderRadius: 16, padding: "32px", border: "1px solid #e8e8e8", boxShadow: "0 8px 24px rgba(0,0,0,0.04)", marginTop: 24 }}>
-          <div style={{ marginBottom: 24, paddingBottom: 16, borderBottom: "1px solid #f0f0f0" }}>
-            <Title level={5} style={{ margin: 0, color: "#1a1a1a", display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ background: "rgba(95, 46, 234, 0.1)", padding: 8, borderRadius: 8, display: "flex" }}>
-                <Trophy size={18} style={{ color: "#5f2eea" }} />
-              </div>
-              Add Accomplishment
-            </Title>
-          </div>
-          <Row gutter={24}>
-            <Col xs={24} md={8}>
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <CommonSelectField
-                  label="Icon"
-                  value={newAccIcon}
-                  options={[
-                    { value: "🏆", label: "🏆 Trophy" },
-                    { value: "⭐", label: "⭐ Star" },
-                    { value: "⚡", label: "⚡ Lightning" },
-                    { value: "🥇", label: "🥇 First" },
-                    { value: "🎯", label: "🎯 Target" },
-                    { value: "🚀", label: "🚀 Rocket" },
-                  ]}
-                  onChange={(val) => setNewAccIcon(val)}
-                />
-              </div>
-            </Col>
-            <Col xs={24} md={16}>
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <CommonInputField
-                  label="Description"
-                  value={newAccTitle}
-                  placeholder="e.g. Delivered 5+ client applications on time with 99.9% uptime"
-                  onChange={(e) => setNewAccTitle(e.target.value)}
-                />
-              </div>
-            </Col>
-          </Row>
-          <div style={{ marginTop: 24, display: "flex", justifyContent: "flex-end" }}>
-            <Button
-              type="primary"
-              size="large"
-              onClick={() => {
-                if (!newAccTitle.trim()) {
-                  message.warning("Please enter an accomplishment description");
-                  return;
-                }
-                const newEntry = {
-                  id: Date.now(),
-                  icon: newAccIcon,
-                  title: newAccTitle.trim(),
-                };
-                const updated = [...accomplishments, newEntry];
-                handleSaveAccomplishments(updated, true);
-                setNewAccTitle("");
-              }}
-              style={{ background: "#5f2eea", borderRadius: 8, padding: "0 32px", fontWeight: 600, boxShadow: "0 4px 12px rgba(95, 46, 234, 0.2)", display: "flex", alignItems: "center", gap: 8 }}
-            >
-              <Plus size={18} /> Add Accomplishment
-            </Button>
-          </div>
-        </div>
-      </div>
-    ),
-
-    languages: () => (
-      <div>
-        <Title level={4}>Languages</Title>
-        <Text type="secondary">
-          Highlight the languages you can speak, read, and write in professional settings.
-        </Text>
-        <Divider style={{ margin: "16px 0" }} />
-
-        {/* Existing Languages */}
-        {languages && languages.length > 0 && (
-          <div style={{ marginBottom: 24 }}>
-            <Text strong style={{ display: "block", marginBottom: 12 }}>
-              Added Languages
-            </Text>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-              {languages.map((lang, idx) => {
-                const label = typeof lang === "string" ? lang : `${lang.name} (${lang.proficiency})`;
-                return (
-                  <Tag
-                    key={idx}
-                    closable
-                    onClose={() => {
-                      const updated = languages.filter((_, i) => i !== idx);
-                      handleSaveLanguages(updated, false);
-                    }}
-                    style={{
-                      padding: "6px 12px",
-                      fontSize: 13,
-                      borderRadius: 16,
-                      background: "#f1f5f9",
-                      border: "1px solid #cbd5e1",
-                      color: "#1e293b",
-                    }}
-                  >
-                    {label}
-                  </Tag>
-                );
-              })}
-            </div>
-            <Divider style={{ margin: "20px 0" }} />
-          </div>
-        )}
-
-        {/* Add Language Form */}
-        <div style={{ background: "#ffffff", borderRadius: 16, padding: "32px", border: "1px solid #e8e8e8", boxShadow: "0 8px 24px rgba(0,0,0,0.04)", marginTop: 24 }}>
-          <div style={{ marginBottom: 24, paddingBottom: 16, borderBottom: "1px solid #f0f0f0" }}>
-            <Title level={5} style={{ margin: 0, color: "#1a1a1a", display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ background: "rgba(95, 46, 234, 0.1)", padding: 8, borderRadius: 8, display: "flex" }}>
-                <Globe size={18} style={{ color: "#5f2eea" }} />
-              </div>
-              Add Language
-            </Title>
-          </div>
-          <Row gutter={24}>
-            <Col xs={24} md={12}>
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <CommonInputField
-                  label="Language"
-                  value={newLangName}
-                  placeholder="e.g. English, French, Hindi, Spanish"
-                  onChange={(e) => setNewLangName(e.target.value)}
-                />
-              </div>
-            </Col>
-            <Col xs={24} md={12}>
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <CommonSelectField
-                  label="Proficiency"
-                  value={newLangProf}
-                  options={[
-                    { value: "Native", label: "Native / Bilingual" },
-                    { value: "Fluent", label: "Fluent" },
-                    { value: "Professional", label: "Professional Working" },
-                    { value: "Basic", label: "Elementary / Basic" },
-                  ]}
-                  onChange={(val) => setNewLangProf(val)}
-                />
-              </div>
-            </Col>
-          </Row>
-          <div style={{ marginTop: 24, display: "flex", justifyContent: "flex-end" }}>
-            <Button
-              type="primary"
-              size="large"
-              onClick={() => {
-                if (!newLangName.trim()) {
-                  message.warning("Please enter a language name");
-                  return;
-                }
-                const entry = `${newLangName.trim()} (${newLangProf})`;
-                const updated = [...languages, entry];
-                handleSaveLanguages(updated, true);
-                setNewLangName("");
-              }}
-              style={{ background: "#5f2eea", borderRadius: 8, padding: "0 32px", fontWeight: 600, boxShadow: "0 4px 12px rgba(95, 46, 234, 0.2)", display: "flex", alignItems: "center", gap: 8 }}
-            >
-              <Plus size={18} /> Add Language
-            </Button>
-          </div>
-        </div>
-      </div>
-    ),
-
-    additional: () => (
-      <div>
-        <Title level={4}>Additional Information</Title>
-        <Text type="secondary">
-          Customize your key strengths, personal interests, and extra notes about yourself.
-        </Text>
-        <Divider style={{ margin: "16px 0" }} />
-
-        <div style={{ background: "#ffffff", borderRadius: 16, padding: "32px", border: "1px solid #e8e8e8", boxShadow: "0 8px 24px rgba(0,0,0,0.04)" }}>
-          {/* Key Strengths */}
-          <div style={{ marginBottom: 32 }}>
-            <Text strong style={{ display: "block", marginBottom: 12, fontSize: 15, color: "#1a1a1a" }}>
-              Key Strengths
-            </Text>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
-              {additionalInfo?.strengths?.map((str, idx) => (
-                <Tag
-                  key={idx}
-                  closable
-                  onClose={() => {
-                    const updatedStr = additionalInfo.strengths.filter((_, i) => i !== idx);
-                    handleSaveAdditionalInfo({ ...additionalInfo, strengths: updatedStr }, false);
-                  }}
-                  style={{ padding: "6px 12px", borderRadius: 14, fontSize: 13, background: "#f1f5f9", border: "1px solid #cbd5e1", color: "#1e293b" }}
+                <Button
+                  type="primary"
+                  onClick={handleAddAccomplishmentItem}
+                  className="acc-drawer-add-btn"
                 >
-                  {str}
-                </Tag>
-              ))}
+                  <Plus size={16} />
+                  <span>Add</span>
+                </Button>
+              </div>
             </div>
-            <div style={{ display: "flex", gap: 12 }}>
-              <div style={{ flex: 1 }}>
+          </div>
+        </div>
+      );
+    },
+
+    languages: () => {
+      const parseLanguageEntry = (lang) => {
+        if (typeof lang === "object" && lang !== null) {
+          return {
+            name: lang.name || lang.language || "",
+            proficiency: lang.proficiency || "",
+          };
+        }
+        const raw = String(lang || "").trim();
+        const match = raw.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+        if (match) {
+          return { name: match[1].trim(), proficiency: match[2].trim() };
+        }
+        return { name: raw, proficiency: "" };
+      };
+
+      const getProfBadgeClass = (prof) => {
+        const p = String(prof || "").toLowerCase();
+        if (p.includes("advanced") || p.includes("native") || p.includes("bilingual")) return "native";
+        if (p.includes("fluent")) return "fluent";
+        if (p.includes("professional")) return "professional";
+        if (p.includes("intermediate") || p.includes("conversational")) return "intermediate";
+        return "basic";
+      };
+
+      const isEnglishInput = newLangName.trim().toLowerCase() === "english";
+      const proficiencyOptions = [
+        ...(isEnglishInput ? [{ value: "No English", label: "No English" }] : []),
+        { value: "Basic", label: "Basic" },
+        { value: "Conversational", label: "Conversational" },
+        { value: "Intermediate", label: "Intermediate" },
+        { value: "Advanced", label: "Advanced" },
+      ];
+
+      const handleAddLanguageItem = () => {
+        if (!newLangName.trim()) {
+          message.warning("Please enter a language name");
+          return;
+        }
+        const safeProf =
+          newLangProf === "No English" && !isEnglishInput ? "Basic" : newLangProf;
+        const entry = `${newLangName.trim()} (${safeProf})`;
+        const updated = [...languages, entry];
+        handleSaveLanguages(updated, true);
+        setNewLangName("");
+      };
+
+      return (
+        <div className="acc-drawer-container">
+          <p className="acc-drawer-subtitle">
+            Highlight the languages you can speak, read, and write in professional settings.
+          </p>
+
+          {/* Existing Languages */}
+          <div className="acc-drawer-section">
+            <div className="acc-drawer-section-header">
+              <span className="acc-drawer-section-title">Added Languages</span>
+              <span className="acc-drawer-count">{languages?.length || 0}</span>
+            </div>
+
+            {languages && languages.length > 0 ? (
+              <div className="lang-drawer-grid">
+                {languages.map((lang, idx) => {
+                  const { name, proficiency } = parseLanguageEntry(lang);
+                  const badgeClass = getProfBadgeClass(proficiency);
+                  return (
+                    <div key={idx} className="lang-drawer-card">
+                      <div className="lang-drawer-card-info">
+                        <span className="lang-drawer-card-name">{name}</span>
+                        {proficiency && (
+                          <span className={`lang-drawer-badge ${badgeClass}`}>
+                            {proficiency}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="acc-drawer-delete-btn"
+                        aria-label={`Remove ${name}`}
+                        title="Remove"
+                        onClick={() => {
+                          const updated = languages.filter((_, i) => i !== idx);
+                          handleSaveLanguages(updated, false);
+                        }}
+                      >
+                        <X size={15} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="acc-drawer-empty">
+                <Globe size={18} className="acc-drawer-empty-icon" />
+                <span>No languages added yet. Add your first language below.</span>
+              </div>
+            )}
+          </div>
+
+          {/* Add Language Form */}
+          <div className="acc-drawer-form-card">
+            <div className="acc-drawer-form-header">
+              <div className="acc-drawer-form-icon">
+                <Globe size={16} />
+              </div>
+              <span className="acc-drawer-form-title">Add Language</span>
+            </div>
+
+            <div className="lang-drawer-form-row">
+              <div className="lang-drawer-field lang-drawer-field-name">
+                <label className="acc-drawer-field-label">Language</label>
+                <div className="acc-drawer-input-wrap">
+                  <CommonInputField
+                    label=""
+                    value={newLangName}
+                    placeholder="e.g. English, French, Hindi, Spanish"
+                    onChange={(e) => setNewLangName(e.target.value)}
+                    onPressEnter={handleAddLanguageItem}
+                  />
+                </div>
+              </div>
+
+              <div className="lang-drawer-field lang-drawer-field-prof">
+                <label className="acc-drawer-field-label">Proficiency</label>
+                <div className="acc-drawer-input-wrap">
+                  <CommonSelectField
+                    label=""
+                    value={
+                      newLangProf === "No English" && !isEnglishInput
+                        ? "Basic"
+                        : newLangProf
+                    }
+                    placement="bottomLeft"
+                    options={proficiencyOptions}
+                    onChange={(val) => setNewLangProf(val)}
+                  />
+                </div>
+              </div>
+
+              <Button
+                type="primary"
+                onClick={handleAddLanguageItem}
+                className="acc-drawer-add-btn lang-drawer-submit-btn"
+              >
+                <Plus size={16} />
+                <span>Add</span>
+              </Button>
+            </div>
+          </div>
+        </div>
+      );
+    },
+
+    additional: () => {
+      const strengthsList = Array.isArray(additionalInfo?.strengths)
+        ? additionalInfo.strengths
+        : [];
+      const interestsList = Array.isArray(additionalInfo?.interests)
+        ? additionalInfo.interests
+        : [];
+      const aboutMeNotes = additionalInfo?.about_me || "";
+
+      const handleAddStrength = () => {
+        const trimmed = newStrength.trim();
+        if (!trimmed) {
+          message.warning("Please enter a strength");
+          return;
+        }
+        const updatedStr = [...strengthsList, trimmed];
+        handleSaveAdditionalInfo({ ...additionalInfo, strengths: updatedStr }, false);
+        setNewStrength("");
+      };
+
+      const handleAddInterest = () => {
+        const trimmed = newInterest.trim();
+        if (!trimmed) {
+          message.warning("Please enter an interest");
+          return;
+        }
+        const updatedInt = [...interestsList, trimmed];
+        handleSaveAdditionalInfo({ ...additionalInfo, interests: updatedInt }, false);
+        setNewInterest("");
+      };
+
+      return (
+        <div className="acc-drawer-container addl-drawer-container">
+          <p className="acc-drawer-subtitle">
+            Customize your key strengths, personal interests, and extra notes about yourself.
+          </p>
+
+          {/* Key Strengths */}
+          <div className="addl-drawer-card">
+            <div className="addl-drawer-card-header">
+              <div className="addl-drawer-card-title-wrap">
+                <span className="addl-drawer-icon purple">
+                  <Sparkles size={15} />
+                </span>
+                <span className="addl-drawer-card-title">Key Strengths</span>
+              </div>
+              <span className="acc-drawer-count">{strengthsList.length}</span>
+            </div>
+
+            {strengthsList.length > 0 ? (
+              <div className="addl-drawer-chips">
+                {strengthsList.map((str, idx) => (
+                  <span key={idx} className="addl-drawer-chip strength">
+                    <span>{str}</span>
+                    <button
+                      type="button"
+                      className="addl-drawer-chip-remove"
+                      aria-label={`Remove ${str}`}
+                      onClick={() => {
+                        const updatedStr = strengthsList.filter((_, i) => i !== idx);
+                        handleSaveAdditionalInfo({ ...additionalInfo, strengths: updatedStr }, false);
+                      }}
+                    >
+                      <X size={13} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="addl-drawer-empty-hint">
+                No strengths added yet. Add traits like Problem Solving or Leadership.
+              </p>
+            )}
+
+            <div className="acc-drawer-input-row">
+              <div className="acc-drawer-input-wrap">
                 <CommonInputField
+                  label=""
                   value={newStrength}
                   placeholder="Add a strength (e.g. Critical Thinking)"
                   onChange={(e) => setNewStrength(e.target.value)}
+                  onPressEnter={handleAddStrength}
                 />
               </div>
               <Button
                 type="primary"
-                size="large"
-                style={{ background: "#5f2eea", borderRadius: 8, fontWeight: 500 }}
-                onClick={() => {
-                  if (!newStrength.trim()) return;
-                  const updatedStr = [...(additionalInfo?.strengths || []), newStrength.trim()];
-                  handleSaveAdditionalInfo({ ...additionalInfo, strengths: updatedStr }, false);
-                  setNewStrength("");
-                }}
+                className="acc-drawer-add-btn"
+                onClick={handleAddStrength}
               >
-                Add
+                <Plus size={16} />
+                <span>Add</span>
               </Button>
             </div>
           </div>
 
-          {/* Interests */}
-          <div style={{ marginBottom: 32 }}>
-            <Text strong style={{ display: "block", marginBottom: 12, fontSize: 15, color: "#1a1a1a" }}>
-              Interests & Passions
-            </Text>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
-              {additionalInfo?.interests?.map((int, idx) => (
-                <Tag
-                  key={idx}
-                  closable
-                  onClose={() => {
-                    const updatedInt = additionalInfo.interests.filter((_, i) => i !== idx);
-                    handleSaveAdditionalInfo({ ...additionalInfo, interests: updatedInt }, false);
-                  }}
-                  style={{ padding: "6px 12px", borderRadius: 14, fontSize: 13, background: "#f1f5f9", border: "1px solid #cbd5e1", color: "#1e293b" }}
-                >
-                  {int}
-                </Tag>
-              ))}
+          {/* Interests & Passions */}
+          <div className="addl-drawer-card">
+            <div className="addl-drawer-card-header">
+              <div className="addl-drawer-card-title-wrap">
+                <span className="addl-drawer-icon orange">
+                  <TrendingUp size={15} />
+                </span>
+                <span className="addl-drawer-card-title">Interests & Passions</span>
+              </div>
+              <span className="addl-drawer-count-orange">{interestsList.length}</span>
             </div>
-            <div style={{ display: "flex", gap: 12 }}>
-              <div style={{ flex: 1 }}>
+
+            {interestsList.length > 0 ? (
+              <div className="addl-drawer-chips">
+                {interestsList.map((item, idx) => (
+                  <span key={idx} className="addl-drawer-chip interest">
+                    <span>{item}</span>
+                    <button
+                      type="button"
+                      className="addl-drawer-chip-remove"
+                      aria-label={`Remove ${item}`}
+                      onClick={() => {
+                        const updatedInt = interestsList.filter((_, i) => i !== idx);
+                        handleSaveAdditionalInfo({ ...additionalInfo, interests: updatedInt }, false);
+                      }}
+                    >
+                      <X size={13} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="addl-drawer-empty-hint">
+                No interests added yet. Add topics like Open Source or UI/UX Design.
+              </p>
+            )}
+
+            <div className="acc-drawer-input-row">
+              <div className="acc-drawer-input-wrap">
                 <CommonInputField
+                  label=""
                   value={newInterest}
                   placeholder="Add an interest (e.g. Open Source, Cloud Architecture)"
                   onChange={(e) => setNewInterest(e.target.value)}
+                  onPressEnter={handleAddInterest}
                 />
               </div>
               <Button
                 type="primary"
-                size="large"
-                style={{ background: "#5f2eea", borderRadius: 8, fontWeight: 500 }}
-                onClick={() => {
-                  if (!newInterest.trim()) return;
-                  const updatedInt = [...(additionalInfo?.interests || []), newInterest.trim()];
-                  handleSaveAdditionalInfo({ ...additionalInfo, interests: updatedInt }, false);
-                  setNewInterest("");
-                }}
+                className="acc-drawer-add-btn"
+                onClick={handleAddInterest}
               >
-                Add
+                <Plus size={16} />
+                <span>Add</span>
               </Button>
             </div>
           </div>
 
-          {/* About Me */}
-          <div>
-            <Text strong style={{ display: "block", marginBottom: 12, fontSize: 15, color: "#1a1a1a" }}>
-              About Me Notes
-            </Text>
-            <CommonTextArea
-              value={additionalInfo?.about_me || ""}
-              placeholder="Tell recruiters a bit about yourself, hobbies, or what drives you..."
-              onChange={(e) => {
-                setAdditionalInfo({ ...additionalInfo, about_me: e.target.value });
-              }}
-              rows={4}
-            />
+          {/* About Me Notes */}
+          <div className="addl-drawer-card">
+            <div className="addl-drawer-card-header">
+              <div className="addl-drawer-card-title-wrap">
+                <span className="addl-drawer-icon slate">
+                  <FileText size={15} />
+                </span>
+                <span className="addl-drawer-card-title">About Me Notes</span>
+              </div>
+              <span className="addl-drawer-char-count">{aboutMeNotes.length} chars</span>
+            </div>
+
+            <div className="addl-drawer-textarea">
+              <CommonTextArea
+                value={aboutMeNotes}
+                placeholder="Tell recruiters a bit about yourself, hobbies, or what drives you..."
+                onChange={(e) => {
+                  setAdditionalInfo({ ...additionalInfo, about_me: e.target.value });
+                }}
+                rows={4}
+              />
+            </div>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 24, paddingTop: 24, borderTop: "1px solid #f0f0f0" }}>
+          <div className="addl-drawer-footer">
             <Button
               type="primary"
-              size="large"
-              style={{ background: "#5f2eea", borderRadius: 8, padding: "0 32px", fontWeight: 600, boxShadow: "0 4px 12px rgba(95, 46, 234, 0.2)" }}
+              className="addl-drawer-save-btn"
               onClick={() => handleSaveAdditionalInfo(additionalInfo, true)}
             >
               Save Additional Info
             </Button>
           </div>
         </div>
-      </div>
-    ),
+      );
+    },
   };
   //////////////////////////////////////////////////
 
@@ -5523,7 +5886,7 @@ export default function MainProfile() {
                   <div className="resume-subtitle">Active resume uploaded and attached to profile</div>
                   <div className="resume-file-box">
                     <div className="resume-file-left">
-                      <span className="pdf-badge">
+                      <span className={`pdf-badge ${typeof isResume === "string" && (isResume.toLowerCase().endsWith(".docx") || isResume.toLowerCase().endsWith(".doc") || isResume.includes("wordprocessingml") || isResume.includes("msword")) ? "is-doc" : ""}`}>
                         {typeof isResume === "string" && (isResume.toLowerCase().endsWith(".docx") || isResume.toLowerCase().endsWith(".doc") || isResume.includes("wordprocessingml") || isResume.includes("msword")) ? "DOC" : "PDF"}
                       </span>
                       <div>
@@ -5707,7 +6070,6 @@ export default function MainProfile() {
                                 )}
                                 <span
                                   className="section-edit-pencil"
-                                  style={{ opacity: 0.8, cursor: "pointer" }}
                                   onClick={() => handleEditCompany(comp)}
                                   title="Edit this experience"
                                 >
@@ -5722,8 +6084,7 @@ export default function MainProfile() {
                                   okButtonProps={{ danger: true }}
                                 >
                                   <span
-                                    className="section-edit-pencil"
-                                    style={{ opacity: 0.8, cursor: "pointer", color: "#ef4444" }}
+                                    className="section-edit-pencil is-danger"
                                     title="Remove this experience"
                                   >
                                     <Trash2 size={13} />
@@ -5743,7 +6104,7 @@ export default function MainProfile() {
                               </div>
                             </div>
                             {desc && (
-                              <p className="experience-desc-text" style={{ fontSize: 13, color: "#475569", marginTop: 8, lineHeight: 1.5 }}>
+                              <p className="experience-desc-text">
                                 {desc}
                               </p>
                             )}
@@ -5817,7 +6178,6 @@ export default function MainProfile() {
                           {grade && <span className="education-badge">CGPA/Marks: {grade}</span>}
                           <span
                             className="section-edit-pencil"
-                            style={{ opacity: 0.8, cursor: "pointer" }}
                             onClick={() => handleEditEducationItem(edu)}
                             title="Edit this education"
                           >
@@ -5832,8 +6192,7 @@ export default function MainProfile() {
                             okButtonProps={{ danger: true }}
                           >
                             <span
-                              className="section-edit-pencil"
-                              style={{ opacity: 0.8, cursor: "pointer", color: "#ef4444" }}
+                              className="section-edit-pencil is-danger"
                               title="Remove this education"
                             >
                               <Trash2 size={13} />
@@ -5916,7 +6275,6 @@ export default function MainProfile() {
                             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                               <span
                                 className="section-edit-pencil"
-                                style={{ opacity: 0.8, cursor: "pointer" }}
                                 onClick={() => handleEditProjectItem(proj)}
                                 title="Edit this project"
                               >
@@ -5931,8 +6289,7 @@ export default function MainProfile() {
                                 okButtonProps={{ danger: true }}
                               >
                                 <span
-                                  className="section-edit-pencil"
-                                  style={{ opacity: 0.8, cursor: "pointer", color: "#ef4444" }}
+                                  className="section-edit-pencil is-danger"
                                   title="Remove this project"
                                 >
                                   <Trash2 size={13} />
@@ -6107,12 +6464,34 @@ export default function MainProfile() {
               {languages && languages.length > 0 ? (
                 <div className="languages-wrap">
                   {languages.map((item, idx) => {
-                    const langName = typeof item === "string" ? item : item.language;
-                    const prof = typeof item === "object" && item.proficiency ? ` (${item.proficiency})` : "";
+                    let langName = "";
+                    let prof = "";
+                    if (typeof item === "string") {
+                      const m = item.trim().match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+                      langName = m ? m[1].trim() : item.trim();
+                      prof = m ? m[2].trim() : "";
+                    } else if (item && typeof item === "object") {
+                      langName = item.name || item.language || "";
+                      prof = item.proficiency || "";
+                    }
+                    const pLower = String(prof).toLowerCase();
+                    const badgeClass =
+                      pLower.includes("advanced") || pLower.includes("native") || pLower.includes("bilingual")
+                        ? "native"
+                        : pLower.includes("fluent")
+                          ? "fluent"
+                          : pLower.includes("professional")
+                            ? "professional"
+                            : pLower.includes("intermediate") || pLower.includes("conversational")
+                              ? "intermediate"
+                              : "basic";
                     return (
-                      <span key={idx} className="language-pill">
-                        {langName}{prof}
-                      </span>
+                      <div key={idx} className="language-pill">
+                        <span className="language-pill-name">{langName}</span>
+                        {prof && (
+                          <span className={`lang-drawer-badge ${badgeClass}`}>{prof}</span>
+                        )}
+                      </div>
                     );
                   })}
                 </div>
@@ -6139,162 +6518,197 @@ export default function MainProfile() {
           <div className="profile-col-right">
 
             {/* 1. Profile Completeness Card */}
-            <div className="section-card">
-              <div className="completeness-top">
-                <div className="donut-chart-wrap">
-                  <svg className="donut-svg" viewBox="0 0 60 60">
-                    <circle className="donut-track" cx="30" cy="30" r="24" />
-                    <circle
-                      className="donut-bar"
-                      cx="30"
-                      cy="30"
-                      r="24"
-                      style={{ strokeDashoffset: profileDonutOffset }}
-                    />
-                  </svg>
-                  <div className="donut-center-text">{profileCompletionPercentage}%</div>
-                </div>
-                <div className="completeness-header-text">
-                  <h4>Profile completeness</h4>
-                  <span>
-                    {profileCompletionPercentage === 100
-                      ? "All completed!"
-                      : profileCompletionPercentage >= 70
-                        ? "Great progress!"
-                        : "Complete your profile"}
-                  </span>
-                </div>
-              </div>
+            {(() => {
+              const isComplete = profileCompletionPercentage === 100;
+              const completedCount = completenessChecks.filter((c) => c.done).length;
+              const totalCount = completenessChecks.length;
+              const doneLabels = {
+                basic: "Basic information",
+                about: "Profile summary",
+                resume: "Resume uploaded",
+                skills: "Key skills",
+                experience: "Work experience",
+                education: "Education",
+                projects: "Projects",
+                certifications: "Certifications",
+              };
 
-              <div className="checklist-list">
-                {completenessChecks.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className={`checklist-item ${item.done ? "is-done" : "is-todo"}`}
-                    style={{ cursor: "pointer" }}
-                    onClick={() => handleOpenCompletenessSection(item.key)}
-                    title={`Click to ${item.done ? "update" : "add"} ${item.label}`}
-                  >
-                    {item.done ? (
-                      <CheckCircle2 size={15} className="check-done-icon" />
-                    ) : (
-                      <div className="check-todo-dot" />
-                    )}
-                    <span className="checklist-label-text" style={{ color: item.done ? "#1e293b" : "#475569" }}>
-                      {item.label}
-                    </span>
-                    {!item.done && (
-                      <span className="checklist-add-badge">
-                        + Add
+              return (
+                <div className="section-card completeness-card">
+                  <div className="completeness-top">
+                    <div className="donut-chart-wrap">
+                      <svg className="donut-svg" viewBox="0 0 60 60">
+                        <circle className="donut-track" cx="30" cy="30" r="24" />
+                        <circle
+                          className={`donut-bar ${isComplete ? "is-complete" : ""}`}
+                          cx="30"
+                          cy="30"
+                          r="24"
+                          style={{ strokeDashoffset: profileDonutOffset }}
+                        />
+                      </svg>
+                      <div className={`donut-center-text ${isComplete ? "is-complete" : ""}`}>
+                        {profileCompletionPercentage}%
+                      </div>
+                    </div>
+                    <div className="completeness-header-text">
+                      <h4>Profile completeness</h4>
+                      <span className={`completeness-status ${isComplete ? "is-complete" : ""}`}>
+                        {isComplete
+                          ? `All ${totalCount} completed`
+                          : `${completedCount} of ${totalCount} completed`}
                       </span>
-                    )}
+                    </div>
                   </div>
-                ))}
-              </div>
 
-              {profileCompletionPercentage < 100 && (
-                <div className="completeness-hr-tip">
-                  <Sparkles size={13} className="hr-tip-icon" />
-                  <span>
-                    <strong>HR Insight:</strong> 100% complete profiles get 3x more recruiter views & direct calls.
-                  </span>
+                  <div className="checklist-list">
+                    {completenessChecks.map((item, idx) => (
+                      <button
+                        key={item.key || idx}
+                        type="button"
+                        className={`checklist-item ${item.done ? "is-done" : "is-todo"}`}
+                        onClick={() => handleOpenCompletenessSection(item.key)}
+                        title={`Click to ${item.done ? "update" : "add"} ${item.label}`}
+                      >
+                        <span className={`checklist-status-icon ${item.done ? "is-done" : "is-todo"}`}>
+                          {item.done ? (
+                            <CheckCircle2 size={14} strokeWidth={2.2} />
+                          ) : (
+                            <span className="check-todo-dot" />
+                          )}
+                        </span>
+                        <span className="checklist-label-text">
+                          {item.done ? doneLabels[item.key] || item.label : item.label}
+                        </span>
+                        {item.done ? (
+                          <span className="checklist-edit-hint">Edit</span>
+                        ) : (
+                          <span className="checklist-add-badge">+ Add</span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+
+                  {!isComplete && (
+                    <div className="completeness-hr-tip">
+                      <Sparkles size={13} className="hr-tip-icon" />
+                      <span>
+                        <strong>HR Insight:</strong> 100% complete profiles get 3x more recruiter views & direct calls.
+                      </span>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    className={`btn-improve-profile ${isComplete ? "is-complete" : ""}`}
+                    onClick={() => {
+                      const firstIncomplete = completenessChecks.find((c) => !c.done);
+                      if (firstIncomplete) {
+                        handleOpenCompletenessSection(firstIncomplete.key);
+                      } else {
+                        setActiveTab("basic");
+                        showDrawer();
+                      }
+                    }}
+                  >
+                    {isComplete ? "Update Profile" : "Improve Profile"}
+                  </button>
                 </div>
-              )}
-
-              <button
-                type="button"
-                className="btn-improve-profile"
-                style={{ marginTop: 14 }}
-                onClick={() => {
-                  const firstIncomplete = completenessChecks.find((c) => !c.done);
-                  if (firstIncomplete) {
-                    handleOpenCompletenessSection(firstIncomplete.key);
-                  } else {
-                    setActiveTab("basic");
-                    showDrawer();
-                  }
-                }}
-              >
-                {profileCompletionPercentage === 100 ? "Update Profile" : "Improve Profile"}
-              </button>
-            </div>
+              );
+            })()}
 
             {/* 2. Personal Details Card */}
-            <div className="section-card">
-              <div className="section-card-header">
-                <div className="section-title-wrap">
-                  <User size={16} className="section-header-icon" />
-                  <h3 className="section-title">Personal Details</h3>
-                </div>
-                <span
-                  className="section-edit-pencil"
-                  onClick={() => {
-                    setActiveTab("basic");
-                    showDrawer();
-                  }}
-                  title="Edit Personal Details"
-                >
-                  <MdEdit size={14} />
-                </span>
-              </div>
+            {(() => {
+              const formatDob = (raw) => {
+                if (!raw) return "";
+                const datePart = String(raw).includes("T") ? String(raw).split("T")[0] : String(raw).trim();
+                const match = datePart.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                if (!match) return datePart;
+                const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                const monthIdx = parseInt(match[2], 10) - 1;
+                if (monthIdx < 0 || monthIdx > 11) return datePart;
+                return `${match[3]} ${months[monthIdx]} ${match[1]}`;
+              };
 
-              <div className="detail-list">
-                <div className="detail-item">
-                  <div className="detail-label">
-                    <User size={13} />
-                    <span>Full Name</span>
+              const gLower = String(gender || "").toLowerCase();
+              const genderIcon = gLower === "male"
+                ? <IoIosMale size={14} />
+                : gLower === "female"
+                  ? <IoFemaleOutline size={14} />
+                  : <PiGenderIntersex size={14} />;
+
+              const rows = [
+                {
+                  key: "name",
+                  label: "Full Name",
+                  icon: <User size={13} />,
+                  value: fname ? `${fname} ${lname || ""}`.trim() : "",
+                },
+                {
+                  key: "dob",
+                  label: "Date of Birth",
+                  icon: <Calendar size={13} />,
+                  value: formatDob(dob),
+                },
+                {
+                  key: "gender",
+                  label: "Gender",
+                  icon: genderIcon,
+                  value: gender || "",
+                },
+                {
+                  key: "marital",
+                  label: "Marital Status",
+                  icon: <Award size={13} />,
+                  value: maritalStatus || "",
+                },
+                {
+                  key: "location",
+                  label: "Location",
+                  icon: <MapPin size={13} />,
+                  value: location && location !== "N/A" ? location : "",
+                },
+              ];
+
+              return (
+                <div className="section-card pd-card">
+                  <div className="section-card-header pd-card-header">
+                    <div className="section-title-wrap">
+                      <User size={16} className="section-header-icon" />
+                      <h3 className="section-title">Personal Details</h3>
+                    </div>
+                    <button
+                      type="button"
+                      className="pd-edit-btn"
+                      onClick={() => {
+                        setActiveTab("basic");
+                        showDrawer();
+                      }}
+                      title="Edit Personal Details"
+                      aria-label="Edit Personal Details"
+                    >
+                      <MdEdit size={14} />
+                    </button>
                   </div>
-                  <div className="detail-value">
-                    {fname ? `${fname} ${lname || ""}` : <span className="empty-placeholder-text">Not specified</span>}
+
+                  <div className="pd-rows">
+                    {rows.map((row) => (
+                      <div key={row.key} className="pd-row">
+                        <div className="pd-row-label">
+                          <span className="pd-row-icon" aria-hidden="true">
+                            {row.icon}
+                          </span>
+                          <span>{row.label}</span>
+                        </div>
+                        <div className="pd-row-value">
+                          {row.value || <span className="empty-placeholder-text">Not specified</span>}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
-
-                <div className="detail-item">
-                  <div className="detail-label">
-                    <Calendar size={13} />
-                    <span>Date of Birth</span>
-                  </div>
-                  <div className="detail-value">
-                    {dob ? (
-                      dob.includes("T") ? dob.split("T")[0] : dob
-                    ) : (
-                      <span className="empty-placeholder-text">Not specified</span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="detail-item">
-                  <div className="detail-label">
-                    <User size={13} />
-                    <span>Gender</span>
-                  </div>
-                  <div className="detail-value">
-                    {gender || <span className="empty-placeholder-text">Not specified</span>}
-                  </div>
-                </div>
-
-                <div className="detail-item">
-                  <div className="detail-label">
-                    <Award size={13} />
-                    <span>Marital Status</span>
-                  </div>
-                  <div className="detail-value">
-                    {maritalStatus || <span className="empty-placeholder-text">Not specified</span>}
-                  </div>
-                </div>
-
-                <div className="detail-item">
-                  <div className="detail-label">
-                    <MapPin size={13} />
-                    <span>Location</span>
-                  </div>
-                  <div className="detail-value">
-                    {location && location !== "N/A" ? location : <span className="empty-placeholder-text">Not specified</span>}
-                  </div>
-                </div>
-
-              </div>
-            </div>
+              );
+            })()}
 
             {/* 3. Career Preferences Card */}
             <div className="section-card">
@@ -6541,6 +6955,48 @@ export default function MainProfile() {
                           <ExternalLink size={13} />
                         </a>
                       )}
+                      {fb && (
+                        <a
+                          href={fb.startsWith("http") ? fb : `https://${fb}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="social-link-item"
+                        >
+                          <div className="social-left-part">
+                            <FaFacebookF size={14} color="#1877f2" />
+                            <span>{fb.replace(/^https?:\/\//, "")}</span>
+                          </div>
+                          <ExternalLink size={13} />
+                        </a>
+                      )}
+                      {drb && (
+                        <a
+                          href={drb.startsWith("http") ? drb : `https://${drb}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="social-link-item"
+                        >
+                          <div className="social-left-part">
+                            <FaDribbble size={14} color="#ea4c89" />
+                            <span>{drb.replace(/^https?:\/\//, "")}</span>
+                          </div>
+                          <ExternalLink size={13} />
+                        </a>
+                      )}
+                      {beh && (
+                        <a
+                          href={beh.startsWith("http") ? beh : `https://${beh}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="social-link-item"
+                        >
+                          <div className="social-left-part">
+                            <FaBehance size={14} color="#1769ff" />
+                            <span>{beh.replace(/^https?:\/\//, "")}</span>
+                          </div>
+                          <ExternalLink size={13} />
+                        </a>
+                      )}
                     </div>
                   ) : (
                     <div className="empty-profile-section">
@@ -6611,7 +7067,7 @@ export default function MainProfile() {
                           <div className="info-subheading" style={{ marginTop: strengths.length > 0 ? 12 : 0 }}>Interests</div>
                           <div className="info-pills-wrap">
                             {interests.map((item, idx) => (
-                              <span key={idx} className="info-pill">
+                              <span key={idx} className="info-pill is-interest">
                                 {typeof item === "string" ? item.trim() : item}
                               </span>
                             ))}
@@ -6646,49 +7102,66 @@ export default function MainProfile() {
             })()}
 
             {/* 6. Availability Card */}
-            <div className="section-card">
-              <div className="section-card-header">
-                <div className="section-title-wrap">
-                  <Clock size={16} className="section-header-icon" />
-                  <h3 className="section-title">Availability</h3>
-                </div>
-                <span
-                  className="section-edit-pencil"
-                  onClick={() => {
-                    setActiveTab("preferences");
-                    showDrawer();
-                  }}
-                  title="Edit Availability"
-                >
-                  <MdEdit size={14} />
-                </span>
-              </div>
+            {(() => {
+              const formatAvailDate = (raw) => {
+                if (!raw) return "";
+                const datePart = String(raw).includes("T") ? String(raw).split("T")[0] : String(raw).trim();
+                const match = datePart.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                if (!match) return datePart;
+                const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                const mIdx = parseInt(match[2], 10) - 1;
+                if (mIdx < 0 || mIdx > 11) return datePart;
+                return `${match[3]} ${months[mIdx]} ${match[1]}`;
+              };
 
-              <div className="detail-list">
-                <div className="detail-item">
-                  <div className="detail-label">
-                    <Clock size={13} />
-                    <span>Notice Period</span>
+              return (
+                <div className="section-card pd-card">
+                  <div className="section-card-header pd-card-header">
+                    <div className="section-title-wrap">
+                      <Clock size={16} className="section-header-icon" />
+                      <h3 className="section-title">Availability</h3>
+                    </div>
+                    <button
+                      type="button"
+                      className="pd-edit-btn"
+                      onClick={() => {
+                        setActiveTab("preferences");
+                        showDrawer();
+                      }}
+                      title="Edit Availability"
+                      aria-label="Edit Availability"
+                    >
+                      <MdEdit size={14} />
+                    </button>
                   </div>
-                  <div className="detail-value">
-                    {noticePeriod || <span className="empty-placeholder-text">Immediate / Not set</span>}
+
+                  <div className="pd-rows">
+                    <div className="pd-row">
+                      <div className="pd-row-label">
+                        <span className="pd-row-icon" aria-hidden="true">
+                          <Clock size={13} />
+                        </span>
+                        <span>Notice Period</span>
+                      </div>
+                      <div className="pd-row-value">
+                        {noticePeriod || <span className="empty-placeholder-text">Immediate / Not set</span>}
+                      </div>
+                    </div>
+                    <div className="pd-row">
+                      <div className="pd-row-label">
+                        <span className="pd-row-icon" aria-hidden="true">
+                          <Calendar size={13} />
+                        </span>
+                        <span>Available From</span>
+                      </div>
+                      <div className="pd-row-value">
+                        {availableFrom ? formatAvailDate(availableFrom) : <span className="empty-placeholder-text">Immediate / Not set</span>}
+                      </div>
+                    </div>
                   </div>
                 </div>
-                <div className="detail-item">
-                  <div className="detail-label">
-                    <Calendar size={13} />
-                    <span>Available From</span>
-                  </div>
-                  <div className="detail-value">
-                    {availableFrom ? (
-                      availableFrom.includes("T") ? availableFrom.split("T")[0] : availableFrom
-                    ) : (
-                      <span className="empty-placeholder-text">Immediate / Not set</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
+              );
+            })()}
 
             {/* 7. Profile Status & Account Management Card */}
             <div className="section-card">
@@ -6705,32 +7178,18 @@ export default function MainProfile() {
                 </Tag>
               </div>
 
-              <p style={{ fontSize: 12.5, color: "#64748b", lineHeight: 1.55, marginBottom: 14 }}>
+              <p className="status-card-desc">
                 {isProfileActive
                   ? "Your profile is currently active and discoverable by recruiters. You can temporarily pause visibility or permanently delete your account."
                   : `Your profile is temporarily deactivated${profileDeactivationReason ? ` (${profileDeactivationReason})` : ""} and hidden from recruiters.`}
               </p>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div className="status-card-actions">
                 {isProfileActive ? (
                   <button
                     type="button"
+                    className="status-btn deactivate"
                     onClick={() => setIsDeactivateModalOpen(true)}
-                    style={{
-                      width: "100%",
-                      padding: "9px 14px",
-                      borderRadius: 10,
-                      border: "1px solid #fed7aa",
-                      background: "#fff7ed",
-                      color: "#c2410c",
-                      fontSize: 13,
-                      fontWeight: 600,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 7,
-                      cursor: "pointer",
-                    }}
                   >
                     <PauseCircle size={15} />
                     <span>Temporarily Deactivate Profile</span>
@@ -6738,24 +7197,9 @@ export default function MainProfile() {
                 ) : (
                   <button
                     type="button"
+                    className="status-btn activate"
                     onClick={handleActivateProfile}
                     disabled={isActivatingProfile}
-                    style={{
-                      width: "100%",
-                      padding: "9px 14px",
-                      borderRadius: 10,
-                      border: "1px solid #86efac",
-                      background: "#16a34a",
-                      color: "#ffffff",
-                      fontSize: 13,
-                      fontWeight: 600,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 7,
-                      cursor: isActivatingProfile ? "not-allowed" : "pointer",
-                      opacity: isActivatingProfile ? 0.7 : 1,
-                    }}
                   >
                     <PlayCircle size={15} />
                     <span>{isActivatingProfile ? "Activating..." : "Activate Profile"}</span>
@@ -6764,22 +7208,8 @@ export default function MainProfile() {
 
                 <button
                   type="button"
+                  className="status-btn delete"
                   onClick={() => setIsDeleteModalOpen(true)}
-                  style={{
-                    width: "100%",
-                    padding: "9px 14px",
-                    borderRadius: 10,
-                    border: "1px solid #fecaca",
-                    background: "#fef2f2",
-                    color: "#dc2626",
-                    fontSize: 13,
-                    fontWeight: 600,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 7,
-                    cursor: "pointer",
-                  }}
                 >
                   <Trash2 size={15} />
                   <span>Delete Profile</span>

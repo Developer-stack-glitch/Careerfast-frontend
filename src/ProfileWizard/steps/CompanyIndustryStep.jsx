@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Spin } from 'antd';
-import { DownOutlined, UpOutlined } from '@ant-design/icons';
+import { DownOutlined, PlusOutlined, UpOutlined } from '@ant-design/icons';
 import { Building2, Search, X } from 'lucide-react';
 import { useProfile } from '../ProfileContext';
 import { getIndustryTypes } from '../../ApiService/action';
@@ -303,6 +303,16 @@ const CompanyIndustryStep = ({ onNext }) => {
                   setIsCompanyOpen(Boolean(val.trim()));
                   syncDraft({ companyName: val });
                 }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && companyName.trim()) {
+                    e.preventDefault();
+                    const trimmed = companyName.trim();
+                    const exact = companyResults.find(
+                      (name) => String(name || '').trim().toLowerCase() === trimmed.toLowerCase()
+                    );
+                    handleSelectCompany(exact || trimmed);
+                  }
+                }}
                 placeholder="e.g. Zoho, TCS, Infosys"
                 autoComplete="off"
                 className={`ob-input${companySelected ? ' ob-input--prefixed' : ''}`}
@@ -330,6 +340,33 @@ const CompanyIndustryStep = ({ onNext }) => {
 
             {isCompanyOpen && companyName.trim() && (
               <div className="ob-autocomplete-dropdown" role="listbox" aria-label="Company suggestions">
+                {!companyResults.some(
+                  (name) => String(name || '').trim().toLowerCase() === companyName.trim().toLowerCase()
+                ) && (
+                  <button
+                    type="button"
+                    role="option"
+                    onClick={() => handleSelectCompany(companyName.trim())}
+                    className={`ob-autocomplete-custom${
+                      companyResults.length > 0 ? ' ob-autocomplete-custom--divided-bottom' : ''
+                    }`}
+                  >
+                    <span className="ob-autocomplete-custom-icon" aria-hidden="true">
+                      <PlusOutlined />
+                    </span>
+                    <span className="ob-autocomplete-custom-text">
+                      <span className="ob-autocomplete-custom-title">
+                        Add &ldquo;{companyName.trim()}&rdquo;
+                      </span>
+                      <span className="ob-autocomplete-custom-sub">
+                        {companyResults.length === 0
+                          ? 'No matching company · Use as custom company'
+                          : 'Not in list · Use as custom company'}
+                      </span>
+                    </span>
+                  </button>
+                )}
+
                 {isSearchingCompany && companyResults.length === 0 ? (
                   <div className="ob-autocomplete-status" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <Spin size="small" />
@@ -388,6 +425,20 @@ const CompanyIndustryStep = ({ onNext }) => {
                     type="text"
                     value={industrySearch}
                     onChange={(e) => setIndustrySearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && industrySearch.trim()) {
+                        e.preventDefault();
+                        const trimmed = industrySearch.trim();
+                        const allItems = [
+                          ...(suggestedGroup?.items || []),
+                          ...filteredGroups.flatMap((g) => g.items),
+                        ];
+                        const exact = allItems.find(
+                          (item) => String(item || '').trim().toLowerCase() === trimmed.toLowerCase()
+                        );
+                        handleSelectIndustry(exact || trimmed);
+                      }
+                    }}
                     placeholder="Search industry"
                     className="ob-skill-search-input"
                     style={{ height: 42, fontSize: 13.5 }}
@@ -395,6 +446,32 @@ const CompanyIndustryStep = ({ onNext }) => {
                 </div>
 
                 <div className="ob-industry-scroll">
+                  {industrySearch.trim() &&
+                    !suggestedGroup?.items?.some(
+                      (i) => i.toLowerCase() === industrySearch.trim().toLowerCase()
+                    ) &&
+                    !filteredGroups.some((g) =>
+                      g.items.some((i) => i.toLowerCase() === industrySearch.trim().toLowerCase())
+                    ) && (
+                      <button
+                        type="button"
+                        onClick={() => handleSelectIndustry(industrySearch.trim())}
+                        className="ob-autocomplete-custom ob-autocomplete-custom--divided-bottom"
+                      >
+                        <span className="ob-autocomplete-custom-icon" aria-hidden="true">
+                          <PlusOutlined />
+                        </span>
+                        <span className="ob-autocomplete-custom-text">
+                          <span className="ob-autocomplete-custom-title">
+                            Add &ldquo;{industrySearch.trim()}&rdquo;
+                          </span>
+                          <span className="ob-autocomplete-custom-sub">
+                            Use as custom industry
+                          </span>
+                        </span>
+                      </button>
+                    )}
+
                   {suggestedGroup && (
                     <div>
                       <div className="ob-industry-section">Suggested</div>
@@ -435,17 +512,6 @@ const CompanyIndustryStep = ({ onNext }) => {
                         </div>
                       ))}
                     </div>
-                  )}
-
-                  {industrySearch.trim() && !suggestedGroup && filteredGroups.length === 0 && (
-                    <button
-                      type="button"
-                      onClick={() => handleSelectIndustry(industrySearch.trim())}
-                      className="ob-select-add-btn"
-                      style={{ marginTop: 8 }}
-                    >
-                      Use &ldquo;{industrySearch.trim()}&rdquo;
-                    </button>
                   )}
                 </div>
               </div>

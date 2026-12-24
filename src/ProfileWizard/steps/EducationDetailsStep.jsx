@@ -833,6 +833,16 @@ const EducationDetailsStep = ({ onNext, isLastStep = false }) => {
                         setIsCollegeMenuOpen(Boolean(val.trim()));
                         syncEduDraft({ college: val, institute_name: val });
                       }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && collegeName.trim()) {
+                          e.preventDefault();
+                          const trimmed = collegeName.trim();
+                          const exact = filteredColleges.find(
+                            (c) => String(c.name || '').trim().toLowerCase() === trimmed.toLowerCase()
+                          );
+                          handleCollegeSelect(exact || { name: trimmed });
+                        }
+                      }}
                       placeholder="e.g. Anna University"
                       autoComplete="off"
                       className="ob-input"
@@ -866,24 +876,6 @@ const EducationDetailsStep = ({ onNext, isLastStep = false }) => {
                           </div>
                         ) : (
                           <>
-                            {filteredColleges.map((item) => {
-                              const meta = [item.city, item.state].filter(Boolean).join(', ');
-                              return (
-                                <button
-                                  key={item.id || item.name}
-                                  type="button"
-                                  role="option"
-                                  onClick={() => handleCollegeSelect(item)}
-                                  className="ob-autocomplete-option"
-                                >
-                                  <span className="ob-autocomplete-option-name">{item.name}</span>
-                                  {meta && (
-                                    <span className="ob-autocomplete-option-meta">{meta}</span>
-                                  )}
-                                </button>
-                              );
-                            })}
-
                             {!filteredColleges.some(
                               (c) =>
                                 String(c.name || '').trim().toLowerCase() ===
@@ -897,7 +889,7 @@ const EducationDetailsStep = ({ onNext, isLastStep = false }) => {
                                 }
                                 className={`ob-autocomplete-custom${
                                   filteredColleges.length > 0
-                                    ? ' ob-autocomplete-custom--divided'
+                                    ? ' ob-autocomplete-custom--divided-bottom'
                                     : ''
                                 }`}
                               >
@@ -916,6 +908,24 @@ const EducationDetailsStep = ({ onNext, isLastStep = false }) => {
                                 </span>
                               </button>
                             )}
+
+                            {filteredColleges.map((item) => {
+                              const meta = [item.city, item.state].filter(Boolean).join(', ');
+                              return (
+                                <button
+                                  key={item.id || item.name}
+                                  type="button"
+                                  role="option"
+                                  onClick={() => handleCollegeSelect(item)}
+                                  className="ob-autocomplete-option"
+                                >
+                                  <span className="ob-autocomplete-option-name">{item.name}</span>
+                                  {meta && (
+                                    <span className="ob-autocomplete-option-meta">{meta}</span>
+                                  )}
+                                </button>
+                              );
+                            })}
                           </>
                         )}
                       </div>
@@ -935,7 +945,21 @@ const EducationDetailsStep = ({ onNext, isLastStep = false }) => {
                       setDegreeOpen(open);
                       if (!open) setDegreeSearch('');
                     }}
-                    onSearch={setDegreeSearch}
+                    onSearch={(val) => {
+                      setDegreeSearch(val);
+                      if (val.trim()) setDegreeOpen(true);
+                    }}
+                    onInputKeyDown={(e) => {
+                      if (e.key === 'Enter' && degreeSearch.trim()) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const trimmed = degreeSearch.trim();
+                        const exact = degreeOptions.find(
+                          (o) => String(o.label || '').trim().toLowerCase() === trimmed.toLowerCase()
+                        );
+                        handleDegreeChange(exact ? exact.value : trimmed);
+                      }
+                    }}
                     onChange={handleDegreeChange}
                     options={degreeOptions}
                     loading={isLoadingCourses}
@@ -945,18 +969,66 @@ const EducationDetailsStep = ({ onNext, isLastStep = false }) => {
                     classNames={{ popup: { root: 'ob-select-popup' } }}
                     showSearch
                     optionFilterProp="label"
+                    popupRender={(menu) => {
+                      const trimmed = degreeSearch.trim();
+                      const exactMatch =
+                        trimmed &&
+                        degreeOptions.some(
+                          (o) => String(o.label || '').trim().toLowerCase() === trimmed.toLowerCase()
+                        );
+                      const hasMatches =
+                        !trimmed ||
+                        degreeOptions.some((o) =>
+                          String(o.label || '').toLowerCase().includes(trimmed.toLowerCase())
+                        );
+                      if (!trimmed || exactMatch || !hasMatches) return menu;
+                      return (
+                        <>
+                          <button
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={handleAddCustomDegree}
+                            className="ob-autocomplete-custom ob-autocomplete-custom--divided-bottom"
+                          >
+                            <span className="ob-autocomplete-custom-icon" aria-hidden="true">
+                              <PlusOutlined />
+                            </span>
+                            <span className="ob-autocomplete-custom-text">
+                              <span className="ob-autocomplete-custom-title">
+                                Add &ldquo;{trimmed}&rdquo;
+                              </span>
+                              <span className="ob-autocomplete-custom-sub">
+                                Not in list · Use as custom degree
+                              </span>
+                            </span>
+                          </button>
+                          {menu}
+                        </>
+                      );
+                    }}
                     notFoundContent={
                       degreeSearch.trim() ? (
                         <button
                           type="button"
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={handleAddCustomDegree}
-                          className="ob-select-add-btn"
+                          className="ob-autocomplete-custom"
                         >
-                          <PlusOutlined />
-                          <span>Add &ldquo;{degreeSearch.trim()}&rdquo;</span>
+                          <span className="ob-autocomplete-custom-icon" aria-hidden="true">
+                            <PlusOutlined />
+                          </span>
+                          <span className="ob-autocomplete-custom-text">
+                            <span className="ob-autocomplete-custom-title">
+                              Add &ldquo;{degreeSearch.trim()}&rdquo;
+                            </span>
+                            <span className="ob-autocomplete-custom-sub">
+                              No matching degree found · Use as custom degree
+                            </span>
+                          </span>
                         </button>
-                      ) : null
+                      ) : (
+                        <div className="ob-autocomplete-status">No options</div>
+                      )
                     }
                   />
                 </div>
@@ -973,7 +1045,25 @@ const EducationDetailsStep = ({ onNext, isLastStep = false }) => {
                       setSpecOpen(open);
                       if (!open) setSpecSearch('');
                     }}
-                    onSearch={setSpecSearch}
+                    onSearch={(val) => {
+                      setSpecSearch(val);
+                      if (val.trim()) setSpecOpen(true);
+                    }}
+                    onInputKeyDown={(e) => {
+                      if (e.key === 'Enter' && specSearch.trim()) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const trimmed = specSearch.trim();
+                        const exact = specializationOptions.find(
+                          (o) => String(o.label || '').trim().toLowerCase() === trimmed.toLowerCase()
+                        );
+                        const chosen = exact ? exact.value : trimmed;
+                        setSpecialization(chosen);
+                        setSpecSearch('');
+                        setSpecOpen(false);
+                        syncEduDraft({ specialization: chosen });
+                      }
+                    }}
                     onChange={(val) => {
                       setSpecialization(val);
                       setSpecSearch('');
@@ -989,18 +1079,66 @@ const EducationDetailsStep = ({ onNext, isLastStep = false }) => {
                     classNames={{ popup: { root: 'ob-select-popup' } }}
                     showSearch
                     optionFilterProp="label"
+                    popupRender={(menu) => {
+                      const trimmed = specSearch.trim();
+                      const exactMatch =
+                        trimmed &&
+                        specializationOptions.some(
+                          (o) => String(o.label || '').trim().toLowerCase() === trimmed.toLowerCase()
+                        );
+                      const hasMatches =
+                        !trimmed ||
+                        specializationOptions.some((o) =>
+                          String(o.label || '').toLowerCase().includes(trimmed.toLowerCase())
+                        );
+                      if (!trimmed || exactMatch || !hasMatches) return menu;
+                      return (
+                        <>
+                          <button
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={handleAddCustomSpec}
+                            className="ob-autocomplete-custom ob-autocomplete-custom--divided-bottom"
+                          >
+                            <span className="ob-autocomplete-custom-icon" aria-hidden="true">
+                              <PlusOutlined />
+                            </span>
+                            <span className="ob-autocomplete-custom-text">
+                              <span className="ob-autocomplete-custom-title">
+                                Add &ldquo;{trimmed}&rdquo;
+                              </span>
+                              <span className="ob-autocomplete-custom-sub">
+                                Not in list · Use as custom specialization
+                              </span>
+                            </span>
+                          </button>
+                          {menu}
+                        </>
+                      );
+                    }}
                     notFoundContent={
                       specSearch.trim() ? (
                         <button
                           type="button"
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={handleAddCustomSpec}
-                          className="ob-select-add-btn"
+                          className="ob-autocomplete-custom"
                         >
-                          <PlusOutlined />
-                          <span>Add &ldquo;{specSearch.trim()}&rdquo;</span>
+                          <span className="ob-autocomplete-custom-icon" aria-hidden="true">
+                            <PlusOutlined />
+                          </span>
+                          <span className="ob-autocomplete-custom-text">
+                            <span className="ob-autocomplete-custom-title">
+                              Add &ldquo;{specSearch.trim()}&rdquo;
+                            </span>
+                            <span className="ob-autocomplete-custom-sub">
+                              No matching specialization found · Use as custom specialization
+                            </span>
+                          </span>
                         </button>
-                      ) : null
+                      ) : (
+                        <div className="ob-autocomplete-status">No options</div>
+                      )
                     }
                   />
                 </div>

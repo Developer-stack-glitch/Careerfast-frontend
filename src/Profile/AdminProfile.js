@@ -3,8 +3,6 @@ import React, { useState, useEffect } from "react";
 import {
   useNavigate, useParams } from "@/routing-shim";
 import { Modal, message } from "antd";
-import "../css/Profile.css";
-import "../css/ModernCandidateProfile.css";
 import {
   LayoutDashboard,
   User,

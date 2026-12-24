@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Select } from 'antd';
-import { DownOutlined } from '@ant-design/icons';
+import { DownOutlined, PlusOutlined } from '@ant-design/icons';
 import { Building2 } from 'lucide-react';
 import { useProfile } from '../ProfileContext';
 import { fetchWorldwideJobRoles } from '../../Common/worldwideDataService';
@@ -158,13 +158,58 @@ const CompanyRoleDatesStep = ({ onNext }) => {
                 setIsRoleOpen(Boolean(val.trim()));
                 syncDraft({ jobTitle: val });
               }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && jobTitle.trim()) {
+                  e.preventDefault();
+                  const trimmed = jobTitle.trim();
+                  const exact = roleSuggestions.find(
+                    (r) => String(r || '').trim().toLowerCase() === trimmed.toLowerCase()
+                  );
+                  const chosen = exact || trimmed;
+                  setJobTitle(chosen);
+                  setIsRoleOpen(false);
+                  syncDraft({ jobTitle: chosen });
+                }
+              }}
               placeholder="e.g. Software Developer"
               autoComplete="off"
               className="ob-input"
             />
 
-            {isRoleOpen && roleSuggestions.length > 0 && (
+            {isRoleOpen && jobTitle.trim() && (
               <div className="ob-autocomplete-dropdown" role="listbox" aria-label="Job title suggestions">
+                {!roleSuggestions.some(
+                  (r) => String(r || '').trim().toLowerCase() === jobTitle.trim().toLowerCase()
+                ) && (
+                  <button
+                    type="button"
+                    role="option"
+                    onClick={() => {
+                      const chosen = jobTitle.trim();
+                      setJobTitle(chosen);
+                      setIsRoleOpen(false);
+                      syncDraft({ jobTitle: chosen });
+                    }}
+                    className={`ob-autocomplete-custom${
+                      roleSuggestions.length > 0 ? ' ob-autocomplete-custom--divided-bottom' : ''
+                    }`}
+                  >
+                    <span className="ob-autocomplete-custom-icon" aria-hidden="true">
+                      <PlusOutlined />
+                    </span>
+                    <span className="ob-autocomplete-custom-text">
+                      <span className="ob-autocomplete-custom-title">
+                        Add &ldquo;{jobTitle.trim()}&rdquo;
+                      </span>
+                      <span className="ob-autocomplete-custom-sub">
+                        {roleSuggestions.length === 0
+                          ? 'No matching job title · Use as custom job title'
+                          : 'Not in list · Use as custom job title'}
+                      </span>
+                    </span>
+                  </button>
+                )}
+
                 {roleSuggestions.map((role) => (
                   <button
                     key={role}

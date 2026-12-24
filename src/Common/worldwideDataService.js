@@ -223,12 +223,6 @@ export const fetchWorldwideJobRoles = async (query = '') => {
     }
   }
 
-  // If query is valid, also include it as a custom option if not already present
-  const formattedQuery = toTitleCase(trimmed);
-  if (formattedQuery && !seen.has(formattedQuery.toLowerCase())) {
-    combined.unshift(formattedQuery);
-  }
-
   const finalResults = combined.slice(0, 30);
   roleCache.set(cacheKey, finalResults);
   return finalResults;
@@ -511,12 +505,6 @@ export const fetchWorldwideSkills = async (query = '') => {
     }
   }
 
-  // 3. Allow custom skill typed by user
-  const formattedQuery = toTitleCase(trimmed);
-  if (formattedQuery && !seen.has(formattedQuery.toLowerCase())) {
-    combined.unshift(formattedQuery);
-  }
-
   const finalResults = combined.slice(0, 35);
   skillCache.set(cacheKey, finalResults);
   return finalResults;
@@ -634,12 +622,6 @@ export const fetchWorldwideCompanies = async (query = '') => {
       seen.add(key);
       combined.push(comp);
     }
-  }
-
-  // 3. Allow custom company name entered by user
-  const titleQuery = toTitleCase(trimmed);
-  if (titleQuery && !seen.has(titleQuery.toLowerCase())) {
-    combined.unshift(titleQuery);
   }
 
   const finalResults = combined.slice(0, 30);

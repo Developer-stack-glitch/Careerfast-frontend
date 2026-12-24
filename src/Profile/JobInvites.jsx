@@ -29,7 +29,6 @@ import {
 } from 'lucide-react';
 import { message } from 'antd';
 import { getImageUrl } from '../utils/getImageUrl';
-import '../css/JobInvites.css';
 
 // ── Helpers & Formatters ─────────────────────────────────────────────────────
 

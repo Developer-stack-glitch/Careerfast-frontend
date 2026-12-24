@@ -22,6 +22,7 @@ import ExperienceSalaryStep from './steps/ExperienceSalaryStep';
 import SkillsOnboardingStep from './steps/SkillsOnboardingStep';
 import PreferredLanguageStep from './steps/PreferredLanguageStep';
 import PreferredJobRoleStep from './steps/PreferredJobRoleStep';
+import PreferredJobTypesStep from './steps/PreferredJobTypesStep';
 import ResumeUploadStep from './steps/ResumeUploadStep';
 
 import logo from '../images/careerfastlogofinal.png';
@@ -282,6 +283,11 @@ const WizardContent = () => {
         render: (props) => <PreferredJobRoleStep {...props} />,
       },
       {
+        id: 'preferred-job-types',
+        title: 'Preferred Job Types',
+        render: (props) => <PreferredJobTypesStep {...props} />,
+      },
+      {
         id: 'resume',
         title: 'Resume',
         render: (props) => <ResumeUploadStep {...props} />,
@@ -351,13 +357,25 @@ const WizardContent = () => {
               )}
               <h1 className="ob-card-title">{currentStep.title}</h1>
             </div>
-            <div className="ob-progress-track" aria-label={`Step ${activeStepIndex + 1} of ${totalSteps}`}>
-              <motion.div
-                className="ob-progress-fill"
-                initial={false}
-                animate={{ width: `${progressPercent}%` }}
-                transition={{ duration: 0.35, ease: 'easeOut' }}
-              />
+            <div
+              className="ob-progress-wrap"
+              aria-label={`Step ${activeStepIndex + 1} of ${totalSteps}, ${progressPercent}% complete`}
+            >
+              <div
+                className="ob-progress-track"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progressPercent}
+              >
+                <motion.div
+                  className="ob-progress-fill"
+                  initial={false}
+                  animate={{ width: `${progressPercent}%` }}
+                  transition={{ duration: 0.35, ease: 'easeOut' }}
+                />
+              </div>
+              <span className="ob-progress-percent">{progressPercent}%</span>
             </div>
           </div>
 

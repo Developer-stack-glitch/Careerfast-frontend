@@ -26,7 +26,6 @@ import {
 } from "react-icons/fi";
 import { BsBriefcaseFill, BsBuilding } from "react-icons/bs";
 import CriticalProfileAlert from "../Components/CriticalProfileAlert/CriticalProfileAlert";
-import "../css/AppliedJobsTracker.css";
 
 const generateSlug = (text) => {
   return text

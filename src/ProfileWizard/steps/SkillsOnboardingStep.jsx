@@ -6,6 +6,9 @@ import { useProfile } from '../ProfileContext';
 import { getSkillsData, updateSkills } from '../../ApiService/action';
 import { fetchWorldwideSkills } from '../../Common/worldwideDataService';
 
+const INITIAL_SUGGESTIONS_COUNT = 20;
+const MAX_SUGGESTIONS_POOL = 60;
+
 const DEFAULT_SUGGESTIONS = [
   'Communication',
   'Problem Solving',
@@ -385,6 +388,7 @@ const SkillsOnboardingStep = ({ onNext, isLastStep = false }) => {
   const [isSearching, setIsSearching] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [apiSkills, setApiSkills] = useState(cachedApiSkills || []);
+  const [showAllSuggestions, setShowAllSuggestions] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const searchWrapRef = useRef(null);
@@ -527,20 +531,29 @@ const SkillsOnboardingStep = ({ onNext, isLastStep = false }) => {
     updateProfileField('skills', '', updated);
   };
 
-  // Suggestions prioritize education (for freshers) or experience (for experienced)
-  const suggestedSkills = useMemo(() => {
+  // Suggestions prioritize education (for freshers) or experience (for experienced),
+  // followed by universal skills and backend master skills
+  const allSuggestedSkills = useMemo(() => {
+    const selectedSet = new Set(
+      selectedSkills.map((s) => String(s || '').split(' | ')[0].trim().toLowerCase())
+    );
     const pool = [];
     const seen = new Set();
-    [...detectedSkillsPool, ...DEFAULT_SUGGESTIONS].forEach((name) => {
+    [...detectedSkillsPool, ...DEFAULT_SUGGESTIONS, ...apiSkills].forEach((name) => {
       const clean = String(name || '').trim();
       const key = clean.toLowerCase();
-      if (clean && !seen.has(key) && !hasSkill(clean)) {
+      if (clean && !seen.has(key) && !selectedSet.has(key)) {
         seen.add(key);
         pool.push(clean);
       }
     });
-    return pool.slice(0, 8);
-  }, [selectedSkills, detectedSkillsPool]);
+    return pool.slice(0, MAX_SUGGESTIONS_POOL);
+  }, [selectedSkills, detectedSkillsPool, apiSkills]);
+
+  const suggestedSkills = showAllSuggestions
+    ? allSuggestedSkills
+    : allSuggestedSkills.slice(0, INITIAL_SUGGESTIONS_COUNT);
+  const hiddenSuggestionsCount = Math.max(0, allSuggestedSkills.length - suggestedSkills.length);
 
   const handleContinue = async () => {
     if (selectedSkills.length === 0) return;
@@ -602,8 +615,11 @@ const SkillsOnboardingStep = ({ onNext, isLastStep = false }) => {
             onKeyDown={(e) => {
               if (e.key === 'Enter' && searchQuery.trim()) {
                 e.preventDefault();
-                if (searchResults.length > 0) handleAddSkill(searchResults[0]);
-                else handleAddSkill(searchQuery.trim());
+                const trimmed = searchQuery.trim();
+                const exact = searchResults.find(
+                  (s) => String(s || '').trim().toLowerCase() === trimmed.toLowerCase()
+                );
+                handleAddSkill(exact || trimmed);
               }
             }}
             placeholder="Search Skills"
@@ -632,6 +648,28 @@ const SkillsOnboardingStep = ({ onNext, isLastStep = false }) => {
             role="listbox"
             aria-label="Skill suggestions"
           >
+            {!exactMatchExists && (
+              <button
+                type="button"
+                onClick={() => handleAddSkill(searchQuery.trim())}
+                className={`ob-autocomplete-custom${
+                  searchResults.length > 0 ? ' ob-autocomplete-custom--divided-bottom' : ''
+                }`}
+              >
+                <span className="ob-autocomplete-custom-icon" aria-hidden="true">
+                  <PlusOutlined />
+                </span>
+                <span className="ob-autocomplete-custom-text">
+                  <span className="ob-autocomplete-custom-title">
+                    Add &ldquo;{searchQuery.trim()}&rdquo;
+                  </span>
+                  <span className="ob-autocomplete-custom-sub">
+                    {searchResults.length === 0 ? 'No matching skill · Use as custom skill' : 'Not in list · Use as custom skill'}
+                  </span>
+                </span>
+              </button>
+            )}
+
             {searchResults.map((skill) => {
               const alreadyAdded = hasSkill(skill);
               return (
@@ -650,18 +688,6 @@ const SkillsOnboardingStep = ({ onNext, isLastStep = false }) => {
                 </button>
               );
             })}
-
-            {!exactMatchExists && (
-              <button
-                type="button"
-                onClick={() => handleAddSkill(searchQuery.trim())}
-                className="ob-select-add-btn"
-                style={{ borderRadius: 0 }}
-              >
-                <PlusOutlined />
-                <span>Add &ldquo;{searchQuery.trim()}&rdquo;</span>
-              </button>
-            )}
 
             {isSearching && searchResults.length === 0 && (
               <div
@@ -714,6 +740,24 @@ const SkillsOnboardingStep = ({ onNext, isLastStep = false }) => {
                 <PlusOutlined style={{ fontSize: 10 }} />
               </button>
             ))}
+            {hiddenSuggestionsCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowAllSuggestions(true)}
+                className="ob-ai-pill ob-ai-pill--toggle"
+              >
+                <span>+{hiddenSuggestionsCount} more</span>
+              </button>
+            )}
+            {showAllSuggestions && allSuggestedSkills.length > INITIAL_SUGGESTIONS_COUNT && (
+              <button
+                type="button"
+                onClick={() => setShowAllSuggestions(false)}
+                className="ob-ai-pill ob-ai-pill--toggle"
+              >
+                <span>Show less</span>
+              </button>
+            )}
           </div>
         </div>
       )}

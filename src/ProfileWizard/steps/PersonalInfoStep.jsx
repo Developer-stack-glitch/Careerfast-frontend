@@ -6,7 +6,7 @@ import dayjs from 'dayjs';
 import { useProfile } from '../ProfileContext';
 import { updateBasicDetails } from '../../ApiService/action';
 
-const GENDER_OPTIONS = ['Male', 'Female'];
+const GENDER_OPTIONS = ['Male', 'Female', 'Others'];
 
 const readStoredLoginDetails = () => {
   try {
