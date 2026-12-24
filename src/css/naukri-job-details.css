@@ -140,7 +140,7 @@
 
 .njd-action-btns {
     display: flex;
-    gap: 12px;
+    gap: 10px;
     align-items: center;
 }
 
@@ -175,15 +175,23 @@
 }
 
 .njd-apply-btn {
-    background-color: var(--njd-primary);
-    color: white;
-    border: none;
-    padding: 8px 20px;
-    border-radius: 25px;
-    font-weight: 500;
-    font-size: 16px;
+    background-color: #6800ad;
+    color: #ffffff;
+    border: 1px solid #6800ad;
+    height: 42px;
+    padding: 0 20px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    white-space: nowrap;
     cursor: pointer;
-    transition: background 0.2s, box-shadow 0.2s;
+    box-shadow: 0 2px 8px rgba(104, 0, 173, 0.18);
+    transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
 }
 
 .njd-apply-btn.applied,
@@ -319,40 +327,78 @@
     /* font-family: " Inter\, sans-serif; */
 }
 
-.njd-apply-btn:hover {
-    background-color: var(--njd-primary-hover);
+.njd-apply-btn:hover:not(:disabled) {
+    background-color: #55008f;
+    border-color: #55008f;
+    box-shadow: 0 4px 12px rgba(104, 0, 173, 0.26);
+    transform: translateY(-1px);
 }
 
 .njd-apply-btn:disabled {
-    background-color: #47b749;
+    background-color: #94a3b8;
+    border-color: #94a3b8;
+    box-shadow: none;
     cursor: not-allowed;
 }
 
 .njd-save-btn {
-    background: white;
-    border: 1px solid var(--njd-primary);
-    color: var(--njd-primary);
-    padding: 8px 20px;
-    border-radius: 25px;
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    color: #334155;
+    height: 42px;
+    padding: 0 16px;
+    border-radius: 10px;
     font-weight: 600;
-    font-size: 15px;
+    font-size: 14px;
+    line-height: 1;
+    white-space: nowrap;
     cursor: pointer;
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
+    gap: 7px;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .njd-save-btn:hover {
-    background: #f6f0ff;
+    background: #fff7ed;
+    border-color: #fdba74;
+    color: #ea580c;
+}
+
+.njd-save-btn.is-saved {
+    background: #fff7ed;
+    border-color: #fdba74;
+    color: #ea580c;
+}
+
+.njd-save-btn.is-saved:hover {
+    background: #ffedd5;
+    border-color: #fb923c;
+    color: #c2410c;
 }
 
 .njd-save-btn-share {
-    background: white;
-    color: var(--njd-primary);
-    font-size: 22px;
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    color: #475569;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    font-size: 18px;
     cursor: pointer;
-    border: none;
     padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.njd-save-btn-share:hover {
+    background: #f5effc;
+    border-color: #c084fc;
+    color: #6800ad;
 }
 
 /* Main Content Card Styling */
@@ -1492,17 +1538,16 @@
 .njd-sticky-apply-btn.applied,
 .njd-sticky-apply-btn:disabled.applied {
     background-color: #10b981 !important;
-    background: #10b981 !important;
+    background: #00aa46 !important;
     border-color: #10b981 !important;
     color: #ffffff !important;
     cursor: default !important;
     opacity: 1 !important;
-    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3) !important;
 }
 
 .njd-sticky-apply-btn.applied:hover {
     background-color: #059669 !important;
-    background: #059669 !important;
+    background: #04882d !important;
     border-color: #059669 !important;
     transform: none !important;
 }
@@ -1947,9 +1992,9 @@
         flex: 1 !important;
         width: 100% !important;
         height: 40px !important;
-        padding: 0 16px !important;
+        padding: 0 14px !important;
         font-size: 13.5px !important;
-        border-radius: 20px !important;
+        border-radius: 10px !important;
         text-align: center !important;
         justify-content: center !important;
         display: inline-flex !important;
@@ -1959,9 +2004,9 @@
 
     .njd-save-btn {
         height: 40px !important;
-        padding: 0 14px !important;
+        padding: 0 13px !important;
         font-size: 13px !important;
-        border-radius: 20px !important;
+        border-radius: 10px !important;
         flex-shrink: 0 !important;
         white-space: nowrap !important;
         display: inline-flex !important;
@@ -1972,7 +2017,7 @@
     .njd-save-btn-share {
         height: 40px !important;
         width: 40px !important;
-        border-radius: 50% !important;
+        border-radius: 10px !important;
         flex-shrink: 0 !important;
         display: inline-flex !important;
         align-items: center !important;

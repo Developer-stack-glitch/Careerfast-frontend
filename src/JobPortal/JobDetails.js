@@ -19,16 +19,12 @@ import {
   Radio
 } from "antd";
 import {
-  FaMapMarkerAlt,
-  FaHeart,
   FaCheckCircle,
-  FaRegHeart,
 } from "react-icons/fa";
 import {
   MinusCircleFilled,
   PlusCircleFilled,
 } from "@ant-design/icons";
-import { IoIosShareAlt } from "react-icons/io";
 import { MdOutlineWorkOutline, MdOutlineAccessTime, MdOutlineLocationOn, MdOutlinePhone, MdCurrencyRupee } from "react-icons/md";
 import {
   Briefcase,
@@ -45,7 +41,10 @@ import {
   GraduationCap,
   BookOpen,
   Award,
-  Laptop
+  Laptop,
+  ExternalLink,
+  Bookmark,
+  Share2
 } from "lucide-react";
 import { CommonToaster } from "../Common/CommonToaster";
 import {
@@ -1588,18 +1587,32 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
                                   <span>Expired</span>
                                 ) : isApplied[job.id] ? (
                                   <span>Applied</span>
-                                ) : job.apply_link ? "Apply on Employer Site" : "Apply"}
+                                ) : job.apply_link ? (
+                                  <>
+                                    <span>Apply on Employer Site</span>
+                                    <ExternalLink size={14} />
+                                  </>
+                                ) : (
+                                  "Apply"
+                                )}
                               </button>
                             </Tooltip>
                             <Tooltip title={isSaved[job.id] ? "Unsave this job" : "Save this job"}>
-                              <button className="njd-save-btn" onClick={() => handleWishlistToggle(job.id)}>
-                                {isSaved[job.id] ? <FaHeart style={{ color: '#ff4d4f' }} /> : <FaRegHeart />}
-                                {isSaved[job.id] ? "Saved" : "Save"}
+                              <button
+                                className={`njd-save-btn ${isSaved[job.id] ? "is-saved" : ""}`}
+                                onClick={() => handleWishlistToggle(job.id)}
+                              >
+                                <Bookmark
+                                  size={15}
+                                  strokeWidth={2}
+                                  fill={isSaved[job.id] ? "currentColor" : "none"}
+                                />
+                                <span>{isSaved[job.id] ? "Saved" : "Save"}</span>
                               </button>
                             </Tooltip>
                             <Tooltip title="Share this job">
                               <button className="njd-save-btn-share" onClick={() => handleShare(job)}>
-                                <IoIosShareAlt />
+                                <Share2 size={17} strokeWidth={2} />
                               </button>
                             </Tooltip>
                           </>
