@@ -72,6 +72,7 @@ const PROMO_CARDS = [
     theme: "violet-clean",
     title: "Exclusive Course Add-On Benefits",
     badge: "100% Placement Support",
+    modeNote: "Online / Classroom · Chennai & Bangalore",
     placementNote: "Placing 250+ candidates monthly in Chennai & Bangalore",
     bullets: ADD_ON_BULLETS,
     footerLabel: "Top 3 certified partners",
@@ -90,6 +91,7 @@ const PROMO_CARDS = [
     theme: "violet-tint",
     title: "Job-Ready Training & Add-On Benefits",
     badge: "100% Placement Support",
+    modeNote: "Online / Classroom · Chennai & Bangalore",
     placementNote: "Placing 250+ candidates monthly in Chennai & Bangalore",
     bullets: ADD_ON_BULLETS,
     footerLabel: "Sponsored & certified by",
@@ -108,6 +110,7 @@ const PROMO_CARDS = [
     theme: "violet-clean",
     title: "Unlock Career-Boosting Add-On Benefits",
     badge: "100% Placement Support",
+    modeNote: "Online / Classroom · Chennai & Bangalore",
     placementNote: "Placing 250+ candidates monthly in Chennai & Bangalore",
     bullets: ADD_ON_BULLETS,
     footerLabel: "Course sponsors & partners",
@@ -126,6 +129,7 @@ const PROMO_CARDS = [
     theme: "violet-tint",
     title: "Skills & Placement Add-On Benefits",
     badge: "100% Placement Support",
+    modeNote: "Online / Classroom · Chennai & Bangalore",
     placementNote: "Placing 250+ candidates monthly in Chennai & Bangalore",
     bullets: ADD_ON_BULLETS,
     footerLabel: "Certified training partners",
@@ -200,10 +204,10 @@ export default function JobsRefreshHighlightCard({ jobNatureSelected }) {
         <h3 className="cf-refresh-promo-title">{card.title}</h3>
         <div className="cf-refresh-promo-badges">
           <span className="cf-refresh-promo-badge">{badgeText}</span>
-          {card.placementNote && (
+          {card.modeNote && (
             <span className="cf-refresh-promo-placement-pill">
               <MapPin size={13} className="cf-refresh-promo-placement-icon" />
-              <span>{card.placementNote}</span>
+              <span>{card.modeNote}</span>
             </span>
           )}
         </div>
@@ -226,11 +230,24 @@ export default function JobsRefreshHighlightCard({ jobNatureSelected }) {
 
       <div className="cf-refresh-promo-divider" />
 
-      <div className="cf-refresh-promo-footer">
-        <div className="cf-refresh-promo-partners-wrap">
+      {(card.footerLabel || card.placementNote) && (
+        <div className="cf-refresh-promo-footer-top">
           {card.footerLabel && (
             <div className="cf-refresh-promo-footer-label">{card.footerLabel}</div>
           )}
+          {card.placementNote && (
+            <span className="cf-refresh-promo-live-badge">
+              <span className="cf-refresh-promo-live-dot" aria-hidden="true" />
+              <span>
+                Placing <strong>250+</strong> candidates monthly &middot; Chennai &amp; Bangalore
+              </span>
+            </span>
+          )}
+        </div>
+      )}
+
+      <div className="cf-refresh-promo-footer">
+        <div className="cf-refresh-promo-partners-wrap">
           <div className="cf-refresh-promo-chips">
             {card.logos.map((logo, idx) => (
               <a

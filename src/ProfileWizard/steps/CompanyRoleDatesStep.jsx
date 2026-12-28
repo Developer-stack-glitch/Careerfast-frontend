@@ -3,7 +3,7 @@ import { Select } from 'antd';
 import { DownOutlined, PlusOutlined } from '@ant-design/icons';
 import { Building2 } from 'lucide-react';
 import { useProfile } from '../ProfileContext';
-import { fetchWorldwideJobRoles } from '../../Common/worldwideDataService';
+import { fetchWorldwideJobRoles, getInitialJobRoles } from '../../Common/worldwideDataService';
 
 const MONTHS = [
   'January',
@@ -57,8 +57,11 @@ const CompanyRoleDatesStep = ({ onNext }) => {
 
   useEffect(() => {
     const trimmed = jobTitle.trim();
-    if (!trimmed || !isRoleOpen) {
-      setRoleSuggestions([]);
+    if (!isRoleOpen) {
+      return;
+    }
+    if (!trimmed) {
+      setRoleSuggestions(getInitialJobRoles());
       return;
     }
 
@@ -71,7 +74,7 @@ const CompanyRoleDatesStep = ({ onNext }) => {
           .map((item) => (typeof item === 'string' ? item : item?.label || item?.value || item?.name || ''))
           .map((s) => s.trim())
           .filter(Boolean);
-        setRoleSuggestions(Array.from(new Set(names)).slice(0, 8));
+        setRoleSuggestions(Array.from(new Set(names)));
       } catch {
         if (!cancelled) setRoleSuggestions([]);
       }
@@ -150,12 +153,13 @@ const CompanyRoleDatesStep = ({ onNext }) => {
               type="text"
               value={jobTitle}
               onFocus={() => {
-                if (jobTitle.trim()) setIsRoleOpen(true);
+                if (!jobTitle.trim()) setRoleSuggestions(getInitialJobRoles());
+                setIsRoleOpen(true);
               }}
               onChange={(e) => {
                 const val = e.target.value;
                 setJobTitle(val);
-                setIsRoleOpen(Boolean(val.trim()));
+                setIsRoleOpen(true);
                 syncDraft({ jobTitle: val });
               }}
               onKeyDown={(e) => {
@@ -176,11 +180,12 @@ const CompanyRoleDatesStep = ({ onNext }) => {
               className="ob-input"
             />
 
-            {isRoleOpen && jobTitle.trim() && (
+            {isRoleOpen && (jobTitle.trim() || roleSuggestions.length > 0) && (
               <div className="ob-autocomplete-dropdown" role="listbox" aria-label="Job title suggestions">
-                {!roleSuggestions.some(
-                  (r) => String(r || '').trim().toLowerCase() === jobTitle.trim().toLowerCase()
-                ) && (
+                {jobTitle.trim() &&
+                  !roleSuggestions.some(
+                    (r) => String(r || '').trim().toLowerCase() === jobTitle.trim().toLowerCase()
+                  ) && (
                   <button
                     type="button"
                     role="option"

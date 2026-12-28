@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Slider, message } from 'antd';
 import { LoadingOutlined, ArrowRightOutlined } from '@ant-design/icons';
-import { Camera, Crop, RotateCcw, User, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { Camera, CheckCircle2, RotateCcw, Sparkles, Trash2, Upload, User, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useProfile } from '../ProfileContext';
 import { updateBasicDetails, updateProfileImage } from '../../ApiService/action';
 
@@ -89,6 +89,24 @@ const BasicDetailsStep = ({ onNext, isLastStep = false }) => {
     setIsCropOpen(true);
   };
 
+  const openPhotoModal = () => {
+    if (photoPreview && photoPreview.startsWith('data:')) {
+      openCropperWithSrc(photoPreview);
+      return;
+    }
+    setCropSrc('');
+    setCropZoom(1);
+    setCropOffset({ x: 0, y: 0 });
+    setCropNaturalSize({ width: 0, height: 0 });
+    setIsCropOpen(true);
+  };
+
+  const closePhotoModal = () => {
+    if (isUploadingPhoto) return;
+    setIsCropOpen(false);
+    setCropSrc('');
+  };
+
   const handlePhotoChange = (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -155,6 +173,38 @@ const BasicDetailsStep = ({ onNext, isLastStep = false }) => {
 
   const handleCropPointerUp = () => {
     dragStateRef.current = null;
+  };
+
+  const handleDeletePhoto = async () => {
+    if (!photoPreview) return;
+    try {
+      setIsUploadingPhoto(true);
+      const loginDetails = JSON.parse(localStorage.getItem('loginDetails') || '{}');
+      const userId = loginDetails.id || localStorage.getItem('user_id');
+
+      if (userId) {
+        await updateProfileImage({
+          user_id: userId,
+          profile_image: null,
+          remove: true,
+        });
+      }
+
+      setPhotoPreview('');
+      updateProfileSection('basic', { profilePhoto: '' });
+      try {
+        const updatedDetails = { ...loginDetails, profile_image: '' };
+        localStorage.setItem('loginDetails', JSON.stringify(updatedDetails));
+      } catch {}
+      setIsCropOpen(false);
+      setCropSrc('');
+      message.success('Profile photo removed.');
+    } catch (err) {
+      console.error('Profile photo delete error:', err);
+      message.error(err?.response?.data?.message || 'Failed to delete profile photo.');
+    } finally {
+      setIsUploadingPhoto(false);
+    }
   };
 
   const handleSaveCroppedPhoto = async () => {
@@ -340,10 +390,10 @@ const BasicDetailsStep = ({ onNext, isLastStep = false }) => {
 
         <button
           type="button"
-          onClick={() => fileInputRef.current?.click()}
+          onClick={openPhotoModal}
           disabled={isUploadingPhoto}
           className={`ob-photo-avatar-btn${photoPreview ? ' ob-photo-avatar-btn--has-img' : ''}`}
-          aria-label={photoPreview ? 'Change profile photo' : 'Upload profile photo'}
+          aria-label={photoPreview ? 'Change or crop profile photo' : 'Upload profile photo'}
         >
           {isUploadingPhoto ? (
             <LoadingOutlined style={{ fontSize: 22 }} />
@@ -359,31 +409,33 @@ const BasicDetailsStep = ({ onNext, isLastStep = false }) => {
         </button>
 
         <div className="ob-photo-meta">
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isUploadingPhoto}
-              className="ob-photo-link-btn"
-            >
-              {isUploadingPhoto
-                ? 'Uploading...'
-                : photoPreview
-                ? 'Change photo'
-                : 'Add profile photo'}
-            </button>
-            {photoPreview && photoPreview.startsWith('data:') && !isUploadingPhoto && (
-              <button
-                type="button"
-                onClick={() => openCropperWithSrc(photoPreview)}
-                className="ob-photo-crop-btn"
-              >
-                <Crop size={13} />
-                <span>Crop</span>
-              </button>
+          <button
+            type="button"
+            onClick={openPhotoModal}
+            disabled={isUploadingPhoto}
+            className="ob-photo-link-btn"
+          >
+            {isUploadingPhoto
+              ? 'Uploading...'
+              : photoPreview
+              ? 'Change photo'
+              : 'Add profile photo'}
+          </button>
+          <p className="ob-photo-hint">Optional &middot; JPG, PNG or WebP (max 5 MB)</p>
+
+          <div className={`ob-photo-boost-badge${photoPreview ? ' ob-photo-boost-badge--done' : ''}`}>
+            {photoPreview ? (
+              <>
+                <CheckCircle2 size={13} aria-hidden="true" />
+                <span>Looking great &middot; <strong>3&times; more recruiter views</strong> unlocked</span>
+              </>
+            ) : (
+              <>
+                <Sparkles size={13} aria-hidden="true" />
+                <span>Add a photo to get <strong>3&times; boost</strong> in recruiter views</span>
+              </>
             )}
           </div>
-          <p className="ob-photo-hint">Optional &middot; JPG, PNG or WebP (max 5 MB)</p>
         </div>
       </div>
 
@@ -460,15 +512,10 @@ const BasicDetailsStep = ({ onNext, isLastStep = false }) => {
         </div>
       )}
 
-      {/* Interactive Circular Profile Photo Cropper Modal */}
+      {/* Unified Profile Photo Upload & Crop Modal */}
       <Modal
         open={isCropOpen}
-        onCancel={() => {
-          if (!isUploadingPhoto) {
-            setIsCropOpen(false);
-            setCropSrc('');
-          }
-        }}
+        onCancel={closePhotoModal}
         footer={null}
         closable={false}
         centered
@@ -478,123 +525,205 @@ const BasicDetailsStep = ({ onNext, isLastStep = false }) => {
         destroyOnHidden
       >
         <div className="ob-city-modal-header">
-          <h3 className="ob-city-modal-title">Crop profile photo</h3>
+          <h3 className="ob-city-modal-title">
+            {cropSrc ? 'Crop profile photo' : 'Profile photo'}
+          </h3>
           <button
             type="button"
-            onClick={() => {
-              if (!isUploadingPhoto) {
-                setIsCropOpen(false);
-                setCropSrc('');
-              }
-            }}
+            onClick={closePhotoModal}
             className="ob-city-modal-close"
-            aria-label="Close crop modal"
+            aria-label="Close photo modal"
           >
             <X size={20} />
           </button>
         </div>
 
         <div className="ob-crop-body">
-          <p className="ob-crop-hint">Drag to reposition and use the slider to zoom</p>
+          {cropSrc ? (
+            <>
+              <p className="ob-crop-hint">Drag to reposition and use the slider to zoom</p>
 
-          <div
-            className="ob-crop-stage"
-            onPointerDown={handleCropPointerDown}
-            onPointerMove={handleCropPointerMove}
-            onPointerUp={handleCropPointerUp}
-            onPointerCancel={handleCropPointerUp}
-            style={{ width: CROP_VIEW_SIZE, height: CROP_VIEW_SIZE }}
-          >
-            {cropSrc && (
-              <img
-                src={cropSrc}
-                alt="Crop preview"
-                draggable={false}
-                onLoad={handleCropImageLoad}
-                className="ob-crop-img"
-                style={{
-                  width: cropNaturalSize.width
-                    ? `${
-                        cropNaturalSize.width *
-                        Math.max(
-                          CROP_VIEW_SIZE / cropNaturalSize.width,
-                          CROP_VIEW_SIZE / cropNaturalSize.height
-                        ) *
-                        cropZoom
-                      }px`
-                    : '100%',
-                  height: cropNaturalSize.height
-                    ? `${
-                        cropNaturalSize.height *
-                        Math.max(
-                          CROP_VIEW_SIZE / cropNaturalSize.width,
-                          CROP_VIEW_SIZE / cropNaturalSize.height
-                        ) *
-                        cropZoom
-                      }px`
-                    : 'auto',
-                  transform: `translate(calc(-50% + ${cropOffset.x}px), calc(-50% + ${cropOffset.y}px))`,
-                }}
-              />
-            )}
-            <div className="ob-crop-ring" aria-hidden="true" />
-          </div>
+              <div
+                className="ob-crop-stage"
+                onPointerDown={handleCropPointerDown}
+                onPointerMove={handleCropPointerMove}
+                onPointerUp={handleCropPointerUp}
+                onPointerCancel={handleCropPointerUp}
+                style={{ width: CROP_VIEW_SIZE, height: CROP_VIEW_SIZE }}
+              >
+                <img
+                  src={cropSrc}
+                  alt="Crop preview"
+                  draggable={false}
+                  onLoad={handleCropImageLoad}
+                  className="ob-crop-img"
+                  style={{
+                    width: cropNaturalSize.width
+                      ? `${
+                          cropNaturalSize.width *
+                          Math.max(
+                            CROP_VIEW_SIZE / cropNaturalSize.width,
+                            CROP_VIEW_SIZE / cropNaturalSize.height
+                          ) *
+                          cropZoom
+                        }px`
+                      : '100%',
+                    height: cropNaturalSize.height
+                      ? `${
+                          cropNaturalSize.height *
+                          Math.max(
+                            CROP_VIEW_SIZE / cropNaturalSize.width,
+                            CROP_VIEW_SIZE / cropNaturalSize.height
+                          ) *
+                          cropZoom
+                        }px`
+                      : 'auto',
+                    transform: `translate(calc(-50% + ${cropOffset.x}px), calc(-50% + ${cropOffset.y}px))`,
+                  }}
+                />
+                <div className="ob-crop-ring" aria-hidden="true" />
+              </div>
 
-          <div className="ob-crop-controls">
-            <ZoomOut size={16} className="ob-crop-zoom-icon" aria-hidden="true" />
-            <Slider
-              min={1}
-              max={3}
-              step={0.05}
-              value={cropZoom}
-              onChange={handleCropZoomChange}
-              tooltip={{ formatter: (v) => `${Math.round((v || 1) * 100)}%` }}
-              style={{ flex: 1, margin: '0 4px' }}
-            />
-            <ZoomIn size={16} className="ob-crop-zoom-icon" aria-hidden="true" />
-            <button
-              type="button"
-              onClick={() => {
-                setCropZoom(1);
-                setCropOffset({ x: 0, y: 0 });
-              }}
-              className="ob-crop-reset-btn"
-              title="Reset crop"
-            >
-              <RotateCcw size={14} />
-            </button>
-          </div>
+              <div className="ob-crop-controls">
+                <ZoomOut size={16} className="ob-crop-zoom-icon" aria-hidden="true" />
+                <Slider
+                  min={1}
+                  max={3}
+                  step={0.05}
+                  value={cropZoom}
+                  onChange={handleCropZoomChange}
+                  tooltip={{ formatter: (v) => `${Math.round((v || 1) * 100)}%` }}
+                  style={{ flex: 1, margin: '0 4px' }}
+                />
+                <ZoomIn size={16} className="ob-crop-zoom-icon" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCropZoom(1);
+                    setCropOffset({ x: 0, y: 0 });
+                  }}
+                  className="ob-crop-reset-btn"
+                  title="Reset crop"
+                >
+                  <RotateCcw size={14} />
+                </button>
+              </div>
+
+              <div className="ob-crop-quick-actions">
+                <button
+                  type="button"
+                  disabled={isUploadingPhoto}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="ob-photo-crop-btn"
+                >
+                  <Upload size={13} />
+                  <span>Choose another photo</span>
+                </button>
+                {photoPreview && (
+                  <button
+                    type="button"
+                    disabled={isUploadingPhoto}
+                    onClick={handleDeletePhoto}
+                    className="ob-photo-delete-btn"
+                  >
+                    <Trash2 size={13} />
+                    <span>Delete</span>
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="ob-photo-boost-badge ob-photo-boost-badge--modal">
+                <Sparkles size={14} aria-hidden="true" />
+                <span>Candidates with a clear photo get a <strong>3&times; boost</strong> in recruiter views</span>
+              </div>
+
+              {photoPreview ? (
+                <div className="ob-modal-preview-wrap">
+                  <div className="ob-modal-preview-circle">
+                    <img src={photoPreview} alt="Current profile" className="ob-photo-img" />
+                  </div>
+                  <p className="ob-crop-hint">
+                    Upload a new photo to crop, reposition, and update your avatar.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={isUploadingPhoto}
+                    onClick={handleDeletePhoto}
+                    className="ob-photo-delete-btn"
+                  >
+                    <Trash2 size={13} />
+                    <span>Remove photo</span>
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="ob-photo-dropzone"
+                >
+                  <span className="ob-photo-dropzone-icon">
+                    <Camera size={22} />
+                  </span>
+                  <span className="ob-photo-dropzone-title">Click to upload a photo</span>
+                  <span className="ob-photo-dropzone-sub">JPG, PNG or WebP &middot; Max 5 MB</span>
+                </button>
+              )}
+            </>
+          )}
         </div>
 
         <div className="ob-crop-footer">
-          <button
-            type="button"
-            disabled={isUploadingPhoto}
-            onClick={() => {
-              setIsCropOpen(false);
-              setCropSrc('');
-            }}
-            className="ob-btn-outline"
-            style={{ flex: 1 }}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            disabled={isUploadingPhoto || !cropNaturalSize.width}
-            onClick={handleSaveCroppedPhoto}
-            className="ob-btn-primary"
-            style={{ flex: 1 }}
-          >
-            {isUploadingPhoto ? (
-              <>
-                <LoadingOutlined />
-                <span>Saving...</span>
-              </>
-            ) : (
-              <span>Save Photo</span>
-            )}
-          </button>
+          {cropSrc ? (
+            <>
+              <button
+                type="button"
+                disabled={isUploadingPhoto}
+                onClick={closePhotoModal}
+                className="ob-btn-outline"
+                style={{ flex: 1 }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isUploadingPhoto || !cropNaturalSize.width}
+                onClick={handleSaveCroppedPhoto}
+                className="ob-btn-primary"
+                style={{ flex: 1 }}
+              >
+                {isUploadingPhoto ? (
+                  <>
+                    <LoadingOutlined />
+                    <span>Saving...</span>
+                  </>
+                ) : (
+                  <span>Save Photo</span>
+                )}
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={closePhotoModal}
+                className="ob-btn-outline"
+                style={{ flex: 1 }}
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="ob-btn-primary"
+                style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+              >
+                <Upload size={15} />
+                <span>{photoPreview ? 'Upload New Photo' : 'Choose Photo'}</span>
+              </button>
+            </>
+          )}
         </div>
       </Modal>
     </div>

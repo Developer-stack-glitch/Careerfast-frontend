@@ -186,7 +186,7 @@ export const fetchWorldwideJobRoles = async (query = '') => {
 
   try {
     // Official ESCO European Commission Occupational API
-    const url = `https://ec.europa.eu/esco/api/search?language=en&type=occupation&text=${encodeURIComponent(trimmed)}&limit=25`;
+    const url = `https://ec.europa.eu/esco/api/search?language=en&type=occupation&text=${encodeURIComponent(trimmed)}&limit=100`;
     const response = await fetch(url, { headers: { Accept: 'application/json' } });
 
     if (response.ok) {
@@ -223,7 +223,7 @@ export const fetchWorldwideJobRoles = async (query = '') => {
     }
   }
 
-  const finalResults = combined.slice(0, 30);
+  const finalResults = combined;
   roleCache.set(cacheKey, finalResults);
   return finalResults;
 };

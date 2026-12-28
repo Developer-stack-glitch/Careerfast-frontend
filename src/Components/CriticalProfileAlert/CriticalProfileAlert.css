@@ -355,3 +355,256 @@
     font-size: 12px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   VARIANT 5: SIDEBAR CARD (Compact Professional Profile Completeness Card)
+   -------------------------------------------------------------------------- */
+.cpa-sidebar-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex-shrink: 0;
+  font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cpa-sidebar-card:hover {
+  border-color: #d8b4fe;
+  box-shadow: 0 6px 18px -8px rgba(104, 0, 173, 0.12);
+}
+
+.cpa-sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cpa-sidebar-avatar-ring {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+}
+
+.cpa-sidebar-ring-svg {
+  width: 54px;
+  height: 54px;
+  transform: rotate(-90deg);
+  display: block;
+}
+
+.cpa-sidebar-ring-track {
+  fill: none;
+  stroke: #eef2f6;
+  stroke-width: 3.5;
+}
+
+.cpa-sidebar-ring-bar {
+  fill: none;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.4s ease, stroke 0.25s ease;
+}
+
+.cpa-sidebar-avatar-inner {
+  position: absolute;
+  inset: 6px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f5effc 0%, #ede9fe 100%);
+  color: #6800ad;
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+}
+
+.cpa-sidebar-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cpa-sidebar-intro {
+  min-width: 0;
+  flex: 1;
+}
+
+.cpa-sidebar-name {
+  margin: 0 0 3px 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cpa-sidebar-sub {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.cpa-sidebar-progress-box {
+  background: #f8fafc;
+  border: 1px solid #eef2f6;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cpa-sidebar-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cpa-sidebar-progress-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.cpa-sidebar-icon-done {
+  color: #10b981;
+}
+
+.cpa-sidebar-progress-pct {
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cpa-sidebar-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.cpa-sidebar-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #6800ad 0%, #9333ea 100%);
+  transition: width 0.35s ease;
+}
+
+.cpa-sidebar-progress-fill.is-complete {
+  background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+}
+
+.cpa-sidebar-missing {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cpa-sidebar-missing-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #b45309;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cpa-sidebar-missing-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cpa-sidebar-missing-chip {
+  appearance: none;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  border-radius: 9999px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cpa-sidebar-missing-chip:hover {
+  background: #fef3c7;
+  border-color: #fcd34d;
+}
+
+.cpa-sidebar-missing-more {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  background: #f1f5f9;
+}
+
+.cpa-sidebar-cta {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid #6800ad;
+  background: #6800ad;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cpa-sidebar-cta:hover {
+  background: #55008f;
+  border-color: #55008f;
+}
+
+.cpa-sidebar-cta-arrow {
+  transition: transform 0.16s ease;
+}
+
+.cpa-sidebar-cta:hover .cpa-sidebar-cta-arrow {
+  transform: translateX(3px);
+}
+
+.cpa-sidebar-cta.is-complete {
+  background: #f5effc;
+  border-color: #e9d5ff;
+  color: #6800ad;
+  box-shadow: none;
+}
+
+.cpa-sidebar-cta.is-complete:hover {
+  background: #ede9fe;
+  border-color: #d8b4fe;
+  color: #55008f;
+}

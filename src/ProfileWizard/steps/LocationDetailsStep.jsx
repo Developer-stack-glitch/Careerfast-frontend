@@ -348,15 +348,32 @@ const LocationDetailsStep = ({ onNext, isLastStep = false }) => {
           const remote = await searchLocationsAPI(trimmed, { signal: abortController.signal });
           if (cancelled || !Array.isArray(remote) || remote.length === 0) return;
 
+          const stripAdminSuffix = (name = '') =>
+            String(name || '')
+              .replace(
+                /\b(urban|rural|north|south|east|west|central|district|division|taluk|suburban|metropolitan|corporation)\b/gi,
+                ''
+              )
+              .replace(/\s+/g, ' ')
+              .trim()
+              .toLowerCase();
+
           const seen = new Set(localMatches.map((m) => m.key));
+          const seenBase = new Set(
+            localMatches.map((m) => `${stripAdminSuffix(m.city)}|${m.stateCode}`.toLowerCase())
+          );
           const merged = [...localMatches];
           for (const item of remote) {
             const stCode = getStateAbbr(item.state || '');
             const cityVal = item.name || item.city || '';
             if (!cityVal) continue;
             const key = `${cityVal}|${stCode}`.toLowerCase();
+            const baseKey = `${stripAdminSuffix(cityVal)}|${stCode}`.toLowerCase();
+            const isAdminVariant = stripAdminSuffix(cityVal) !== cityVal.trim().toLowerCase();
             if (seen.has(key)) continue;
+            if (isAdminVariant && seenBase.has(baseKey)) continue;
             seen.add(key);
+            if (!isAdminVariant) seenBase.add(baseKey);
             merged.push({
               key,
               label: [cityVal, item.city && item.city.toLowerCase() !== cityVal.toLowerCase() ? item.city : '', stCode]

@@ -24,7 +24,8 @@ import {
     FaPhoneAlt,
     FaSearch,
     FaTimes,
-    FaGraduationCap
+    FaGraduationCap,
+    FaCalendarAlt
 } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
 import "../css/PostCourse.css";
@@ -33,6 +34,66 @@ import Footer from "../Footer/Footer";
 import CareerAdvisorWidget from "./CareerAdvisorWidget";
 
 import Link from "next/link";
+
+const COURSE_RATINGS = ["4.4", "4.5", "4.6", "4.7", "4.8", "4.9"];
+const BATCH_DAY_OFFSETS = [2, 3, 4, 5, 7, 9, 10, 12];
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const getCourseTagLabel = (course = {}) => {
+    const rawCat = String(course.category || course.domain || "").trim();
+    if (rawCat && rawCat.toLowerCase() !== "general") {
+        return rawCat.length > 18 ? `${rawCat.slice(0, 16).trim()}…` : rawCat;
+    }
+    const title = String(course.title || "").trim();
+    const cleaned = title
+        .replace(/\b(with\s+ai|training|course|online|certification|program|bootcamp)\b.*$/i, "")
+        .replace(/\bin\s+[a-z\s]+$/i, "")
+        .trim();
+    if (!cleaned) return "Certification";
+    return cleaned.length > 18 ? `${cleaned.slice(0, 16).trim()}…` : cleaned;
+};
+
+const getUpcomingBatchLabel = (course = {}, courseContent = {}, hash = 0) => {
+    const rawBatch =
+        course.next_batch ||
+        courseContent?.batches?.[0]?.date ||
+        courseContent?.hero?.nextBatch ||
+        "";
+    if (rawBatch) {
+        const parsed = new Date(rawBatch);
+        if (!Number.isNaN(parsed.getTime()) && parsed.getTime() > Date.now()) {
+            const d = String(parsed.getDate()).padStart(2, "0");
+            return `${d} ${SHORT_MONTHS[parsed.getMonth()]}`;
+        }
+    }
+    const offset = BATCH_DAY_OFFSETS[(hash >>> 5) % BATCH_DAY_OFFSETS.length];
+    const dt = new Date();
+    dt.setDate(dt.getDate() + offset);
+    const day = String(dt.getDate()).padStart(2, "0");
+    return `${day} ${SHORT_MONTHS[dt.getMonth()]}`;
+};
+
+const getCourseCardMetrics = (course = {}, index = 0, courseContent = {}) => {
+    const seed = String(course.slug || course.id || course.title || index);
+    let hash = 0;
+    for (let i = 0; i < seed.length; i++) {
+        hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+    }
+    const rating =
+        course.rating !== undefined && course.rating !== null && course.rating !== ""
+            ? String(course.rating)
+            : COURSE_RATINGS[hash % COURSE_RATINGS.length];
+    const learnersNum =
+        Number(course.learners) > 0
+            ? Number(course.learners)
+            : 12400 + ((hash >>> 3) % 136500);
+    return {
+        rating,
+        learners: learnersNum.toLocaleString("en-IN"),
+        tag: getCourseTagLabel(course),
+        nextBatch: getUpcomingBatchLabel(course, courseContent, hash),
+    };
+};
 
 const testimonials = [
     {
@@ -735,6 +796,7 @@ export default function Courses() {
                                                 const shortDescription = cleanDescription.length > 80
                                                     ? `${cleanDescription.slice(0, 80).trim()}...`
                                                     : cleanDescription;
+                                                const metrics = getCourseCardMetrics(course, index, courseContent);
 
                                                 return (
                                                     <motion.div
@@ -753,12 +815,17 @@ export default function Courses() {
                                                             </div>
 
                                                             <div className="card-body">
-                                                                <div className="card-badges-row" style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
-                                                                    <div className="badge rating">
-                                                                        <FaStar style={{ fontSize: '10px' }} /> 4.5
-                                                                    </div>
-                                                                    <div className="badge learners">
-                                                                        1,28,094 learners
+                                                                <div className="cc-meta-top">
+                                                                    <span className="cc-tag-pill" title={metrics.tag}>
+                                                                        {metrics.tag}
+                                                                    </span>
+                                                                    <div className="cc-ratings-group">
+                                                                        <span className="badge rating">
+                                                                            <FaStar style={{ fontSize: '10px' }} /> {metrics.rating}
+                                                                        </span>
+                                                                        <span className="badge learners">
+                                                                            <FaUsers style={{ fontSize: '10px' }} /> {metrics.learners}
+                                                                        </span>
                                                                     </div>
                                                                 </div>
 
@@ -769,10 +836,15 @@ export default function Courses() {
                                                                     </p>
                                                                 )}
 
-                                                                <div className="course-stats">
-                                                                    <span className="stat">8 weeks</span>
-                                                                    <span className="stat-separator">•</span>
-                                                                    <span className="stat">English, हिन्दी</span>
+                                                                <div className="cc-schedule-row">
+                                                                    <span className="cc-batch-pill">
+                                                                        <FaCalendarAlt style={{ fontSize: '10px' }} />
+                                                                        <span>Batch: {metrics.nextBatch}</span>
+                                                                    </span>
+                                                                    <span className="cc-duration-pill">
+                                                                        <FaClock style={{ fontSize: '10px' }} />
+                                                                        <span>{course.duration || "8 weeks"}</span>
+                                                                    </span>
                                                                 </div>
                                                             </div>
 

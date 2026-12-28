@@ -76,7 +76,11 @@ const serverSideStripUnsafeHtml = (raw) => {
     .replace(/<(script|style|iframe|object|embed|svg|math|form|meta|link|base|input|button|textarea|select)\b[^>]*\/?>/gi, "")
     .replace(/\s+on[a-z0-9_-]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
     .replace(/\b(href|src|xlink:href|formaction)\s*=\s*(["'])\s*(javascript:|vbscript:|data:text\/html)[^"']*\2/gi, "$1=\"#\"")
-    .replace(/\b(href|src|xlink:href|formaction)\s*=\s*(javascript:|vbscript:|data:text\/html)[^\s>]*/gi, "$1=\"#\"");
+    .replace(/\b(href|src|xlink:href|formaction)\s*=\s*(javascript:|vbscript:|data:text\/html)[^\s>]*/gi, "$1=\"#\"")
+    .replace(/\s+style\s*=\s*("([^"]*)"|'([^']*)')/gi, (_, _q, dq, sq) => {
+      const safeStyle = sanitizeStyle(dq !== undefined ? dq : sq);
+      return safeStyle ? ` style="${safeStyle}"` : "";
+    });
 };
 
 export function sanitizeHtml(input) {

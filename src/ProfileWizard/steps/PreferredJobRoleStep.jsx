@@ -4,7 +4,7 @@ import { DownOutlined, LoadingOutlined, PlusOutlined, UpOutlined } from '@ant-de
 import { Search, Sparkles, X } from 'lucide-react';
 import { useProfile } from '../ProfileContext';
 import { updateBasicDetails } from '../../ApiService/action';
-import { fetchWorldwideJobRoles } from '../../Common/worldwideDataService';
+import { fetchWorldwideJobRoles, getInitialJobRoles } from '../../Common/worldwideDataService';
 
 const DEFAULT_SKILL_ROLES = [
   'Full Stack Developer',
@@ -124,7 +124,7 @@ const PreferredJobRoleStep = ({ onNext, isLastStep = false }) => {
   useEffect(() => {
     const trimmed = searchQuery.trim();
     if (!trimmed) {
-      setSearchResults([]);
+      setSearchResults(getInitialJobRoles());
       setIsSearching(false);
       return;
     }
@@ -139,7 +139,7 @@ const PreferredJobRoleStep = ({ onNext, isLastStep = false }) => {
           .map((item) => (typeof item === 'string' ? item : item?.label || item?.value || item?.name || ''))
           .map((s) => s.trim())
           .filter(Boolean);
-        setSearchResults(Array.from(new Set(names)).slice(0, 10));
+        setSearchResults(Array.from(new Set(names)));
       } catch {
         if (!cancelled) setSearchResults([]);
       } finally {
@@ -289,12 +289,13 @@ const PreferredJobRoleStep = ({ onNext, isLastStep = false }) => {
             type="text"
             value={searchQuery}
             onFocus={() => {
-              if (searchQuery.trim()) setIsDropdownOpen(true);
+              if (!searchQuery.trim()) setSearchResults(getInitialJobRoles());
+              setIsDropdownOpen(true);
             }}
             onChange={(e) => {
               const val = e.target.value;
               setSearchQuery(val);
-              setIsDropdownOpen(Boolean(val.trim()));
+              setIsDropdownOpen(true);
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && searchQuery.trim()) {
@@ -326,9 +327,9 @@ const PreferredJobRoleStep = ({ onNext, isLastStep = false }) => {
           )}
         </div>
 
-        {isDropdownOpen && searchQuery.trim() && (
+        {isDropdownOpen && (searchQuery.trim() || searchResults.length > 0) && (
           <div className="ob-autocomplete-dropdown" role="listbox" aria-label="Job role suggestions">
-            {!exactMatchExists && (
+            {searchQuery.trim() && !exactMatchExists && (
               <button
                 type="button"
                 onClick={() => addRole(searchQuery.trim())}

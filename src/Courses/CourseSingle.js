@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Header from "../Header/Header";
 import Footer from "../Footer/Footer";
 import CommonLoader from "../Common/CommonLoader";
@@ -10,6 +10,44 @@ import CareerAdvisorWidget from "./CareerAdvisorWidget";
 import { buildWebsiteLeadPayload, createEmptyCounsellingForm } from "./courseLeadUtils";
 import { sanitizeHtml } from "../utils/sanitizeHtml";
 import { getAllCourses, submitWebsiteLead } from "../ApiService/action";
+
+const DEFAULT_OFFER_SECONDS = 6 * 3600 + 48 * 60 + 42; // 00D : 06H : 48M : 42S
+
+const parseExpiryToSeconds = (raw) => {
+    if (!raw || typeof raw !== "string") return DEFAULT_OFFER_SECONDS;
+    const str = raw.trim();
+    const d = Number((str.match(/(\d+)\s*D/i) || [])[1] || 0);
+    const h = Number((str.match(/(\d+)\s*H/i) || [])[1] || 0);
+    const m = Number((str.match(/(\d+)\s*M/i) || [])[1] || 0);
+    const s = Number((str.match(/(\d+)\s*S/i) || [])[1] || 0);
+    const total = d * 86400 + h * 3600 + m * 60 + s;
+    if (total > 0) return total;
+
+    // Also handle ISO / parseable target date strings (if expired, restart from default)
+    const parsedDate = Date.parse(str);
+    if (!Number.isNaN(parsedDate)) {
+        const diff = Math.floor((parsedDate - Date.now()) / 1000);
+        if (diff > 0) return diff;
+    }
+
+    return DEFAULT_OFFER_SECONDS;
+};
+
+const formatSecondsToExpiry = (totalSeconds) => {
+    const safe = Math.max(0, Math.floor(totalSeconds));
+    const d = Math.floor(safe / 86400);
+    const h = Math.floor((safe % 86400) / 3600);
+    const m = Math.floor((safe % 3600) / 60);
+    const s = safe % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${pad(d)}D : ${pad(h)}H : ${pad(m)}M : ${pad(s)}S`;
+};
+
+const withAiSuffix = (rawTitle = "") => {
+    const title = String(rawTitle || "").trim();
+    if (!title) return "";
+    return /\bwith\s+ai\b/i.test(title) ? title : `${title} with AI`;
+};
 import {
     FaCheckCircle,
     FaRocket,
@@ -416,6 +454,19 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
     const hero = content.hero || {};
     const prices = hero.prices || { original: courseData.originalPrice, discounted: courseData.discountedPrice, expiry: courseData.offerExpiry };
 
+    const initialOfferSeconds = parseExpiryToSeconds(prices?.expiry);
+    const [offerSecondsLeft, setOfferSecondsLeft] = useState(initialOfferSeconds);
+
+    useEffect(() => {
+        setOfferSecondsLeft(initialOfferSeconds);
+        const interval = setInterval(() => {
+            setOfferSecondsLeft((prev) => (prev <= 1 ? initialOfferSeconds : prev - 1));
+        }, 1000);
+        return () => clearInterval(interval);
+    }, [initialOfferSeconds]);
+
+    const liveExpiryText = formatSecondsToExpiry(offerSecondsLeft);
+
     const getRoleIcon = (iconName) => {
         const icons = {
             'FaLaptopCode': <FaLaptopCode />,
@@ -614,7 +665,7 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                     <div className="hero-content-flex">
                         <div className="hero-left">
                             <div className="course-breadcrumbs">
-                                Home » <span style={{ color: "#fff" }}>{courseData.category || "Cloud Computing"}</span> » <span style={{ color: "#f97316" }}>{courseData.title || "Cloud Computing Online Course"}</span>
+                                Home » <span style={{ color: "#fff" }}>{courseData.category || "Cloud Computing"}</span> » <span style={{ color: "#f97316" }}>{withAiSuffix(courseData.title || "Cloud Computing Online Course")}</span>
                             </div>
 
                             <motion.h1
@@ -622,7 +673,7 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ duration: 0.5 }}
                             >
-                                {courseData.title || "Cloud Computing Online Course"}
+                                {withAiSuffix(courseData.title || "Cloud Computing Online Course")}
                             </motion.h1>
 
                             <div className="hero-ratings-row">
@@ -632,18 +683,23 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                 </div>
                                 <span className="rating-separator">|</span>
                                 <div className="rating-platform">
-                                    <img src="https://www.learnovita.com/wp-content/uploads/2025/03/icons8-google-23.png" alt="Google" className="rating-icon-g" />
+                                    <svg className="rating-icon-g" viewBox="0 0 24 24" width="18" height="18" aria-label="Google">
+                                        <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.4H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z" />
+                                        <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1C3.2 21.4 7.3 24 12 24z" />
+                                        <path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.2C.4 8.2 0 10.1 0 12s.4 3.8 1.2 5.4l4-3.1z" />
+                                        <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.3 0 3.2 2.6 1.2 6.6l4 3.1c.9-2.9 3.6-4.9 6.8-4.9z" />
+                                    </svg>
                                     <span>{hero?.ratings?.google || "4.7/5"}</span>
                                 </div>
                                 <div className="rating-platform">
-                                    <div className="rating-icon-circle course-report-circle">
-                                        <img src="https://www.learnovita.com/wp-content/uploads/2025/03/CR_Logo_Circle-1.png" alt="Course Report" className="rating-icon-su" />
+                                    <div className="rating-icon-circle course-report-circle" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 10, color: '#ffffff', background: '#1e3a8a', borderRadius: '50%' }} aria-label="Course Report">
+                                        CR
                                     </div>
                                     <span>{hero?.ratings?.courseReport || "4.8/5"}</span>
                                 </div>
                                 <div className="rating-platform">
-                                    <div className="rating-icon-circle switchup-circle">
-                                        <img src="https://www.learnovita.com/wp-content/uploads/2025/03/switchup.png" alt="SwitchUp" className="rating-icon-su" />
+                                    <div className="rating-icon-circle switchup-circle" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 10, color: '#ffffff', background: '#059669', borderRadius: '50%' }} aria-label="SwitchUp">
+                                        SU
                                     </div>
                                     <span>{hero?.ratings?.switchUp || "4.8/5"}</span>
                                 </div>
@@ -708,6 +764,44 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                 </div>
                             </div>
 
+                            {/* Hero Add-On Benefits Card */}
+                            <div className="hero-addon-card" aria-label="Exclusive Add-On Benefits">
+                                <div className="hero-addon-header">
+                                    <div className="hero-addon-title-wrap">
+                                        <span className="hero-addon-spark-dot" aria-hidden="true">
+                                            <FaStar size={11} />
+                                        </span>
+                                        <span className="hero-addon-title">Add-On Benefits</span>
+                                    </div>
+                                    <span className="hero-addon-free-pill">Worth ₹40K Free</span>
+                                </div>
+                                <div className="hero-addon-grid">
+                                    <div className="hero-addon-item">
+                                        <span className="hero-addon-icon"><FaRobot size={13} /></span>
+                                        <span>AI &amp; Aptitude Training</span>
+                                    </div>
+                                    <div className="hero-addon-item">
+                                        <span className="hero-addon-icon"><FaBriefcase size={13} /></span>
+                                        <span>Job Preparation Training</span>
+                                    </div>
+                                    <div className="hero-addon-item">
+                                        <span className="hero-addon-icon"><FaVideo size={13} /></span>
+                                        <span>LMS &amp; Recorded Videos</span>
+                                    </div>
+                                    <div className="hero-addon-item">
+                                        <span className="hero-addon-icon"><FaGraduationCap size={13} /></span>
+                                        <span>Expert Training</span>
+                                    </div>
+                                    <div className="hero-addon-item">
+                                        <span className="hero-addon-icon"><FaAward size={13} /></span>
+                                        <span>Top 3 Certification</span>
+                                    </div>
+                                    <div className="hero-addon-item">
+                                        <span className="hero-addon-icon"><FaUserTie size={13} /></span>
+                                        <span>Dedicated HR Support</span>
+                                    </div>
+                                </div>
+                            </div>
 
                             <div className="hero-action-buttons" style={{ marginTop: '30px', alignItems: 'center' }}>
                                 <button onClick={() => setShowEnquiryPopup(true)} className="btn-call-orange">
@@ -730,8 +824,29 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                 {renderCounsellingForm()}
                             </div>
 
-                            <div style={{ display: "flex", justifyContent: "center", alignItems: "center" }}>
-                                {prices?.discounted && (
+                            <div className="hero-offer-wrap">
+                                {/* Static course fee display (dynamic version commented below) */}
+                                <div className="hero-offer-card" role="region" aria-label="Course fee offer">
+                                    <div className="hero-offer-top">
+                                        <span className="hero-offer-label">Limited-Time Offer</span>
+                                        <span className="hero-offer-badge">51% OFF</span>
+                                    </div>
+                                    <div className="hero-offer-main">
+                                        <div className="hero-offer-prices">
+                                            {/* <strong className="hero-offer-price-new">₹{prices.discounted}</strong> */}
+                                            <strong className="hero-offer-price-new">₹18,500</strong>
+                                            {/* {prices.original && (
+                                                <span className="hero-offer-price-old">₹{prices.original}</span>
+                                            )} */}
+                                            <span className="hero-offer-price-old">₹38,000</span>
+                                        </div>
+                                        <div className="hero-offer-timer">
+                                            <FaRegClock size={12} className="hero-offer-timer-icon" aria-hidden="true" />
+                                            <span>{liveExpiryText}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                {/* {prices?.discounted && (
                                     <div className="offer-card" style={{ marginTop: '15px', padding: '12px 16px', borderRadius: '10px' }}>
                                         <div className="offer-icon-wrapper" style={{ width: '42px', height: '42px' }}>
                                             <span className="offer-icon" style={{ fontSize: '14px' }}>₹</span>
@@ -752,7 +867,7 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                             )}
                                         </div>
                                     </div>
-                                )}
+                                )} */}
                             </div>
                         </div>
                     </div>
@@ -1275,6 +1390,7 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                 <div
                                     className={`about-course-desc-html ${showFullAbout ? '' : 'collapsed'}`}
                                     style={{ marginBottom: showFullAbout ? '24px' : '8px' }}
+                                    suppressHydrationWarning
                                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(content.aboutCourse.description) }}
                                 />
                             ) : (
@@ -1595,13 +1711,13 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                 </div>
                                 <div className="cert-collab-logos">
                                     <div className="collab-logo-wrapper">
-                                        <img src="https://www.acte.in/wp-content/uploads/2020/02/acte-logo.png" alt="ACTE" />
+                                        <img src="/logos/acte-logo.png" alt="ACTE" />
                                     </div>
                                     <div className="collab-logo-wrapper1">
-                                        <img src="https://qubinex.com/wp-content/uploads/2025/01/q-logo.png" alt="Qubinex" />
+                                        <img src="/logos/qubinex-logo.png" alt="Qubinex" />
                                     </div>
                                     <div className="collab-logo-wrapper1">
-                                        <img src="https://www.careerfast.in/_next/static/media/careerfastlogofinal.0nplzw.k4hsr8.png" alt="LINKPLUX" />
+                                        <img src="/logos/careerfast-logo.png" alt="CareerFast" />
                                     </div>
                                 </div>
                             </div>
@@ -1687,24 +1803,29 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                             <div className="batch-pro-right">
                                 <div className="bp-price-header">Course Price :</div>
                                 <div className="bp-region-badge">For Indian</div>
-                                <div className="bp-price-original">₹ {content.hero?.prices?.original || "17,700"}</div>
-                                <div className="bp-price-discounted">₹ {content.hero?.prices?.discounted || "15,930"}</div>
+                                {/* Static course prices (dynamic version commented below) */}
+                                {/* <div className="bp-price-original">₹ {content.hero?.prices?.original || "17,700"}</div> */}
+                                {/* <div className="bp-price-discounted">₹ {content.hero?.prices?.discounted || "15,930"}</div> */}
+                                <div className="bp-price-original">₹ 38,000</div>
+                                <div className="bp-price-discounted">₹ 18,500</div>
                                 <div className="bp-discount-tag">
                                     {(() => {
-                                        const origStr = content.hero?.prices?.original || "17700";
-                                        const discStr = content.hero?.prices?.discounted || "15930";
+                                        // const origStr = content.hero?.prices?.original || "17700";
+                                        // const discStr = content.hero?.prices?.discounted || "15930";
+                                        const origStr = "38000";
+                                        const discStr = "18500";
                                         const orig = parseInt(origStr.toString().replace(/,/g, ''));
                                         const disc = parseInt(discStr.toString().replace(/,/g, ''));
                                         if (orig > disc && orig > 0) {
                                             const pct = Math.round(((orig - disc) / orig) * 100);
-                                            return `${pct}% OFF, Save ₹ ${orig - disc}`;
+                                            return `${pct}% OFF, Save ₹ ${(orig - disc).toLocaleString("en-IN")}`;
                                         }
-                                        return "10 % OFF, Save ₹ 1770";
+                                        return "51% OFF, Save ₹ 19,500";
                                     })()}
                                 </div>
 
                                 <div className="bp-timer-box">
-                                    <FaRegClock className="bp-timer-icon" /> Expires in: <strong>{content.hero?.prices?.expiry || "00D : 06H : 48M : 42S"}</strong>
+                                    <FaRegClock className="bp-timer-icon" /> Expires in: <strong>{liveExpiryText}</strong>
                                 </div>
 
                                 <button onClick={() => setShowEnquiryPopup(true)} className="bp-enroll-btn">
@@ -1934,80 +2055,160 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                         </div>
 
                         <div className="video-reviews-grid-wrapper">
-                            <div className="video-reviews-static-grid">
-                                {(() => {
-                                    const stories = [
-                                        { name: "CHARUMATHI", course: "DATA ANALYTICS", lpa: "4 LPA", img: "https://www.learnovita.com/wp-content/uploads/2026/06/DHINAKARAN.png", category: "Freshers to IT" },
-                                        { name: "ASHOK", course: "DATA SCIENTIST", lpa: "3.5 LPA", img: "https://www.learnovita.com/wp-content/uploads/2026/06/DEVIPRIYA.png", category: "Freshers to IT" },
-                                        { name: "KAMALESH", course: "CLOUD ENGINEER", lpa: "4.5 LPA", img: "https://www.learnovita.com/wp-content/uploads/2026/06/DIWAKAR.png", category: "Freshers to IT" },
-                                        { name: "VIJAY", course: "SOFTWARE TESTING", lpa: "6 LPA", img: "https://www.learnovita.com/wp-content/uploads/2026/06/ADHAVAN.png", category: "Career Gap to IT" },
-                                        { name: "MANIKANDAN", course: "DATA SCIENCE", lpa: "4 LPA", img: "https://www.learnovita.com/wp-content/uploads/2026/06/GANESH-RAJ.png", category: "Career Gap to IT" },
-                                        { name: "OVIYASHREE", course: "DATA ANALYTICS", lpa: "5 LPA", img: "https://www.learnovita.com/wp-content/uploads/2026/06/NIRMAL.png", category: "Non-IT to IT" },
-                                        { name: "RANJITH", course: "DATA ANALYST", lpa: "5 LPA", img: "https://www.learnovita.com/wp-content/uploads/2026/06/DHINAKARAN.png", category: "Non-IT to IT" },
-                                        { name: "SABARI", course: "JAVA DEVELOPER", lpa: "12 LPA", img: "https://www.learnovita.com/wp-content/uploads/2026/06/DEVIPRIYA.png", category: "Career Gap to IT" }
-                                    ];
-                                    const filteredStories = stories.filter(story => activeReviewTab === 'All' || story.category === activeReviewTab);
-
-                                    const rowChunks = [];
-                                    for (let i = 0; i < filteredStories.length; i += 4) {
-                                        rowChunks.push(filteredStories.slice(i, i + 4));
+                            {(() => {
+                                const stories = [
+                                    {
+                                        name: "Prasanth",
+                                        course: "DevOps Engineer",
+                                        lpa: "8 LPA",
+                                        videoId: "jQ682akXN-Q",
+                                        img: "/images/reviews/prasanth.jpg",
+                                        title: "Prasanth - Career Gap To DevOps Engineer (8 LPA)",
+                                        category: "Career Gap to IT"
+                                    },
+                                    {
+                                        name: "Nisarudeen",
+                                        course: "Cloud Computing · Capgemini",
+                                        lpa: "6 LPA",
+                                        videoId: "7XVhDRo3b3A",
+                                        img: "/images/reviews/nisarudeen.jpg",
+                                        title: "Nisarudeen - Cloud Computing at Capgemini (6 LPA)",
+                                        category: "Career Gap to IT"
+                                    },
+                                    {
+                                        name: "Suhel",
+                                        course: "UI/UX Designer",
+                                        lpa: "3.5 LPA",
+                                        videoId: "0tcUREMGdls",
+                                        img: "/images/reviews/suhel.jpg",
+                                        title: "Suhel - Fresher To UI/UX Designer (3.5 LPA)",
+                                        category: "Freshers to IT"
+                                    },
+                                    {
+                                        name: "Krithika",
+                                        course: "Data Analyst",
+                                        lpa: "4.5 LPA",
+                                        videoId: "TSKWvvDOkQY",
+                                        img: "/images/reviews/krithika.jpg",
+                                        title: "Krithika - Data Analyst (4.5 LPA)",
+                                        category: "Freshers to IT"
+                                    },
+                                    {
+                                        name: "Raj",
+                                        course: "Software Tester",
+                                        lpa: "6 LPA",
+                                        videoId: "AEQP2KXVJUg",
+                                        img: "/images/reviews/raj.jpg",
+                                        title: "Raj - Software Tester Placement (6 LPA)",
+                                        category: "Non-IT to IT"
+                                    },
+                                    {
+                                        name: "Sakthivel",
+                                        course: "Data Scientist",
+                                        lpa: "5.5 LPA",
+                                        videoId: "y0g1aj_TuxM",
+                                        img: "/images/reviews/sakthivel.jpg",
+                                        title: "Sakthivel - Data Scientist Placement (5.5 LPA)",
+                                        category: "Freshers to IT"
+                                    },
+                                    {
+                                        name: "Charumathi",
+                                        course: "Data Analytics",
+                                        lpa: "4 LPA",
+                                        videoId: "kn8mw3U46CE",
+                                        img: "/images/reviews/charumathi.jpg",
+                                        title: "Charumathi - Data Analytics Placement (4 LPA)",
+                                        category: "Freshers to IT"
+                                    },
+                                    {
+                                        name: "Vijay",
+                                        course: "Software Testing",
+                                        lpa: "6 LPA",
+                                        videoId: "Msjanco33FQ",
+                                        img: "/images/reviews/student-success.jpg",
+                                        title: "Vijay - Software Testing Placement (6 LPA)",
+                                        category: "Career Gap to IT"
                                     }
+                                ];
 
-                                    return (
-                                        <>
-                                            {rowChunks.slice(0, visibleReviews).map((chunk, rowIdx) => (
-                                                <div key={rowIdx} className="video-reviews-marquee-container" style={{ marginBottom: rowIdx < visibleReviews - 1 ? '30px' : '0' }}>
-                                                    <div className="video-reviews-marquee-track">
-                                                        {[1, 2, 3, 4].map((trackIdx) => (
-                                                            <div key={trackIdx} className="video-reviews-marquee-slide">
-                                                                {chunk.map((story, i) => (
-                                                                    <div key={i} className="video-grid-card">
-                                                                        <img src={story.img} alt={story.name} className="video-grid-bg" />
-                                                                        <div className="video-grid-overlay"></div>
-                                                                        <div className="video-grid-category">{story.category.toUpperCase()}</div>
-                                                                        <div className="video-grid-play" onClick={() => setSelectedVideo(story)} style={{ cursor: 'pointer' }}>
-                                                                            <div className="yt-play-btn">
-                                                                                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div className="video-grid-info">
-                                                                            <div className="vg-name">{story.name}</div>
-                                                                            <div className="vg-course">{story.course}</div>
-                                                                            <div className="vg-lpa">{story.lpa}</div>
-                                                                        </div>
-                                                                    </div>
-                                                                ))}
+                                const filteredStories = stories.filter(
+                                    (story) => activeReviewTab === 'All' || story.category === activeReviewTab
+                                );
+                                const visibleCount = visibleReviews * 4;
+                                const displayedStories = filteredStories.slice(0, visibleCount);
+                                const hasMoreReviews = displayedStories.length < filteredStories.length;
+
+                                return (
+                                    <>
+                                        {displayedStories.length > 0 ? (
+                                            <div className="video-reviews-clean-grid">
+                                                {displayedStories.map((story) => (
+                                                    <button
+                                                        key={story.videoId}
+                                                        type="button"
+                                                        className="vr-card"
+                                                        onClick={() => setSelectedVideo(story)}
+                                                        aria-label={`Play review by ${story.name}`}
+                                                    >
+                                                        <div className="vr-thumb-wrap">
+                                                            <img
+                                                                src={story.img}
+                                                                alt={story.name}
+                                                                className="vr-thumb-img"
+                                                                loading="lazy"
+                                                            />
+                                                            <span className="vr-thumb-scrim" aria-hidden="true" />
+                                                            <span className="vr-play-btn" aria-hidden="true">
+                                                                <svg viewBox="0 0 24 24" fill="currentColor">
+                                                                    <path d="M8 5v14l11-7z" />
+                                                                </svg>
+                                                            </span>
+                                                        </div>
+                                                        <div className="vr-body">
+                                                            <div className="vr-meta-row">
+                                                                <span className="vr-category-pill">{story.category}</span>
+                                                                <span className="vr-tag-pill">{story.lpa}</span>
                                                             </div>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            ))}
-
-                                            {filteredStories.length === 0 && (
-                                                <div className="placeholder-tab-content-pro" style={{ width: '100%', minWidth: '300px' }}>
-                                                    {activeReviewTab} content coming soon.
-                                                </div>
-                                            )}
-
-                                            <div className="reviews-view-more-container">
-                                                {visibleReviews < rowChunks.length ? (
-                                                    <button onClick={() => setVisibleReviews(prev => prev + 1)} className="reviews-view-more-btn" style={{ cursor: 'pointer' }}>
-                                                        Load More
+                                                            <h3 className="vr-name">{story.name}</h3>
+                                                            <p className="vr-role">{story.course}</p>
+                                                        </div>
                                                     </button>
-                                                ) : (
-                                                    <a href="https://www.acte.in/placed-students-list" target="_blank" rel="noopener noreferrer" className="reviews-view-more-btn">
-                                                        View More
-                                                        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: '8px' }}>
-                                                            <path d="M5 12h14"></path>
-                                                            <path d="M12 5l7 7-7 7"></path>
-                                                        </svg>
-                                                    </a>
-                                                )}
+                                                ))}
                                             </div>
-                                        </>
-                                    );
-                                })()}
-                            </div>
+                                        ) : (
+                                            <div className="placeholder-tab-content-pro">
+                                                {activeReviewTab} content coming soon.
+                                            </div>
+                                        )}
+
+                                        <div className="reviews-view-more-container">
+                                            {hasMoreReviews ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setVisibleReviews((prev) => prev + 1)}
+                                                    className="reviews-view-more-btn"
+                                                    style={{ cursor: 'pointer' }}
+                                                >
+                                                    Load More
+                                                </button>
+                                            ) : (
+                                                <a
+                                                    href="https://www.acte.in/placed-students-list"
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="reviews-view-more-btn"
+                                                >
+                                                    View More
+                                                    <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: '8px' }}>
+                                                        <path d="M5 12h14"></path>
+                                                        <path d="M12 5l7 7-7 7"></path>
+                                                    </svg>
+                                                </a>
+                                            )}
+                                        </div>
+                                    </>
+                                );
+                            })()}
                         </div>
                     </div>
                 </section>
@@ -2212,8 +2413,8 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                 <iframe
                                     width="100%"
                                     height="100%"
-                                    src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1"
-                                    title="Student Testimonial"
+                                    src={`https://www.youtube.com/embed/${selectedVideo.videoId || "7XVhDRo3b3A"}?autoplay=1&rel=0`}
+                                    title={selectedVideo.title || `${selectedVideo.name} - ACTE Student Testimonial`}
                                     frameBorder="0"
                                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                     allowFullScreen>
@@ -2226,86 +2427,406 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
 
             {/* Enquiry Popup Modal */}
             {showEnquiryPopup && (
-                <div className="popup-overlay" onClick={() => setShowEnquiryPopup(false)}>
-                    <div className="popup-box" onClick={e => e.stopPropagation()}>
-                        <button className="popup-close" onClick={() => setShowEnquiryPopup(false)}>✕</button>
-                        <h2>Send Your Enquiry</h2>
-                        <form className="popup-form" onSubmit={handleEnquirySubmit}>
-                            <input
-                                type="text"
-                                name="userName"
-                                placeholder="Your Name"
-                                value={enquiryFormData.userName}
-                                onChange={handleEnquiryInputChange}
-                                disabled={enquiryLoading}
-                                required
-                            />
-                            <input
-                                type="email"
-                                name="userEmail"
-                                placeholder="Your Email"
-                                value={enquiryFormData.userEmail}
-                                onChange={handleEnquiryInputChange}
-                                disabled={enquiryLoading}
-                                required
-                            />
-                            <input
-                                type="tel"
-                                name="phoneNumber"
-                                placeholder="Your Phone Number (Optional)"
-                                value={enquiryFormData.phoneNumber}
-                                onChange={handleEnquiryInputChange}
-                                disabled={enquiryLoading}
-                                pattern="[0-9]{10,15}"
-                                title="Please enter a valid phone number (10-15 digits)"
-                            />
-                            <div className="popup-field-wrap">
-                                <TrainingModeSelect
-                                    value={enquiryFormData.trainingMode}
+                <div className="enq-modal-overlay" onClick={() => setShowEnquiryPopup(false)}>
+                    <div
+                        className="enq-modal-box"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="enq-modal-title"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="enq-modal-header">
+                            <div className="enq-modal-header-left">
+                                <span className="enq-modal-icon-badge" aria-hidden="true">
+                                    <FaGraduationCap size={17} />
+                                </span>
+                                <div>
+                                    <h2 id="enq-modal-title" className="enq-modal-title">
+                                        Send Your Enquiry
+                                    </h2>
+                                    <p className="enq-modal-subtitle">
+                                        Get syllabus, fee details &amp; free career counselling
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                className="enq-modal-close"
+                                onClick={() => setShowEnquiryPopup(false)}
+                                aria-label="Close enquiry modal"
+                            >
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                    <line x1="18" y1="6" x2="6" y2="18" />
+                                    <line x1="6" y1="6" x2="18" y2="18" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <form className="enq-modal-form" onSubmit={handleEnquirySubmit}>
+                            {(courseData?.title || initialCourse?.title) && (
+                                <div className="enq-modal-course-pill">
+                                    <span className="enq-modal-course-dot" aria-hidden="true" />
+                                    <span className="enq-modal-course-label">Course:</span>
+                                    <span className="enq-modal-course-name" title={courseData?.title || initialCourse?.title}>
+                                        {courseData?.title || initialCourse?.title}
+                                    </span>
+                                </div>
+                            )}
+
+                            <div className="enq-modal-field">
+                                <label htmlFor="enq-name" className="enq-modal-label">
+                                    Full Name <span className="enq-req">*</span>
+                                </label>
+                                <input
+                                    id="enq-name"
+                                    type="text"
+                                    name="userName"
+                                    className="enq-modal-input"
+                                    placeholder="Enter your full name"
+                                    value={enquiryFormData.userName}
                                     onChange={handleEnquiryInputChange}
                                     disabled={enquiryLoading}
-                                    variant="popup"
+                                    required
                                 />
                             </div>
-                            <textarea
-                                name="message"
-                                placeholder="Your Message"
-                                rows="4"
-                                value={enquiryFormData.message}
-                                onChange={handleEnquiryInputChange}
-                                disabled={enquiryLoading}
-                                required
-                            ></textarea>
+
+                            <div className="enq-modal-row">
+                                <div className="enq-modal-field">
+                                    <label htmlFor="enq-email" className="enq-modal-label">
+                                        Email Address <span className="enq-req">*</span>
+                                    </label>
+                                    <input
+                                        id="enq-email"
+                                        type="email"
+                                        name="userEmail"
+                                        className="enq-modal-input"
+                                        placeholder="you@example.com"
+                                        value={enquiryFormData.userEmail}
+                                        onChange={handleEnquiryInputChange}
+                                        disabled={enquiryLoading}
+                                        required
+                                    />
+                                </div>
+                                <div className="enq-modal-field">
+                                    <label htmlFor="enq-phone" className="enq-modal-label">
+                                        Phone <span className="enq-opt">(Optional)</span>
+                                    </label>
+                                    <input
+                                        id="enq-phone"
+                                        type="tel"
+                                        name="phoneNumber"
+                                        className="enq-modal-input"
+                                        placeholder="10-digit number"
+                                        value={enquiryFormData.phoneNumber}
+                                        onChange={handleEnquiryInputChange}
+                                        disabled={enquiryLoading}
+                                        pattern="[0-9]{10,15}"
+                                        title="Please enter a valid phone number (10-15 digits)"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="enq-modal-field">
+                                <label className="enq-modal-label">Training Mode</label>
+                                <div className="enq-modal-select-wrap">
+                                    <TrainingModeSelect
+                                        value={enquiryFormData.trainingMode}
+                                        onChange={handleEnquiryInputChange}
+                                        disabled={enquiryLoading}
+                                        variant="popup"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="enq-modal-field">
+                                <label htmlFor="enq-message" className="enq-modal-label">
+                                    Message <span className="enq-req">*</span>
+                                </label>
+                                <textarea
+                                    id="enq-message"
+                                    name="message"
+                                    className="enq-modal-textarea"
+                                    placeholder="Tell us about your learning goals or preferred batch timing..."
+                                    rows="3"
+                                    value={enquiryFormData.message}
+                                    onChange={handleEnquiryInputChange}
+                                    disabled={enquiryLoading}
+                                    required
+                                ></textarea>
+                            </div>
+
                             {enquiryStatus.text && (
                                 <div
-                                    style={{
-                                        fontSize: '13px',
-                                        padding: '8px 10px',
-                                        borderRadius: '6px',
-                                        marginBottom: '10px',
-                                        backgroundColor: enquiryStatus.type === 'success' ? '#ecfdf5' : '#fef2f2',
-                                        color: enquiryStatus.type === 'success' ? '#047857' : '#b91c1c',
-                                        border: `1px solid ${enquiryStatus.type === 'success' ? '#a7f3d0' : '#fecaca'}`,
-                                    }}
+                                    className={`enq-modal-status ${enquiryStatus.type === 'success' ? 'is-success' : 'is-error'
+                                        }`}
                                 >
                                     {enquiryStatus.text}
                                 </div>
                             )}
-                            <button type="submit" className="popup-submit" disabled={enquiryLoading}>
-                                {enquiryLoading ? 'Sending...' : 'Send Message'}
+
+                            <button type="submit" className="enq-modal-submit" disabled={enquiryLoading}>
+                                <FaPaperPlane size={13} aria-hidden="true" />
+                                <span>{enquiryLoading ? 'Sending...' : 'Send Enquiry'}</span>
                             </button>
+
+                            <div className="enq-modal-trust">
+                                <FaShieldAlt size={12} aria-hidden="true" />
+                                <span>100% Free Counselling &middot; Response within 2 hours</span>
+                            </div>
                         </form>
                     </div>
                 </div>
             )}
 
+            {/* Fixed Bottom Course Fee Bar */}
+            {(() => {
+                // Static course prices (dynamic version commented below)
+                // const origRaw = content.hero?.prices?.original || "17,700";
+                // const discRaw = content.hero?.prices?.discounted || "15,930";
+                const origRaw = "38,000";
+                const discRaw = "18,500";
+                const origNum = parseInt(String(origRaw).replace(/[^\d]/g, ""), 10);
+                const discNum = parseInt(String(discRaw).replace(/[^\d]/g, ""), 10);
+                const hasDiscount = Number.isFinite(origNum) && Number.isFinite(discNum) && origNum > discNum && origNum > 0;
+                const discountPct = hasDiscount ? Math.round(((origNum - discNum) / origNum) * 100) : 0;
+                const expiryText = liveExpiryText;
+                const barTitle = withAiSuffix(courseData?.title || initialCourse?.title) || "Course Fee";
+
+                return (
+                    <div className="cs-sticky-fee-bar" role="region" aria-label="Course fee details">
+                        <div className="cs-fee-info">
+                            <span className="cs-fee-course-title" title={barTitle}>
+                                {barTitle}
+                            </span>
+                            <span className="cs-fee-meta">
+                                Live Training &middot; Certification &middot; Placement Support
+                            </span>
+                        </div>
+
+                        <div className="cs-fee-cta-group">
+                            <div className="cs-fee-price-block">
+                                <div className="cs-fee-price-row">
+                                    <span className="cs-fee-discounted">₹ {discRaw}</span>
+                                    {hasDiscount && (
+                                        <span className="cs-fee-original">₹ {origRaw}</span>
+                                    )}
+                                    {hasDiscount && (
+                                        <span className="cs-fee-off-badge">{discountPct}% OFF</span>
+                                    )}
+                                </div>
+                                <div className="cs-fee-expiry">
+                                    <FaRegClock className="cs-fee-expiry-icon" aria-hidden="true" />
+                                    <span>Offer ends in {expiryText}</span>
+                                </div>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => setShowEnquiryPopup(true)}
+                                className="cs-fee-enroll-btn"
+                            >
+                                Enroll Now
+                            </button>
+                        </div>
+                    </div>
+                );
+            })()}
+
             {/* Floating Bottom-Right "Talk To Career Advisor" Popup */}
             <CareerAdvisorWidget defaultCourse={courseData?.title || initialCourse?.title || ''} />
 
-            <Footer />
+            <div className="cs-footer-spacer">
+                <Footer />
+            </div>
 
             {/* Inline styles for quick fixes/specific tweaks not in CSS file */}
             <style jsx>{`
+        .cs-sticky-fee-bar {
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          height: 66px;
+          padding: 0 368px 0 28px;
+          background: rgba(255, 255, 255, 0.98);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          border-top: 1px solid #e5e7eb;
+          box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.06);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 24px;
+          z-index: 9997;
+          font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .cs-fee-info {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          gap: 2px;
+          min-width: 0;
+          flex: 1;
+        }
+
+        .cs-fee-course-title {
+          font-size: 14px;
+          font-weight: 700;
+          color: #0f172a;
+          line-height: 1.25;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          letter-spacing: -0.01em;
+        }
+
+        .cs-fee-meta {
+          font-size: 11.5px;
+          font-weight: 500;
+          color: #64748b;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .cs-fee-cta-group {
+          display: flex;
+          align-items: center;
+          gap: 18px;
+          flex-shrink: 0;
+        }
+
+        .cs-fee-price-block {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 2px;
+        }
+
+        .cs-fee-price-row {
+          display: flex;
+          align-items: baseline;
+          gap: 8px;
+          white-space: nowrap;
+        }
+
+        .cs-fee-discounted {
+          font-size: 20px;
+          font-weight: 800;
+          color: #0f172a;
+          letter-spacing: -0.02em;
+          font-variant-numeric: tabular-nums;
+          line-height: 1.1;
+        }
+
+        .cs-fee-original {
+          font-size: 12.5px;
+          font-weight: 500;
+          color: #94a3b8;
+          text-decoration: line-through;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .cs-fee-off-badge {
+          display: inline-flex;
+          align-items: center;
+          padding: 2px 7px;
+          border-radius: 5px;
+          background: #f5effc;
+          color: #6800ad;
+          font-size: 10.5px;
+          font-weight: 700;
+          letter-spacing: 0.02em;
+          line-height: 1.3;
+          align-self: center;
+        }
+
+        .cs-fee-expiry {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          font-size: 11px;
+          font-weight: 500;
+          color: #64748b;
+          font-variant-numeric: tabular-nums;
+          white-space: nowrap;
+          line-height: 1.2;
+        }
+
+        .cs-fee-expiry-icon {
+          font-size: 10.5px;
+          color: #6800ad;
+          flex-shrink: 0;
+        }
+
+        .cs-fee-enroll-btn {
+          height: 40px;
+          padding: 0 24px;
+          border: none;
+          border-radius: 10px;
+          background: #6800ad;
+          color: #ffffff;
+          font-size: 13.5px;
+          font-weight: 600;
+          cursor: pointer;
+          white-space: nowrap;
+          flex-shrink: 0;
+          transition: background-color 0.15s ease, transform 0.14s ease, box-shadow 0.15s ease;
+        }
+
+        .cs-fee-enroll-btn:hover {
+          background: #55008f;
+          transform: translateY(-1px);
+        }
+
+        .cs-footer-spacer {
+          padding-bottom: 66px;
+        }
+
+        @media (max-width: 1180px) {
+          .cs-fee-meta {
+            display: none;
+          }
+        }
+
+        @media (max-width: 1023px) {
+          .cs-sticky-fee-bar {
+            padding: 0 16px;
+            bottom: 48px;
+            height: 60px;
+            gap: 12px;
+          }
+
+          .cs-fee-info {
+            display: none;
+          }
+
+          .cs-fee-cta-group {
+            width: 100%;
+            justify-content: space-between;
+            gap: 12px;
+          }
+
+          .cs-fee-price-block {
+            align-items: flex-start;
+          }
+
+          .cs-fee-discounted {
+            font-size: 18px;
+          }
+
+          .cs-fee-enroll-btn {
+            height: 38px;
+            padding: 0 20px;
+            font-size: 13px;
+          }
+
+          .cs-footer-spacer {
+            padding-bottom: 108px;
+          }
+        }
+
         .hero-subtitle {
           font-size: 18px;
           color: #555;

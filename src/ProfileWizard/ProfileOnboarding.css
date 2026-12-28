@@ -2666,6 +2666,42 @@
   border-color: #b78ae0;
 }
 
+.ob-crop-quick-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ob-photo-delete-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+  background-color: #fef2f2;
+  color: #dc2626;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ob-photo-delete-btn:hover:not(:disabled) {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+.ob-photo-delete-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .ob-crop-body {
   padding: 18px 24px 20px;
   display: flex;
@@ -2755,6 +2791,102 @@
   gap: 12px;
   padding: 14px 24px 20px;
   border-top: 1px solid #f0edf6;
+}
+
+.ob-photo-boost-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background-color: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.ob-photo-boost-badge strong {
+  font-weight: 700;
+}
+
+.ob-photo-boost-badge--done {
+  background-color: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+
+.ob-photo-boost-badge--modal {
+  margin-top: 0;
+  width: 100%;
+  border-radius: 10px;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.ob-modal-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.ob-modal-preview-circle {
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 2px #e9d5ff, 0 8px 20px rgba(17, 24, 39, 0.08);
+  background-color: #f3f4f6;
+}
+
+.ob-photo-dropzone {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 28px 20px;
+  border-radius: 14px;
+  border: 1.5px dashed #d1d5db;
+  background-color: #faf9fc;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.ob-photo-dropzone:hover {
+  border-color: #6800ad;
+  background-color: #f5effc;
+}
+
+.ob-photo-dropzone-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background-color: #f5effc;
+  color: #6800ad;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.ob-photo-dropzone-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.ob-photo-dropzone-sub {
+  font-size: 12px;
+  color: #6b7280;
 }
 
 /* Salary CTC Slider */

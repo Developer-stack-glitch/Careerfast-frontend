@@ -459,7 +459,7 @@ const EducationDetailsStep = ({ onNext, isLastStep = false }) => {
             : Array.isArray(res?.data)
             ? res.data
             : [];
-          cachedColleges = list;
+          if (list.length > 0) cachedColleges = list;
           if (active) setColleges(list);
         } catch (err) {
           console.error('Failed to fetch colleges:', err);
@@ -477,7 +477,7 @@ const EducationDetailsStep = ({ onNext, isLastStep = false }) => {
             : Array.isArray(res?.data)
             ? res.data
             : [];
-          cachedCourses = list;
+          if (list.length > 0) cachedCourses = list;
           if (active) setCourses(list);
         } catch (err) {
           console.error('Failed to fetch courses:', err);
@@ -495,7 +495,7 @@ const EducationDetailsStep = ({ onNext, isLastStep = false }) => {
             : Array.isArray(res?.data)
             ? res.data
             : [];
-          cachedSpecializations = list;
+          if (list.length > 0) cachedSpecializations = list;
           if (active) setSpecializations(list);
         } catch (err) {
           console.error('Failed to fetch specializations:', err);
@@ -560,33 +560,37 @@ const EducationDetailsStep = ({ onNext, isLastStep = false }) => {
     return [...prefixMatches, ...containsMatches].slice(0, 25);
   }, [collegeName, colleges]);
 
-  // Dynamic degree options from getCourses API (with fallback if empty)
+  // Dynamic degree options — include all options returned by getCourses API plus level fallbacks
   const degreeOptions = useMemo(() => {
     const apiNames = dedupeStrings(courses.map((c) => c?.name));
     const fallbackNames = FALLBACK_DEGREE_OPTIONS[educationLevel] || [];
-    const base = apiNames.length > 0 ? apiNames : fallbackNames;
-    const merged = dedupeStrings(degree ? [...base, degree] : base);
+    const merged = dedupeStrings([
+      ...apiNames,
+      ...fallbackNames,
+      ...(degree ? [degree] : []),
+    ]);
     return merged.map((name) => ({ value: name, label: name }));
   }, [courses, educationLevel, degree]);
 
-  // Dynamic specialization options filtered strictly by selected degree
+  // Dynamic specialization options — show ALL API options with degree-relevant matches prioritized first
   const specializationOptions = useMemo(() => {
-    if (!degree) return [];
     const apiNames = dedupeStrings(specializations.map((s) => s?.name));
-    const allowlist = getDegreeSpecializationAllowlist(degree);
+    const allowlist = degree ? getDegreeSpecializationAllowlist(degree) : null;
 
-    let base;
+    let prioritized = [];
     if (allowlist) {
       const apiLowerMap = new Map(apiNames.map((n) => [n.toLowerCase(), n]));
-      // Keep canonical DB casing where available, preserving curated order for this degree
-      base = dedupeStrings(
+      prioritized = dedupeStrings(
         allowlist.map((name) => apiLowerMap.get(name.toLowerCase()) || name)
       );
-    } else {
-      base = apiNames.length > 0 ? apiNames : FALLBACK_SPECIALIZATIONS;
     }
 
-    const merged = dedupeStrings(specialization ? [...base, specialization] : base);
+    const base = apiNames.length > 0 ? apiNames : FALLBACK_SPECIALIZATIONS;
+    const merged = dedupeStrings([
+      ...prioritized,
+      ...base,
+      ...(specialization ? [specialization] : []),
+    ]);
     return merged.map((name) => ({ value: name, label: name }));
   }, [degree, specializations, specialization]);
 

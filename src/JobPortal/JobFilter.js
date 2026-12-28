@@ -3477,8 +3477,6 @@ export default function JobFilter() {
                   {/* Subtle top indeterminate progress bar while filtering */}
                   <div className={`naukri-filter-progress-bar ${loading && !initialLoading ? 'active' : ''}`} />
 
-                  <CriticalProfileAlert variant="job-filter" />
-
                   {loading && jobs.length === 0 ? (
                     <div className="naukri-filter-skeleton-list" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                       {[1, 2, 3].map((n) => (
@@ -3830,24 +3828,12 @@ export default function JobFilter() {
                       </div>
                     </div>
                   ) : (
-                    /* 1. Logged In: Personalized Profile Optimizer */
-                    <div className="cf-sidebar-profile-card">
-                      <div className="cf-profile-card-top">
-                        <div className="cf-profile-icon-badge">
-                          <Briefcase size={20} />
-                        </div>
-                        <div>
-                          <h4 className="cf-profile-title">
-                            {candidateDetails?.first_name ? `Hi, ${candidateDetails.first_name}!` : "Boost Your Job Search"}
-                          </h4>
-                          <p className="cf-profile-sub">See 20+ jobs in your preferred location by updating your details.</p>
-                        </div>
-                      </div>
-                      <a href="/candidate-profile/mainprofile" className="cf-sidebar-primary-btn">
-                        <span>Update Profile</span>
-                        <ArrowRight size={14} />
-                      </a>
-                    </div>
+                    /* 1. Logged In: Unified Profile Completeness Card */
+                    <CriticalProfileAlert
+                      variant="sidebar"
+                      fallbackName={candidateDetails?.first_name}
+                      fallbackImage={candidateDetails?.profile_image}
+                    />
                   )}
 
                   {/* 2. Job / Internship Related Courses Section (only real available courses) */}
@@ -3932,7 +3918,7 @@ export default function JobFilter() {
         onClose={() => setMobileFilterOpen(false)}
         open={mobileFilterOpen}
         className="header-drawer"
-        destroyOnClose={false}
+        destroyOnHidden={false}
         footer={
           <div style={{ padding: '8px 4px', display: 'flex', gap: '10px' }}>
             <Button

@@ -222,7 +222,7 @@ export default function EmailOtpAuthModal({
       centered
       width={440}
       zIndex={10000}
-      destroyOnClose={false}
+      destroyOnHidden={false}
       className="cf-otp-modal"
     >
       <div className="cf-otp-modal-header">

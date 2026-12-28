@@ -1,7 +1,9 @@
 'use client';
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "@/routing-shim";
+import { ArrowRight, CheckCircle2, AlertCircle } from "lucide-react";
 import { getUserProfile } from "../../ApiService/action";
+import { getImageUrl } from "../../utils/getImageUrl";
 import { calculateCandidateCompletion, broadcastProfileProgress, PROFILE_PROGRESS_EVENT } from "../../utils/profileCompletion";
 import "./CriticalProfileAlert.css";
 
@@ -9,10 +11,12 @@ const CACHE_KEY = "cachedCandidateProfileStats";
 const CACHE_TTL = 60000; // 1 minute in ms
 
 export default function CriticalProfileAlert({
-  variant = "job-details", // "job-details" | "job-filter" | "applied-jobs" | "watchlist"
+  variant = "job-details", // "job-details" | "job-filter" | "applied-jobs" | "watchlist" | "sidebar"
   customTitle,
   customSubtitle,
   customCtaText,
+  fallbackName = "",
+  fallbackImage = "",
   className = "",
   style = {}
 }) {
@@ -22,8 +26,9 @@ export default function CriticalProfileAlert({
     isCandidate: false,
     completionPercentage: 100,
     missingItems: [],
-    userName: "",
-    userInitial: "C"
+    userName: fallbackName || "",
+    userInitial: fallbackName ? fallbackName.trim().charAt(0).toUpperCase() : "C",
+    profileImage: fallbackImage || "",
   });
 
   useEffect(() => {
@@ -41,8 +46,9 @@ export default function CriticalProfileAlert({
       const isCand = !userObj.role_id || Number(userObj.role_id) === 2;
       if (!isCand) return;
 
-      const name = userObj.first_name || userObj.name || "";
+      const name = userObj.first_name || userObj.name || fallbackName || "";
       const initial = name ? name.trim().charAt(0).toUpperCase() : "C";
+      const avatar = userObj.profile_image || fallbackImage || "";
 
       const cached = localStorage.getItem(CACHE_KEY);
       if (cached) {
@@ -54,6 +60,7 @@ export default function CriticalProfileAlert({
             missingItems: parsedCached.missingItems || [],
             userName: name,
             userInitial: initial,
+            profileImage: parsedCached.profileImage || avatar,
             cachedAt: parsedCached.timestamp
           });
           return;
@@ -66,7 +73,8 @@ export default function CriticalProfileAlert({
         completionPercentage: legacyProgress !== null ? Number(legacyProgress) : null,
         missingItems: [],
         userName: name,
-        userInitial: initial
+        userInitial: initial,
+        profileImage: avatar,
       });
     } catch {}
   }, [variant]);
@@ -87,8 +95,9 @@ export default function CriticalProfileAlert({
       const prof = Array.isArray(rawData) ? rawData[0] : rawData;
 
       const { percentage, missing } = calculateCandidateCompletion(prof, userObj);
-      const firstName = prof?.first_name || userObj.first_name || "";
+      const firstName = prof?.first_name || userObj.first_name || fallbackName || "";
       const initial = firstName ? firstName.trim().charAt(0).toUpperCase() : "C";
+      const avatar = prof?.profile_image || userObj?.profile_image || fallbackImage || "";
 
       broadcastProfileProgress(percentage);
       localStorage.setItem("profileProgress", percentage);
@@ -96,6 +105,7 @@ export default function CriticalProfileAlert({
         userId: userObj.id,
         percentage,
         missingItems: missing,
+        profileImage: avatar,
         timestamp: Date.now()
       }));
 
@@ -105,6 +115,7 @@ export default function CriticalProfileAlert({
         missingItems: missing,
         userName: firstName,
         userInitial: initial,
+        profileImage: avatar,
         updatedAt: prof?.updated_at || prof?.updatedAt || null
       });
     } catch {
@@ -148,6 +159,130 @@ export default function CriticalProfileAlert({
   const handleCompleteProfile = () => {
     navigate("/candidate-profile/mainprofile");
   };
+
+  // Sidebar variant always renders a crisp profile card for logged-in users (both incomplete & 100%)
+  if (variant === "sidebar") {
+    const pct =
+      stats.completionPercentage !== null && stats.completionPercentage !== undefined
+        ? Math.min(100, Math.max(0, Math.round(Number(stats.completionPercentage))))
+        : 0;
+    const isComplete = pct >= 100;
+    const displayName = stats.userName || fallbackName || "";
+    const displayInitial = displayName ? displayName.trim().charAt(0).toUpperCase() : "C";
+    const rawAvatar = stats.profileImage || fallbackImage || "";
+    const avatarSrc = rawAvatar ? getImageUrl(rawAvatar) : "";
+    const missingList = Array.isArray(stats.missingItems) ? stats.missingItems : [];
+    const visibleMissing = missingList.slice(0, 2);
+    const extraMissing = Math.max(0, missingList.length - visibleMissing.length);
+
+    const ringRadius = 24;
+    const ringCircumference = 2 * Math.PI * ringRadius;
+    const ringOffset = ringCircumference * (1 - pct / 100);
+    const ringColor = isComplete ? "#10b981" : pct >= 70 ? "#6800ad" : "#f59e0b";
+
+    return (
+      <div className={`cpa-sidebar-card ${className}`} style={style}>
+        {/* Top Row: Avatar with live completion ring + greeting */}
+        <div className="cpa-sidebar-header">
+          <div className="cpa-sidebar-avatar-ring">
+            <svg className="cpa-sidebar-ring-svg" viewBox="0 0 54 54" aria-hidden="true">
+              <circle className="cpa-sidebar-ring-track" cx="27" cy="27" r={ringRadius} />
+              <circle
+                className="cpa-sidebar-ring-bar"
+                cx="27"
+                cy="27"
+                r={ringRadius}
+                stroke={ringColor}
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+              />
+            </svg>
+            <div className="cpa-sidebar-avatar-inner">
+              {avatarSrc ? (
+                <img src={avatarSrc} alt={displayName || "Profile"} className="cpa-sidebar-avatar-img" />
+              ) : (
+                <span>{displayInitial}</span>
+              )}
+            </div>
+          </div>
+
+          <div className="cpa-sidebar-intro">
+            <h4 className="cpa-sidebar-name">
+              {displayName ? `Hi, ${displayName}!` : "Boost Your Profile"}
+            </h4>
+            <p className="cpa-sidebar-sub">
+              {isComplete
+                ? "Your profile is ready for top recruiters."
+                : "Complete your profile to get 3× more recruiter calls."}
+            </p>
+          </div>
+        </div>
+
+        {/* Completion Progress Meter */}
+        <div className="cpa-sidebar-progress-box">
+          <div className="cpa-sidebar-progress-meta">
+            <span className="cpa-sidebar-progress-label">
+              {isComplete ? (
+                <>
+                  <CheckCircle2 size={13} className="cpa-sidebar-icon-done" />
+                  <span>All set</span>
+                </>
+              ) : (
+                <span>Profile strength</span>
+              )}
+            </span>
+            <span
+              className="cpa-sidebar-progress-pct"
+              style={{ color: isComplete ? "#059669" : "#6800ad" }}
+            >
+              {pct}%
+            </span>
+          </div>
+          <div className="cpa-sidebar-progress-track">
+            <div
+              className={`cpa-sidebar-progress-fill${isComplete ? " is-complete" : ""}`}
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Missing details chips */}
+        {!isComplete && missingList.length > 0 && (
+          <div className="cpa-sidebar-missing">
+            <div className="cpa-sidebar-missing-head">
+              <AlertCircle size={12} />
+              <span>Missing details</span>
+            </div>
+            <div className="cpa-sidebar-missing-chips">
+              {visibleMissing.map((item, idx) => (
+                <button
+                  key={item.key || idx}
+                  type="button"
+                  onClick={handleCompleteProfile}
+                  className="cpa-sidebar-missing-chip"
+                >
+                  {item.label}
+                </button>
+              ))}
+              {extraMissing > 0 && (
+                <span className="cpa-sidebar-missing-more">+{extraMissing} more</span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Primary CTA */}
+        <button
+          type="button"
+          onClick={handleCompleteProfile}
+          className={`cpa-sidebar-cta${isComplete ? " is-complete" : ""}`}
+        >
+          <span>{isComplete ? "Update Profile" : "Complete Profile"}</span>
+          <ArrowRight size={15} className="cpa-sidebar-cta-arrow" />
+        </button>
+      </div>
+    );
+  }
 
   // Only show to candidates with incomplete profiles who haven't dismissed
   if (
