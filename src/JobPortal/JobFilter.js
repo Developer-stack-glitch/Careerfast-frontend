@@ -60,7 +60,7 @@ import { isInternshipOpportunity, getJobDetailsUrl, getJobSlug, formatExperience
 
 import "../css/JobFilter.css";
 import "../css/naukri-ui-styles.css";
-import { Search, SearchX, CheckCircle2, Sparkles, GraduationCap, ArrowRight, ChevronRight, Briefcase, Star } from "lucide-react";
+import { Search, SearchX, CheckCircle2, Sparkles, GraduationCap, ArrowRight, ChevronRight, Briefcase, Star, MapPin } from "lucide-react";
 import JobsRefreshHighlightCard from "./JobsRefreshHighlightCard";
 
 const getCourseHref = (course) => {
@@ -3550,15 +3550,12 @@ export default function JobFilter() {
                                         <span>{badgeLabel}</span>
                                       </span>
 
-                                      <a
-                                        href="/courses"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="cf-spotlight-all-link"
-                                      >
-                                        <span>All Courses</span>
-                                        <ArrowRight size={12} />
-                                      </a>
+                                      <div className="cf-spotlight-mode-pill">
+                                        <MapPin size={12} className="cf-spotlight-mode-icon" />
+                                        <span className="cf-spotlight-mode-text">
+                                          <strong>Mode:</strong>&nbsp;Online / Classroom &middot; Chennai &amp; Bangalore
+                                        </span>
+                                      </div>
                                     </div>
 
                                     <div className="cf-spotlight-main">
@@ -3606,18 +3603,23 @@ export default function JobFilter() {
                                           <p className="cf-spotlight-desc">{cleanDesc}</p>
                                         )}
                                       </div>
+                                    </div>
 
-                                      <div className="cf-spotlight-cta-wrap">
-                                        <a
-                                          href={getCourseHref(course)}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="cf-spotlight-cta-btn"
-                                        >
-                                          <span>Explore Course</span>
-                                          <ArrowRight size={14} />
-                                        </a>
+                                    <div className="cf-spotlight-footer">
+                                      <div className="cf-spotlight-price-block">
+                                        <span className="cf-spotlight-price-new">₹18,500</span>
+                                        <span className="cf-spotlight-price-old">₹38,000</span>
+                                        <span className="cf-spotlight-off-pill">51% OFF</span>
                                       </div>
+                                      <a
+                                        href={getCourseHref(course)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="cf-spotlight-cta-btn"
+                                      >
+                                        <span>Explore Course</span>
+                                        <ArrowRight size={14} />
+                                      </a>
                                     </div>
                                   </section>
                                 );

@@ -207,7 +207,7 @@ export default function JobsRefreshHighlightCard({ jobNatureSelected }) {
           {card.modeNote && (
             <span className="cf-refresh-promo-placement-pill">
               <MapPin size={13} className="cf-refresh-promo-placement-icon" />
-              <span>{card.modeNote}</span>
+              <span>Mode: {card.modeNote}</span>
             </span>
           )}
         </div>
