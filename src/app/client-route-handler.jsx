@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { storeLoginStatus } from '../Redux/Slice';
-import { isTokenExpired, ShowModal, isProfileUpdated } from '../ApiService/action';
+import { isTokenExpired, ShowModal, isProfileUpdated, getSettings } from '../ApiService/action';
 
 const isProfileGateExempt = (pathname = '') => {
   return (
@@ -52,12 +52,10 @@ export default function ClientRouteHandler({ children }) {
   }, []);
 
   const [maintenanceMode, setMaintenanceMode] = useState(false);
-  const [isCheckingMaintenance, setIsCheckingMaintenance] = useState(true);
 
   useEffect(() => {
     const fetchMaintenanceSettings = async () => {
       try {
-        const { getSettings } = await import('../ApiService/action');
         const res = await getSettings();
         if (res?.data?.success) {
           const mode = res.data.data.find(s => s.settingKey === 'maintenance_mode');
@@ -67,8 +65,6 @@ export default function ClientRouteHandler({ children }) {
         }
       } catch (error) {
         console.warn("Failed to check maintenance mode:", error?.message || error);
-      } finally {
-        setIsCheckingMaintenance(false);
       }
     };
     fetchMaintenanceSettings();

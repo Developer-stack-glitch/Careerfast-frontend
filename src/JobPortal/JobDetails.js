@@ -73,7 +73,6 @@ import { generateNaukriJobTitle, generateNaukriJobDescription } from "../utils/s
 import "../css/JobFilter.css";
 import "../css/ProfileDetailsPage.css";
 import "../css/naukri-job-details.css";
-import "react-quill-new/dist/quill.snow.css";
 import logo from "../images/careerfastlogofinal.png";
 
 const isCleanCourseText = (str) => {
@@ -496,7 +495,15 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
   useEffect(() => {
     let isMounted = true;
     async function fetchSidebarData() {
-      if (!initialRelatedJobs && !initialCourses) {
+      const hasInitialRelated = Array.isArray(initialRelatedJobs) && initialRelatedJobs.length > 0;
+      const hasInitialCourses = Array.isArray(initialCourses) && initialCourses.length > 0;
+
+      if (hasInitialRelated && hasInitialCourses) {
+        setSidebarLoading(false);
+        return;
+      }
+
+      if (!hasInitialRelated && !hasInitialCourses) {
         setSidebarLoading(true);
       }
       try {
@@ -521,8 +528,8 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
 
         try {
           const [jRes, cRes] = await Promise.all([
-            getJobPosts(params),
-            getAllCourses({ limit: 20 })
+            hasInitialRelated ? Promise.resolve(null) : getJobPosts(params),
+            hasInitialCourses ? Promise.resolve(null) : getAllCourses({ limit: 8 })
           ]);
           jobsRes = jRes;
           coursesRes = cRes;
@@ -530,26 +537,29 @@ export default function JobDetails({ initialData, initialRelatedJobs, initialCou
           console.warn("Primary sidebar fetch error, using fallback", e);
         }
 
-        let allJobs = jobsRes?.data?.data?.data || [];
-        if (allJobs.length <= 4) {
-          try {
-            const fallbackRes = await getJobPosts({ limit: 10 });
-            if (fallbackRes?.data?.data?.data) {
-              const fbJobs = fallbackRes.data.data.data;
-              const seen = new Set(allJobs.map((j) => String(j.id)));
-              allJobs = [...allJobs, ...fbJobs.filter((j) => !seen.has(String(j.id)))];
-            }
-          } catch (e) { }
+        if (!hasInitialRelated) {
+          let allJobs = jobsRes?.data?.data?.data || [];
+          if (allJobs.length <= 4) {
+            try {
+              const fallbackRes = await getJobPosts({ limit: 10 });
+              if (fallbackRes?.data?.data?.data) {
+                const fbJobs = fallbackRes.data.data.data;
+                const seen = new Set(allJobs.map((j) => String(j.id)));
+                allJobs = [...allJobs, ...fbJobs.filter((j) => !seen.has(String(j.id)))];
+              }
+            } catch (e) { }
+          }
+
+          if (!isMounted) return;
+
+          if (allJobs.length > 0) {
+            const filteredJobs = allJobs.filter(j => String(j.id) !== String(jobId));
+            setRelatedJobs(filteredJobs.slice(0, 9).map(transformJob));
+          }
         }
 
-        if (!isMounted) return;
-
-        if (allJobs.length > 0) {
-          const filteredJobs = allJobs.filter(j => String(j.id) !== String(jobId));
-          setRelatedJobs(filteredJobs.slice(0, 9).map(transformJob));
-        }
-
-        if (coursesRes && Array.isArray(coursesRes)) {
+        if (!hasInitialCourses && coursesRes && Array.isArray(coursesRes)) {
+          if (!isMounted) return;
           setCourses(scoreAndFilterCourses(coursesRes, currentJob));
         }
       } catch (error) {

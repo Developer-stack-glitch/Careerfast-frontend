@@ -34,8 +34,9 @@ export const fetchJobForSEO = async (jobId, options = {}) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-      cache: options.preview ? 'no-store' : 'no-cache',
-      next: { revalidate: options.preview ? 0 : 60 }
+      ...(options.preview
+        ? { cache: 'no-store' }
+        : { next: { revalidate: 60 } })
     });
     if (!response.ok) return null;
     const result = await response.json();
@@ -129,7 +130,7 @@ const isCleanCourseText = (str) => {
 export const fetchCoursesForSEO = async (limit = 20) => {
   try {
     const response = await fetch(`${apiBaseUrl}/api/courses?limit=${limit}`, {
-      cache: 'no-store',
+      next: { revalidate: 300 },
     });
     if (!response.ok) return [];
     const courses = await response.json();
@@ -146,7 +147,7 @@ export const fetchCoursesForSEO = async (limit = 20) => {
 export const fetchCourseBySlugForSEO = async (slug) => {
   try {
     const response = await fetch(`${apiBaseUrl}/api/courses/${encodeURIComponent(slug)}`, {
-      cache: 'no-store',
+      next: { revalidate: 300 },
     });
     if (!response.ok) return null;
     const course = await response.json();
@@ -210,7 +211,7 @@ export const fetchHomePageDataForSEO = async () => {
       }),
       fetch(`${apiBaseUrl}/api/courses?limit=6`, {
         signal: controller.signal,
-        cache: 'no-store',
+        next: { revalidate: 300 },
       }),
       fetch(`${apiBaseUrl}/api/getHomePageStats`, {
         signal: controller.signal,
@@ -234,11 +235,35 @@ export const fetchHomePageDataForSEO = async () => {
       parseJson(statsRes),
     ]);
 
+    const pickJobCardFields = (jobs) =>
+      Array.isArray(jobs)
+        ? jobs.map((job) => ({
+            id: job.id,
+            job_nature: job.job_nature,
+            job_title: job.job_title,
+            company_name: job.company_name,
+            company_logo: job.company_logo,
+            work_location: job.work_location,
+            workplace_type: job.workplace_type,
+            experience_type: job.experience_type,
+            experience_required: job.experience_required,
+            employment_type: job.employment_type,
+            approval_status: job.approval_status,
+            currency: job.currency,
+            min_salary: job.min_salary,
+            max_salary: job.max_salary,
+            salary_duration: job.salary_duration,
+            salary_type: job.salary_type,
+            skills: job.skills,
+            working_days: job.working_days,
+          }))
+        : [];
+
     const blogs = Array.isArray(blogsJson) ? blogsJson : (blogsJson?.data || []);
 
     return {
-      fresherJobs: fresherJson?.data?.data || [],
-      internshipJobs: internshipJson?.data?.data || [],
+      fresherJobs: pickJobCardFields(fresherJson?.data?.data),
+      internshipJobs: pickJobCardFields(internshipJson?.data?.data),
       companies: companiesJson?.data || [],
       recentBlogs: blogs.slice(0, 3),
       coursesList: Array.isArray(coursesJson) ? coursesJson : [],

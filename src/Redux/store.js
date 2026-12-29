@@ -3,7 +3,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import { loginStatusReducer } from "./Slice";
 
 export const store = configureStore({
-  devTools: true,
+  devTools: process.env.NODE_ENV !== "production",
   reducer: {
     loginstatus: loginStatusReducer,
   },

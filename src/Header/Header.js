@@ -48,7 +48,7 @@ import {
 import {
   CrownFilled,
 } from "@ant-design/icons";
-import { getUserProfile, getSearchSuggestions, searchLocationsAPI, getCandidateNvitesAPI } from "../ApiService/action";
+import { getUserProfile, getSearchSuggestions, searchLocationsAPI, getCandidateNvitesAPI, clearApiCache } from "../ApiService/action";
 import { calculateCandidateCompletion, broadcastProfileProgress, PROFILE_PROGRESS_EVENT } from "../utils/profileCompletion";
 import { saveRecentSearch } from "../utils/recentSearches";
 import SearchWorkflow from "../Common/SearchWorkflow";
@@ -387,7 +387,7 @@ export default function Header({ noSticky = false, showSearch }) {
       } catch (err) {
         // Keep instant matches
       }
-    }, 40);
+    }, 220);
 
     return () => clearTimeout(timer);
   }, [activeSkillTerm]);
@@ -418,7 +418,7 @@ export default function Header({ noSticky = false, showSearch }) {
       } catch (err) {
         // Keep instant matches
       }
-    }, 40);
+    }, 220);
 
     return () => clearTimeout(timer);
   }, [activeLocTerm]);
@@ -819,6 +819,7 @@ export default function Header({ noSticky = false, showSearch }) {
     localStorage.removeItem("profileProgress");
     localStorage.removeItem("user_id");
     localStorage.removeItem("profileImage");
+    clearApiCache();
 
     // Clear sync cookies
     document.cookie = "AccessToken=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
@@ -884,7 +885,7 @@ export default function Header({ noSticky = false, showSearch }) {
     if (loginUserId && roleId === 2) {
       fetchNvitesCount();
     }
-  }, [loginUserId, roleId, open, fetchNvitesCount]);
+  }, [loginUserId, roleId, fetchNvitesCount]);
 
   const calculateCompletion = (profile) => {
     const { percentage } = calculateCandidateCompletion(profile);

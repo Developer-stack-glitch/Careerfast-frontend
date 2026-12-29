@@ -1678,7 +1678,7 @@ export default function JobFilter() {
 
   const fetchCourses = async () => {
     try {
-      const res = await getAllCourses();
+      const res = await getAllCourses({ limit: 8 });
       setCourses(res);
     } catch (error) {
       console.log("Error loading courses:", error);
@@ -2093,6 +2093,7 @@ export default function JobFilter() {
   // Fetch jobs when filters change (reset to page 1) with DEBOUNCE
   useEffect(() => {
     if (!jobNatureSelected) return;
+    if (typeof window !== "undefined" && !lastParsedUrlRef.current) return;
 
     // Set loading immediately to show neat card skeletons in the list
     setLoading(true);

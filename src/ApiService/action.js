@@ -74,11 +74,9 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    console.log("Interceptor caught error:", error?.response?.status);
     // Only 401 Unauthorized indicates invalid or expired session.
     // 403 Forbidden indicates business/quota/permission limits and should NOT wipe authentication!
     if (error.response && error.response.status === 401) {
-      console.log("Triggering ShowModal from interceptor for 401 Unauthorized");
       ShowModal();
       localStorage.removeItem("AccessToken");
     }
@@ -86,12 +84,29 @@ api.interceptors.response.use(
   }
 );
 
-// In-flight request deduplication map and micro-cache for high-speed navigation
+// In-flight request deduplication map and bounded micro-cache for high-speed navigation
 const inFlightRequests = new Map();
 const cacheMap = new Map();
+const MAX_CLIENT_CACHE_ENTRIES = 150;
+
+const canonicalCacheValue = (val) => {
+  if (!val || typeof val !== 'object') return JSON.stringify(val);
+  if (Array.isArray(val)) return `[${val.map(canonicalCacheValue).join(',')}]`;
+  return `{${Object.keys(val).sort().map((k) => `${JSON.stringify(k)}:${canonicalCacheValue(val[k])}`).join(',')}}`;
+};
+
+const setBoundedCache = (key, value) => {
+  if (cacheMap.has(key)) cacheMap.delete(key);
+  while (cacheMap.size >= MAX_CLIENT_CACHE_ENTRIES) {
+    const oldestKey = cacheMap.keys().next().value;
+    if (oldestKey === undefined) break;
+    cacheMap.delete(oldestKey);
+  }
+  cacheMap.set(key, value);
+};
 
 export const cachedGet = async (url, config = {}, ttlMs = 10000) => {
-  const cacheKey = url + (config?.params ? JSON.stringify(config.params) : '');
+  const cacheKey = url + (config?.params ? canonicalCacheValue(config.params) : '');
   const now = Date.now();
 
   const cached = cacheMap.get(cacheKey);
@@ -106,7 +121,7 @@ export const cachedGet = async (url, config = {}, ttlMs = 10000) => {
   const promise = api.get(url, config)
     .then((response) => {
       inFlightRequests.delete(cacheKey);
-      cacheMap.set(cacheKey, { timestamp: Date.now(), data: response });
+      setBoundedCache(cacheKey, { timestamp: Date.now(), data: response });
       return response;
     })
     .catch((error) => {
@@ -124,7 +139,7 @@ export const cachedPost = async (url, payload = {}, ttlMs = 15000) => {
     return api.post(url, payload);
   }
 
-  const cacheKey = 'POST_' + url + '_' + JSON.stringify(payload);
+  const cacheKey = 'POST_' + url + '_' + canonicalCacheValue(payload);
   const now = Date.now();
 
   const cached = cacheMap.get(cacheKey);
@@ -139,7 +154,7 @@ export const cachedPost = async (url, payload = {}, ttlMs = 15000) => {
   const promise = api.post(url, payload)
     .then((response) => {
       inFlightRequests.delete(cacheKey);
-      cacheMap.set(cacheKey, { timestamp: Date.now(), data: response });
+      setBoundedCache(cacheKey, { timestamp: Date.now(), data: response });
       return response;
     })
     .catch((error) => {
@@ -156,8 +171,9 @@ export const clearApiCache = (urlPrefix = '') => {
     cacheMap.clear();
     return;
   }
+  const postPrefix = `POST_${urlPrefix}`;
   for (const key of cacheMap.keys()) {
-    if (key.startsWith(urlPrefix)) {
+    if (key.startsWith(urlPrefix) || key.startsWith(postPrefix)) {
       cacheMap.delete(key);
     }
   }
@@ -651,7 +667,7 @@ export const getSkillsData = async () => {
 
 export const getJobCategoryData = async (payload) => {
   try {
-    const response = await api.get("/api/getJobCategories", { params: payload });
+    const response = await cachedGet("/api/getJobCategories", { params: payload }, 120000);
     return response;
   } catch (error) {
     throw error;
@@ -1009,9 +1025,9 @@ export const deleteExperience = async (payload) => {
 
 export const getUserProfile = async (payload) => {
   try {
-    const response = await api.get("/api/getUserProfile", {
+    const response = await cachedGet("/api/getUserProfile", {
       params: payload,
-    });
+    }, 60000);
     return response;
   } catch (error) {
     throw error;
@@ -1088,7 +1104,7 @@ export const getJobPosts = async (payload) => {
 
 export const getSalaryRanges = async () => {
   try {
-    const response = await api.get("/api/getSalaryRanges");
+    const response = await cachedGet("/api/getSalaryRanges", {}, 300000);
     return response;
   } catch (error) {
     throw error;
@@ -1097,7 +1113,7 @@ export const getSalaryRanges = async () => {
 
 export const getLocationCounts = async () => {
   try {
-    const response = await api.get("/api/getLocationCounts");
+    const response = await cachedGet("/api/getLocationCounts", {}, 300000);
     return response;
   } catch (error) {
     throw error;
@@ -1109,6 +1125,7 @@ export const getLocationCounts = async () => {
 export const applyForJob = async (payload) => {
   try {
     const response = await api.post("/api/applyForJob", payload);
+    clearApiCache("/api/checkIsJobApplied");
     return response;
   } catch (error) {
     throw error;
@@ -1145,9 +1162,9 @@ export const getAllAppliedCandidates = async (payload) => {
 
 export const checkIsJobApplied = async (payload) => {
   try {
-    const response = await api.get("/api/checkIsJobApplied", {
+    const response = await cachedGet("/api/checkIsJobApplied", {
       params: payload,
-    });
+    }, 30000);
     return response;
   } catch (error) {
     throw error;
@@ -1158,9 +1175,9 @@ export const checkIsJobApplied = async (payload) => {
 
 export const isProfileUpdated = async (payload) => {
   try {
-    const response = await api.get("/api/isProfileUpdated", {
+    const response = await cachedGet("/api/isProfileUpdated", {
       params: payload,
-    });
+    }, 60000);
     return response;
   } catch (error) {
     throw error;
@@ -1172,6 +1189,8 @@ export const isProfileUpdated = async (payload) => {
 export const saveJobPost = async (payload) => {
   try {
     const response = await api.post("/api/saveJobPost", payload);
+    clearApiCache("/api/getSavedJobs");
+    clearApiCache("/api/checkIsJobSaved");
     return response;
   } catch (error) {
     throw error;
@@ -1225,9 +1244,9 @@ export const updateBillingPlan = async (payload, token) => {
 
 export const getSavedJobs = async (payload) => {
   try {
-    const response = await api.get("/api/getSavedJobs", {
+    const response = await cachedGet("/api/getSavedJobs", {
       params: payload,
-    });
+    }, 30000);
     return response;
   } catch (error) {
     throw error;
@@ -1241,6 +1260,8 @@ export const removeSavedJobs = async (payload) => {
     const response = await api.delete("/api/removeSavedJobs", {
       params: payload,
     });
+    clearApiCache("/api/getSavedJobs");
+    clearApiCache("/api/checkIsJobSaved");
     return response;
   } catch (error) {
     throw error;
@@ -1251,9 +1272,9 @@ export const removeSavedJobs = async (payload) => {
 
 export const checkIsJobSaved = async (payload) => {
   try {
-    const response = await api.get("/api/checkIsJobSaved", {
+    const response = await cachedGet("/api/checkIsJobSaved", {
       params: payload,
-    });
+    }, 30000);
     return response;
   } catch (error) {
     throw error;
@@ -1286,9 +1307,9 @@ export const updateBanner = async (payload) => {
 
 export const getUserAppliedJobs = async (payload) => {
   try {
-    const response = await api.get("/api/userAppliedJobs", {
+    const response = await cachedGet("/api/userAppliedJobs", {
       params: payload,
-    });
+    }, 15000);
     return response;
   } catch (error) {
     throw error;
@@ -1735,7 +1756,7 @@ export const updateBlog = async (id, data) => {
 // Get All Blogs
 export const getBlogs = async () => {
   try {
-    const response = await api.get("/api/blogs/all-blogs");
+    const response = await cachedGet("/api/blogs/all-blogs", {}, 120000);
     return response;
   } catch (error) {
     console.error("❌ Error fetching blogs:", error);
@@ -1789,7 +1810,7 @@ export const sendMentorQuery = async (payload) => {
 
 export const getHomePageStats = async () => {
   try {
-    const response = await api.get("/api/getHomePageStats");
+    const response = await cachedGet("/api/getHomePageStats", {}, 120000);
     return response;
   } catch (error) {
     console.error("❌ Error fetching home page stats:", error);
@@ -1799,7 +1820,7 @@ export const getHomePageStats = async () => {
 
 export const getTrendingSearches = async () => {
   try {
-    const response = await api.get("/api/getTrendingSearches");
+    const response = await cachedGet("/api/getTrendingSearches", {}, 120000);
     return response;
   } catch (error) {
     console.error("❌ Error fetching trending searches:", error);
@@ -1809,7 +1830,7 @@ export const getTrendingSearches = async () => {
 
 export const getUniqueCompanies = async () => {
   try {
-    const response = await api.get("/api/getUniqueCompanies");
+    const response = await cachedGet("/api/getUniqueCompanies", {}, 300000);
     return response;
   } catch (error) {
     console.error("❌ Error fetching unique companies:", error);
@@ -1819,7 +1840,7 @@ export const getUniqueCompanies = async () => {
 
 export const getTopCompanies = async (params = {}) => {
   try {
-    const response = await api.get("/api/getTopCompanies", { params });
+    const response = await cachedGet("/api/getTopCompanies", { params }, 120000);
     return response;
   } catch (error) {
     console.error("❌ Error fetching top companies:", error);
@@ -1829,7 +1850,7 @@ export const getTopCompanies = async (params = {}) => {
 
 export const getSearchSuggestions = async (params = {}) => {
   try {
-    const response = await api.get("/api/getSearchSuggestions", { params });
+    const response = await cachedGet("/api/getSearchSuggestions", { params }, 60000);
     return response;
   } catch (error) {
     console.error("❌ Error fetching suggestions:", error);
@@ -2034,6 +2055,7 @@ export const updateCandidateProfileStatus = async (payload) => {
       headers: { Authorization: `Bearer ${token}` },
     });
     clearApiCache("/api/getUserProfile");
+    clearApiCache("/api/isProfileUpdated");
     return response;
   } catch (error) {
     throw error;
@@ -2048,6 +2070,7 @@ export const deleteCandidateProfile = async () => {
       headers: { Authorization: `Bearer ${token}` },
     });
     clearApiCache("/api/getUserProfile");
+    clearApiCache("/api/isProfileUpdated");
     return response;
   } catch (error) {
     throw error;
@@ -2645,7 +2668,7 @@ export {
 // ==========================================
 export const getCandidateNvitesAPI = async (params = {}) => {
   try {
-    const response = await api.get("/api/nvites/candidate", { params });
+    const response = await cachedGet("/api/nvites/candidate", { params }, 30000);
     return response.data;
   } catch (error) {
     throw error;
@@ -2655,6 +2678,7 @@ export const getCandidateNvitesAPI = async (params = {}) => {
 export const markNviteViewedAPI = async (id) => {
   try {
     const response = await api.post(`/api/nvites/${id}/view`);
+    clearApiCache("/api/nvites/candidate");
     return response.data;
   } catch (error) {
     throw error;
@@ -2664,6 +2688,7 @@ export const markNviteViewedAPI = async (id) => {
 export const acceptNviteAPI = async (id) => {
   try {
     const response = await api.post(`/api/nvites/${id}/accept`);
+    clearApiCache("/api/nvites/candidate");
     return response.data;
   } catch (error) {
     throw error;
@@ -2673,6 +2698,7 @@ export const acceptNviteAPI = async (id) => {
 export const declineNviteAPI = async (id, payload = {}) => {
   try {
     const response = await api.post(`/api/nvites/${id}/decline`, payload);
+    clearApiCache("/api/nvites/candidate");
     return response.data;
   } catch (error) {
     throw error;

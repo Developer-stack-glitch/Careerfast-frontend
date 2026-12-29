@@ -52,8 +52,6 @@ import { calculateCandidateCompletion, broadcastProfileProgress, PROFILE_PROGRES
 import { getRecentSearches, saveRecentSearch, removeRecentSearch, RECENT_SEARCHES_EVENT, fetchLiveCountForSearch, updateRecentSearchCount } from "../utils/recentSearches";
 import { getJobDetailsUrl } from "../utils/slug";
 import Slider from "react-slick";
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
 import PopularRolesIllustration from "../images/popular_roles_illustration.png";
 import company_logos1 from "../images/counter_box2.png";
 import company_logos2 from "../images/verified.png";
@@ -676,7 +674,7 @@ export default function HomePage({ initialData = null }) {
             } catch (err) {
                 // Keep instant matches
             }
-        }, 40);
+        }, 220);
 
         return () => clearTimeout(timer);
     }, [activeSkillTerm]);
@@ -707,7 +705,7 @@ export default function HomePage({ initialData = null }) {
             } catch (err) {
                 // Keep instant matches
             }
-        }, 40);
+        }, 220);
 
         return () => clearTimeout(timer);
     }, [activeLocTerm]);
@@ -852,7 +850,18 @@ export default function HomePage({ initialData = null }) {
 
     const fetchInitialData = async () => {
         try {
-            // Fetch all initial data in parallel for maximum speed
+            // Reuse SSR-provided initialData from src/app/page.jsx to avoid redundant API calls & waterfall delay
+            const hasInitialStats = Boolean(
+                initialData?.stats &&
+                (initialData.stats.totalJobs || initialData.stats.totalRecruiters || initialData.stats.totalApplications)
+            );
+            const hasInitialBlogs = Array.isArray(initialData?.recentBlogs) && initialData.recentBlogs.length > 0;
+            const hasInitialCourses = Array.isArray(initialData?.coursesList) && initialData.coursesList.length > 0;
+            const hasInitialCompanies = Array.isArray(initialData?.companies) && initialData.companies.length > 0;
+            const hasInitialFresherJobs = Array.isArray(initialData?.fresherJobs) && initialData.fresherJobs.length > 0;
+            const hasInitialInternshipJobs = Array.isArray(initialData?.internshipJobs) && initialData.internshipJobs.length > 0;
+
+            // Fetch only missing data in parallel (cached & deduplicated via action.js)
             const [
                 statsRes,
                 trendingRes,
@@ -864,19 +873,17 @@ export default function HomePage({ initialData = null }) {
                 companiesRes,
                 fresherJobsRes,
                 internshipJobsRes,
-                locationsRes
             ] = await Promise.allSettled([
-                getHomePageStats(),
+                hasInitialStats ? Promise.resolve(null) : getHomePageStats(),
                 getTrendingSearches(),
-                getBlogs(),
-                getAllCourses({ limit: 6 }),
+                hasInitialBlogs ? Promise.resolve(null) : getBlogs(),
+                hasInitialCourses ? Promise.resolve(null) : getAllCourses({ limit: 6 }),
                 getJobCategoryData({ min_jobs: 4 }),
                 getJobCategoryData({ job_nature: 'Job', experience_type: 'Fresher', min_jobs: 4 }),
                 getJobCategoryData({ job_nature: 'Internship', min_jobs: 4 }),
-                getTopCompanies({ limit: 12 }),
-                getJobPosts({ limit: 12, experience_type: "Fresher" }),
-                getJobPosts({ limit: 12, job_nature: "Internship" }),
-                searchLocationsAPI("")
+                hasInitialCompanies ? Promise.resolve(null) : getTopCompanies({ limit: 12 }),
+                hasInitialFresherJobs ? Promise.resolve(null) : getJobPosts({ limit: 12, experience_type: "Fresher" }),
+                hasInitialInternshipJobs ? Promise.resolve(null) : getJobPosts({ limit: 12, job_nature: "Internship" }),
             ]);
 
             // Top Companies
@@ -895,21 +902,15 @@ export default function HomePage({ initialData = null }) {
             }
 
             // Blogs
-            if (blogsRes.status === 'fulfilled') {
-                const blogs = blogsRes.value?.data || [];
+            if (blogsRes.status === 'fulfilled' && blogsRes.value?.data) {
+                const blogs = blogsRes.value.data || [];
                 setRecentBlogs(blogs.slice(0, 3));
             }
 
             // Courses
-            if (coursesRes.status === 'fulfilled') {
+            if (coursesRes.status === 'fulfilled' && coursesRes.value) {
                 const courses = coursesRes.value;
                 setCoursesList(Array.isArray(courses) ? courses : []);
-            }
-
-            // Locations initial top cities
-            if (locationsRes.status === 'fulfilled' && Array.isArray(locationsRes.value) && locationsRes.value.length > 0) {
-                setDefaultLocations(locationsRes.value);
-                setLocationSuggestions(locationsRes.value);
             }
 
             // Trending Categories (Top 12 IT-Related Categories)
@@ -938,11 +939,11 @@ export default function HomePage({ initialData = null }) {
             }
 
             // Initial Jobs
-            if (fresherJobsRes.status === 'fulfilled') {
-                setFresherJobs(fresherJobsRes.value?.data?.data?.data || []);
+            if (fresherJobsRes.status === 'fulfilled' && fresherJobsRes.value?.data?.data?.data) {
+                setFresherJobs(fresherJobsRes.value.data.data.data);
             }
-            if (internshipJobsRes.status === 'fulfilled') {
-                setInternshipJobs(internshipJobsRes.value?.data?.data?.data || []);
+            if (internshipJobsRes.status === 'fulfilled' && internshipJobsRes.value?.data?.data?.data) {
+                setInternshipJobs(internshipJobsRes.value.data.data.data);
             }
 
             initialFetchDone.current = true;
