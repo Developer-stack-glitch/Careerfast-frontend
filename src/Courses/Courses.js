@@ -86,7 +86,7 @@ const getCourseCardMetrics = (course = {}, index = 0, courseContent = {}) => {
     const learnersNum =
         Number(course.learners) > 0
             ? Number(course.learners)
-            : 12400 + ((hash >>> 3) % 136500);
+            : 10000 + ((hash >>> 3) % 15001);
     return {
         rating,
         learners: learnersNum.toLocaleString("en-IN"),

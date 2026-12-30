@@ -178,8 +178,10 @@ export const getJobDetailsUrl = (job, preview = false) => {
   const basePath = isInternship ? '/internship-details' : '/job-details';
 
   if (isPending || preview) {
-    const token = generatePreviewToken(id);
-    return `${basePath}/${slug}?preview=true&preview_token=${token}`;
+    const token = job.preview_token || "";
+    return token
+      ? `${basePath}/${slug}?preview=true&preview_token=${encodeURIComponent(token)}`
+      : `${basePath}/${slug}?preview=true`;
   }
   return `${basePath}/${slug}`;
 };

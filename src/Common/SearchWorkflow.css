@@ -109,8 +109,8 @@
 }
 
 .search-flow-wrapper.mode-inline .search-flow-location-wrap {
-  flex: 1;
-  min-width: 155px;
+  flex: 1.2;
+  min-width: 195px;
 }
 
 .search-flow-wrapper.mode-inline .search-flow-icon,
@@ -358,13 +358,13 @@
 }
 
 .search-flow-keywords-wrap {
-  flex: 1.9;
-  min-width: 210px;
+  flex: 1.7;
+  min-width: 200px;
 }
 
 .search-flow-location-wrap {
-  flex: 0.95;
-  min-width: 145px;
+  flex: 1.2;
+  min-width: 210px;
 }
 
 .search-flow-input-wrap.dropdown-open,
@@ -525,17 +525,18 @@
   height: 28px;
   padding: 0 6px 0 10px;
   border-radius: 9999px;
-  flex-shrink: 0;
-  max-width: 185px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 145px;
   line-height: 1;
   animation: searchFlowMenuFade 0.14s ease-out;
 }
 
 .search-flow-selected-chip-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 150px;
 }
 
 .search-flow-selected-chip-remove {
@@ -581,8 +582,8 @@
 
 .search-flow-input.has-chips {
   width: auto;
-  min-width: 78px;
-  flex: 1 0 78px;
+  min-width: 68px;
+  flex: 1 0 68px;
   height: 32px;
   font-size: 13.5px;
 }

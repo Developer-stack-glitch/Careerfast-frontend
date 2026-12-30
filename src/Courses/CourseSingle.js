@@ -110,6 +110,60 @@ import "slick-carousel/slick/slick-theme.css";
 
 const MONTH_SHORT_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+const BATCH_DAY_OFFSETS = [2, 3, 4, 5, 7, 9, 10, 12];
+
+function getCourseSeedHash(seed = "") {
+    let hash = 0;
+    const str = String(seed);
+    for (let i = 0; i < str.length; i++) {
+        hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+    }
+    return hash;
+}
+
+function resolveDynamicBatches(rawBatches = [], course = {}) {
+    const defaultBatches = [
+        { type: 'Weekday', days: 'MON - FRI', slot: 'Mor | Aft | Eve - Slot' },
+        { type: 'Weekday', days: 'MON - FRI', slot: 'Mor | Aft | Eve - Slot' },
+        { type: 'Weekend', days: 'SAT - SUN', slot: 'Mor | Aft | Eve - Slot' },
+    ];
+    const source = Array.isArray(rawBatches) && rawBatches.length > 0 ? rawBatches : defaultBatches;
+
+    const now = new Date();
+    const todayUtcMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    const hash = getCourseSeedHash(course.slug || course.id || course.title || "");
+    const baseOffset = BATCH_DAY_OFFSETS[(hash >>> 5) % BATCH_DAY_OFFSETS.length];
+
+    let nextOffset = baseOffset;
+    return source.map((batch) => {
+        if (batch?.date) {
+            const parsed = new Date(batch.date);
+            if (!Number.isNaN(parsed.getTime()) && parsed.getTime() > todayUtcMs) {
+                return batch;
+            }
+        }
+
+        const dt = new Date(todayUtcMs);
+        dt.setUTCDate(dt.getUTCDate() + nextOffset);
+        const typeLower = String(batch?.type || "").toLowerCase();
+        const dow = dt.getUTCDay();
+
+        if (typeLower.includes("weekend")) {
+            const daysUntilSat = (6 - dow + 7) % 7;
+            if (dow !== 0 && dow !== 6) {
+                dt.setUTCDate(dt.getUTCDate() + daysUntilSat);
+            }
+        } else if (typeLower.includes("weekday")) {
+            if (dow === 6) dt.setUTCDate(dt.getUTCDate() + 2);
+            else if (dow === 0) dt.setUTCDate(dt.getUTCDate() + 1);
+        }
+
+        const isoDate = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
+        nextOffset = Math.max(nextOffset + 3, Math.round((dt.getTime() - todayUtcMs) / 86400000) + 3);
+        return { ...batch, date: isoDate };
+    });
+}
+
 /** Format a batch date deterministically across server and client locales/timezones. */
 function formatBatchDate(dateValue) {
     if (typeof dateValue === "string") {
@@ -1775,11 +1829,7 @@ export default function CourseSingle({ initialCourse = null, initialRelatedCours
                                     </div>
                                 </div>
                                 <div className="batch-list-pro">
-                                    {(content.batches && content.batches.length > 0 ? content.batches : [
-                                        { date: '2026-06-13', type: 'Weekend', days: 'SAT - SUN', slot: 'Mor | Aft | Eve - Slot' },
-                                        { date: '2026-06-15', type: 'Weekday', days: 'MON - FRI', slot: 'Mor | Aft | Eve - Slot' },
-                                        { date: '2026-06-10', type: 'Weekday', days: 'MON - FRI', slot: 'Mor | Aft | Eve - Slot' }
-                                    ]).map((batch, idx) => {
+                                    {resolveDynamicBatches(content.batches, courseData).map((batch, idx) => {
                                         const formattedDate = formatBatchDate(batch.date);
                                         return (
                                             <div className="batch-item-pro" key={idx}>
