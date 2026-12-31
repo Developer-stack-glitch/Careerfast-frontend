@@ -37,12 +37,32 @@ const POPULAR_LOCATIONS = [
   "Bengaluru", "Chennai", "Hyderabad", "Pune", "Delhi", "Mumbai", "Ahmedabad"
 ];
 
-// Comprehensive fallback locations list for 0ms suggestions
+// Comprehensive Indian cities list (A–Z) for instant 0ms prefix suggestions
 const ALL_LOCATIONS_LIST = [
-  "Bengaluru", "Bangalore", "Chennai", "Hyderabad", "Mumbai", "Delhi", "Noida", "Gurgaon", "Pune", "Kolkata",
-  "Ahmedabad", "Coimbatore", "Kochi", "Jaipur", "Indore", "Chandigarh", "Visakhapatnam",
-  "Nagpur", "Surat", "Lucknow", "Bhubaneswar", "Trivandrum", "Vadodara", "Bhopal", "Patna",
-  "Madurai", "Trichy", "Salem", "Vijayawada", "Mysore", "Nashik", "Remote", "Work from Home"
+  "Ahmedabad", "Agra", "Ajmer", "Aligarh", "Allahabad", "Amritsar", "Aurangabad", "Ambala", "Alwar", "Anantapur",
+  "Bengaluru", "Bangalore", "Bhopal", "Bhubaneswar", "Bareilly", "Belgaum", "Bhavnagar", "Bhilai", "Bhiwandi", "Bikaner", "Bilaspur", "Bokaro",
+  "Chennai", "Coimbatore", "Chandigarh", "Cuttack", "Calicut", "Cochin", "Chhattisgarh",
+  "Delhi", "Delhi / NCR", "Dehradun", "Durgapur", "Dhanbad", "Dharwad", "Dindigul", "Davanagere", "Darbhanga", "Dewas", "Durg",
+  "Ernakulam", "Erode", "Eluru", "Etawah",
+  "Faridabad", "Firozabad", "Farrukhabad",
+  "Gurgaon", "Gurugram", "Ghaziabad", "Guwahati", "Gwalior", "Guntur", "Gorakhpur", "Gandhinagar", "Gulbarga", "Goa",
+  "Hyderabad", "Hubli", "Hubballi", "Howrah", "Haridwar", "Hisar", "Hosur", "Haldwani",
+  "Indore", "Imphal", "Itanagar", "Ichalkaranji",
+  "Jaipur", "Jalandhar", "Jodhpur", "Jamshedpur", "Jabalpur", "Jammu", "Jhansi", "Jamnagar", "Junagadh",
+  "Kolkata", "Kochi", "Kanpur", "Kurnool", "Kota", "Kolhapur", "Kozhikode", "Kakinada", "Kalyan", "Karur", "Karimnagar",
+  "Lucknow", "Ludhiana", "Latur",
+  "Mumbai", "Madurai", "Mysore", "Mysuru", "Mangalore", "Mangaluru", "Meerut", "Moradabad", "Muzaffarpur", "Malegaon", "Mathura", "Mohali",
+  "Noida", "Nagpur", "Nashik", "Navi Mumbai", "Nellore", "Nizamabad", "Nagercoil", "Nanded", "Navsari", "Nadiad",
+  "Ongole", "Ooty", "Osmanabad",
+  "Pune", "Patna", "Puducherry", "Pondicherry", "Pimpri-Chinchwad", "Panipat", "Patiala", "Panaji", "Porbandar", "Palakkad",
+  "Raipur", "Rajkot", "Ranchi", "Rourkela", "Rohtak", "Ratlam", "Rajahmundry", "Rewa", "Remote",
+  "Surat", "Salem", "Siliguri", "Solapur", "Srinagar", "Shimla", "Saharanpur", "Sagar", "Satna", "Shivamogga", "Sangli", "Sonipat",
+  "Thiruvananthapuram", "Trivandrum", "Trichy", "Tiruchirappalli", "Tiruppur", "Tirunelveli", "Thane", "Thrissur", "Tumkur", "Tirupati", "Thanjavur",
+  "Udaipur", "Ujjain", "Ulhasnagar", "Unnao",
+  "Vadodara", "Varanasi", "Vijayawada", "Visakhapatnam", "Vellore", "Vasai-Virar", "Vapi",
+  "Warangal", "Work from Home", "Wardha",
+  "Yamunanagar", "Yavatmal", "Yadgir", "Yemmiganur", "Yerraguntla", "Yellandu", "Yercaud", "Yanam",
+  "Zirakpur"
 ];
 
 // Categories from workflow
@@ -102,12 +122,17 @@ export default function SearchWorkflow({
 
   const [selectedType, setSelectedType] = useState(initialType);
   const [showTypeDropdown, setShowTypeDropdown] = useState(false);
-  const [selectedQueries, setSelectedQueries] = useState(() => parseInitialTerms(initialQuery));
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(() => parseInitialTerms(initialQuery).join(", "));
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [suggestions, setSuggestions] = useState({ roles: [], skills: [], companies: [] });
   const [activeIndex, setActiveIndex] = useState(-1);
   const [recentSearches, setRecentSearches] = useState([]);
+
+  const selectedQueries = useMemo(() => parseInitialTerms(searchTerm), [searchTerm]);
+  const activeQuery = useMemo(() => {
+    const parts = String(searchTerm || "").split(",");
+    return (parts[parts.length - 1] || "").trim();
+  }, [searchTerm]);
 
   // Experience (Jobs)
   const [selectedExperience, setSelectedExperience] = useState(() =>
@@ -278,30 +303,30 @@ export default function SearchWorkflow({
 
   // Instant in-memory suggestions + API enrichment
   const instantMatches = useMemo(() => {
-    if (!searchTerm || !searchTerm.trim()) return [];
-    const q = searchTerm.trim().toLowerCase();
+    if (!activeQuery) return [];
+    const q = activeQuery.toLowerCase();
     return POPULAR_SEARCH_KEYWORDS.filter(k => k.toLowerCase().includes(q)).slice(0, 8);
-  }, [searchTerm]);
+  }, [activeQuery]);
 
   const currentSuggestionList = useMemo(() => {
-    if (!searchTerm || !searchTerm.trim()) return [];
+    if (!activeQuery) return [];
     const apiList = [
       ...(suggestions.roles || []),
       ...(suggestions.skills || []),
       ...(suggestions.companies || [])
     ];
-    if (apiList.length > 0 && latestQueryRef.current === searchTerm.toLowerCase().trim()) {
+    if (apiList.length > 0 && latestQueryRef.current === activeQuery.toLowerCase()) {
       return apiList.slice(0, 8);
     }
     return instantMatches.map(label => ({ label }));
-  }, [searchTerm, suggestions, instantMatches]);
+  }, [activeQuery, suggestions, instantMatches]);
 
   useEffect(() => {
-    if (!searchTerm || !searchTerm.trim()) {
+    if (!activeQuery) {
       setSuggestions({ roles: [], skills: [], companies: [] });
       return;
     }
-    const cleanQ = searchTerm.trim().toLowerCase();
+    const cleanQ = activeQuery.toLowerCase();
     latestQueryRef.current = cleanQ;
 
     const timer = setTimeout(async () => {
@@ -316,15 +341,15 @@ export default function SearchWorkflow({
     }, 50);
 
     return () => clearTimeout(timer);
-  }, [searchTerm]);
+  }, [activeQuery]);
 
   // Instant in-memory location suggestions + API enrichment (Indian locations only)
   const instantLocationMatches = useMemo(() => {
     if (!activeLocQuery) {
-      return POPULAR_LOCATIONS;
+      return [];
     }
     const cleanLoc = activeLocQuery.toLowerCase();
-    return ALL_LOCATIONS_LIST.filter(l => l.toLowerCase().includes(cleanLoc)).slice(0, 8);
+    return ALL_LOCATIONS_LIST.filter(l => l.toLowerCase().startsWith(cleanLoc)).slice(0, 8);
   }, [activeLocQuery]);
 
   const currentLocationList = useMemo(() => {
@@ -374,7 +399,7 @@ export default function SearchWorkflow({
             .map(item => (typeof item === "string" ? { label: item } : { label: item.name || item.city || item.display_name || "" }))
             .filter(item => {
               const label = (item.label || "").trim();
-              if (!label || !label.toLowerCase().includes(cleanLoc)) return false;
+              if (!label || !label.toLowerCase().startsWith(cleanLoc)) return false;
               const key = label.toLowerCase();
               if (seen.has(key)) return false;
               seen.add(key);
@@ -405,17 +430,24 @@ export default function SearchWorkflow({
   const toggleSelectedQuery = (label) => {
     const clean = String(label || "").trim();
     if (!clean) return;
-    setSelectedQueries((prev) => {
-      const exists = prev.some((item) => item.toLowerCase() === clean.toLowerCase());
-      if (exists) {
-        return prev.filter((item) => item.toLowerCase() !== clean.toLowerCase());
-      }
-      return [...prev, clean];
-    });
-    setSearchTerm("");
+    const rawParts = String(searchTerm || "").split(",");
+    rawParts.pop();
+    const committed = mergeUniqueTerms([], rawParts);
+    const exists = committed.some((item) => item.toLowerCase() === clean.toLowerCase());
+    const next = exists
+      ? committed.filter((item) => item.toLowerCase() !== clean.toLowerCase())
+      : [...committed, clean];
+    setSearchTerm(next.length > 0 ? `${next.join(", ")}, ` : "");
     setShowSuggestions(false);
     setActiveIndex(-1);
-    inputRef.current?.focus();
+    requestAnimationFrame(() => {
+      if (inputRef.current) {
+        inputRef.current.focus();
+        const len = inputRef.current.value.length;
+        inputRef.current.setSelectionRange(len, len);
+        inputRef.current.scrollLeft = inputRef.current.scrollWidth;
+      }
+    });
   };
 
   const toggleSelectedLocation = (label) => {
@@ -436,22 +468,16 @@ export default function SearchWorkflow({
         locInputRef.current.focus();
         const len = locInputRef.current.value.length;
         locInputRef.current.setSelectionRange(len, len);
+        locInputRef.current.scrollLeft = locInputRef.current.scrollWidth;
       }
     });
   };
 
   const handleQueryInputChange = (e) => {
     const val = e.target.value;
-    if (val.includes(",")) {
-      const parts = val.split(",");
-      const trailing = parts.pop() || "";
-      setSelectedQueries((prev) => mergeUniqueTerms(prev, parts));
-      setSearchTerm(trailing.trimStart());
-      setShowSuggestions(Boolean(trailing.trim()));
-    } else {
-      setSearchTerm(val);
-      setShowSuggestions(Boolean(val.trim()));
-    }
+    setSearchTerm(val);
+    const trailing = val.split(",").pop() || "";
+    setShowSuggestions(Boolean(trailing.trim()));
     setActiveIndex(-1);
   };
 
@@ -459,7 +485,7 @@ export default function SearchWorkflow({
     const val = e.target.value;
     setLocationTerm(val);
     const trailing = val.split(",").pop() || "";
-    setShowLocSuggestions(Boolean(trailing.trim()) || val.trim() === "");
+    setShowLocSuggestions(Boolean(trailing.trim()));
     setActiveLocIndex(-1);
   };
 
@@ -473,11 +499,10 @@ export default function SearchWorkflow({
         queryList = [String(params.query).trim()];
       }
     } else {
-      const pendingQueries = (searchTerm || "")
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean);
-      queryList = mergeUniqueTerms(selectedQueries, pendingQueries);
+      queryList = mergeUniqueTerms(
+        [],
+        String(searchTerm || "").split(",")
+      );
     }
 
     let locationList = [];
@@ -619,12 +644,6 @@ export default function SearchWorkflow({
 
   // Keyboard navigation for suggestions
   const handleInputKeyDown = (e) => {
-    if (e.key === "Backspace" && !searchTerm && selectedQueries.length > 0) {
-      e.preventDefault();
-      setSelectedQueries((prev) => prev.slice(0, -1));
-      return;
-    }
-
     if (e.key === "Enter") {
       if (showSuggestions && activeIndex >= 0 && currentSuggestionList[activeIndex]) {
         e.preventDefault();
@@ -639,7 +658,7 @@ export default function SearchWorkflow({
 
     if (e.key === "ArrowDown") {
       if (!showSuggestions) {
-        if (searchTerm.trim()) setShowSuggestions(true);
+        if (activeQuery) setShowSuggestions(true);
         return;
       }
       e.preventDefault();
@@ -666,7 +685,7 @@ export default function SearchWorkflow({
 
     if (e.key === "ArrowDown") {
       if (!showLocSuggestions) {
-        setShowLocSuggestions(true);
+        if (activeLocQuery) setShowLocSuggestions(true);
         return;
       }
       e.preventDefault();
@@ -712,7 +731,7 @@ export default function SearchWorkflow({
       {/* Main Search Bar (Pill Shape with Dropdown + Input + Search Btn) */}
       <div className={mode === "inline" ? "search-flow-inline-row" : ""}>
       <form onSubmit={handleFormSubmit} className={mode === "inline" ? "m-0 search-flow-inline-form" : "m-0"} ref={barRef}>
-        <div className={`search-flow-bar ${(selectedQueries.length > 0 || selectedLocations.length > 0) ? "has-chips" : ""}`}>
+        <div className="search-flow-bar">
 
           {/* 1. Type Selector Dropdown: Internships / Jobs / Courses */}
           <div className="search-flow-type-container">
@@ -772,49 +791,27 @@ export default function SearchWorkflow({
             onClick={() => inputRef.current?.focus()}
           >
             <SearchOutlined className="search-flow-icon" />
-            <div className="search-flow-multi-area" ref={keywordsAreaRef}>
-              {selectedQueries.map((tag, idx) => (
-                <span key={`qtag-${idx}-${tag}`} className="search-flow-selected-chip">
-                  <span className="search-flow-selected-chip-text">{tag}</span>
-                  <button
-                    type="button"
-                    className="search-flow-selected-chip-remove"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedQueries((prev) => prev.filter((_, i) => i !== idx));
-                      inputRef.current?.focus();
-                    }}
-                    aria-label={`Remove ${tag}`}
-                    title={`Remove ${tag}`}
-                  >
-                    <LucideX size={12} />
-                  </button>
-                </span>
-              ))}
-              <input
-                ref={inputRef}
-                type="text"
-                value={searchTerm}
-                onChange={handleQueryInputChange}
-                onFocus={() => {
-                  if (searchTerm.trim()) setShowSuggestions(true);
-                  setShowExpDropdown(false);
-                  setShowLocSuggestions(false);
-                }}
-                onKeyDown={handleInputKeyDown}
-                placeholder={getPlaceholderText()}
-                className={`search-flow-input ${selectedQueries.length > 0 ? "has-chips" : ""}`}
-                autoComplete="off"
-              />
-            </div>
-            {(selectedQueries.length > 0 || searchTerm) && (
+            <input
+              ref={inputRef}
+              type="text"
+              value={searchTerm}
+              onChange={handleQueryInputChange}
+              onFocus={() => {
+                if (activeQuery) setShowSuggestions(true);
+                setShowExpDropdown(false);
+                setShowLocSuggestions(false);
+              }}
+              onKeyDown={handleInputKeyDown}
+              placeholder={getPlaceholderText()}
+              className="search-flow-input"
+              autoComplete="off"
+            />
+            {searchTerm && (
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setSelectedQueries([]);
                   setSearchTerm("");
                   setShowSuggestions(false);
                   inputRef.current?.focus();
@@ -851,7 +848,7 @@ export default function SearchWorkflow({
                       <div className="search-flow-suggestion-left">
                         <Search size={13} className="search-flow-suggestion-icon" />
                         <span className="search-flow-suggestion-text">
-                          {highlightMatch(label, searchTerm)}
+                          {highlightMatch(label, activeQuery)}
                         </span>
                       </div>
                       <div className="search-flow-suggestion-right">
@@ -969,7 +966,7 @@ export default function SearchWorkflow({
                   value={locationTerm}
                   onChange={handleLocationInputChange}
                   onFocus={() => {
-                    setShowLocSuggestions(true);
+                    if (activeLocQuery) setShowLocSuggestions(true);
                     setShowSuggestions(false);
                     setShowExpDropdown(false);
                   }}
