@@ -115,12 +115,17 @@ export default function SearchWorkflow({
   );
   const [showExpDropdown, setShowExpDropdown] = useState(false);
 
-  // Location filter state (multi-select, shown for Jobs & Internships)
-  const [selectedLocations, setSelectedLocations] = useState(() => parseInitialTerms(initialLocation));
-  const [locationTerm, setLocationTerm] = useState("");
+  // Location filter state (comma-separated plain input, shown for Jobs & Internships)
+  const [locationTerm, setLocationTerm] = useState(() => parseInitialTerms(initialLocation).join(", "));
   const [showLocSuggestions, setShowLocSuggestions] = useState(false);
   const [locSuggestions, setLocSuggestions] = useState([]);
   const [activeLocIndex, setActiveLocIndex] = useState(-1);
+
+  const selectedLocations = useMemo(() => parseInitialTerms(locationTerm), [locationTerm]);
+  const activeLocQuery = useMemo(() => {
+    const parts = String(locationTerm || "").split(",");
+    return (parts[parts.length - 1] || "").trim();
+  }, [locationTerm]);
 
   const barRef = useRef(null);
   const typeMenuRef = useRef(null);
@@ -315,15 +320,15 @@ export default function SearchWorkflow({
 
   // Instant in-memory location suggestions + API enrichment (Indian locations only)
   const instantLocationMatches = useMemo(() => {
-    if (!locationTerm || !locationTerm.trim()) {
+    if (!activeLocQuery) {
       return POPULAR_LOCATIONS;
     }
-    const cleanLoc = locationTerm.trim().toLowerCase();
+    const cleanLoc = activeLocQuery.toLowerCase();
     return ALL_LOCATIONS_LIST.filter(l => l.toLowerCase().includes(cleanLoc)).slice(0, 8);
-  }, [locationTerm]);
+  }, [activeLocQuery]);
 
   const currentLocationList = useMemo(() => {
-    const cleanLoc = locationTerm.toLowerCase().trim();
+    const cleanLoc = activeLocQuery.toLowerCase();
     if (!cleanLoc) {
       return instantLocationMatches.map(label => ({ label }));
     }
@@ -343,14 +348,14 @@ export default function SearchWorkflow({
       locSuggestions.forEach(item => addLabel(typeof item === "string" ? item : item.label));
     }
     return combined.slice(0, 8);
-  }, [locationTerm, locSuggestions, instantLocationMatches]);
+  }, [activeLocQuery, locSuggestions, instantLocationMatches]);
 
   useEffect(() => {
-    if (!locationTerm || !locationTerm.trim()) {
+    if (!activeLocQuery) {
       setLocSuggestions([]);
       return;
     }
-    const cleanLoc = locationTerm.trim().toLowerCase();
+    const cleanLoc = activeLocQuery.toLowerCase();
     latestLocQueryRef.current = cleanLoc;
 
     const timer = setTimeout(async () => {
@@ -383,7 +388,7 @@ export default function SearchWorkflow({
     }, 100);
 
     return () => clearTimeout(timer);
-  }, [locationTerm]);
+  }, [activeLocQuery]);
 
   const mergeUniqueTerms = (existing, incoming) => {
     const next = [...existing];
@@ -416,17 +421,23 @@ export default function SearchWorkflow({
   const toggleSelectedLocation = (label) => {
     const clean = String(label || "").trim();
     if (!clean) return;
-    setSelectedLocations((prev) => {
-      const exists = prev.some((item) => item.toLowerCase() === clean.toLowerCase());
-      if (exists) {
-        return prev.filter((item) => item.toLowerCase() !== clean.toLowerCase());
-      }
-      return [...prev, clean];
-    });
-    setLocationTerm("");
+    const rawParts = String(locationTerm || "").split(",");
+    rawParts.pop();
+    const committed = mergeUniqueTerms([], rawParts);
+    const exists = committed.some((item) => item.toLowerCase() === clean.toLowerCase());
+    const next = exists
+      ? committed.filter((item) => item.toLowerCase() !== clean.toLowerCase())
+      : [...committed, clean];
+    setLocationTerm(next.length > 0 ? `${next.join(", ")}, ` : "");
     setShowLocSuggestions(false);
     setActiveLocIndex(-1);
-    locInputRef.current?.focus();
+    requestAnimationFrame(() => {
+      if (locInputRef.current) {
+        locInputRef.current.focus();
+        const len = locInputRef.current.value.length;
+        locInputRef.current.setSelectionRange(len, len);
+      }
+    });
   };
 
   const handleQueryInputChange = (e) => {
@@ -446,16 +457,9 @@ export default function SearchWorkflow({
 
   const handleLocationInputChange = (e) => {
     const val = e.target.value;
-    if (val.includes(",")) {
-      const parts = val.split(",");
-      const trailing = parts.pop() || "";
-      setSelectedLocations((prev) => mergeUniqueTerms(prev, parts));
-      setLocationTerm(trailing.trimStart());
-      setShowLocSuggestions(Boolean(trailing.trim()));
-    } else {
-      setLocationTerm(val);
-      setShowLocSuggestions(Boolean(val.trim()));
-    }
+    setLocationTerm(val);
+    const trailing = val.split(",").pop() || "";
+    setShowLocSuggestions(Boolean(trailing.trim()) || val.trim() === "");
     setActiveLocIndex(-1);
   };
 
@@ -487,11 +491,10 @@ export default function SearchWorkflow({
         );
       }
     } else {
-      const pendingLocs = (locationTerm || "")
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean);
-      locationList = mergeUniqueTerms(selectedLocations, pendingLocs);
+      locationList = mergeUniqueTerms(
+        [],
+        String(locationTerm || "").split(",")
+      );
     }
 
     const queryDisplay = queryList.join(", ");
@@ -581,8 +584,7 @@ export default function SearchWorkflow({
   };
 
   const handleLocationClick = (loc) => {
-    setSelectedLocations([loc]);
-    setLocationTerm("");
+    setLocationTerm(loc);
     executeSearch({ location: [loc] });
   };
 
@@ -648,14 +650,8 @@ export default function SearchWorkflow({
     }
   };
 
-  // Keyboard navigation for mobile location suggestions
+  // Keyboard navigation for location suggestions
   const handleLocInputKeyDown = (e) => {
-    if (e.key === "Backspace" && !locationTerm && selectedLocations.length > 0) {
-      e.preventDefault();
-      setSelectedLocations((prev) => prev.slice(0, -1));
-      return;
-    }
-
     if (e.key === "Enter") {
       if (showLocSuggestions && activeLocIndex >= 0 && currentLocationList[activeLocIndex]) {
         e.preventDefault();
@@ -967,49 +963,27 @@ export default function SearchWorkflow({
                 onClick={() => locInputRef.current?.focus()}
               >
                 <MapPin size={16} className="search-flow-icon search-flow-loc-icon" />
-                <div className="search-flow-multi-area" ref={locAreaRef}>
-                  {selectedLocations.map((loc, idx) => (
-                    <span key={`ltag-${idx}-${loc}`} className="search-flow-selected-chip">
-                      <span className="search-flow-selected-chip-text">{loc}</span>
-                      <button
-                        type="button"
-                        className="search-flow-selected-chip-remove"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedLocations((prev) => prev.filter((_, i) => i !== idx));
-                          locInputRef.current?.focus();
-                        }}
-                        aria-label={`Remove ${loc}`}
-                        title={`Remove ${loc}`}
-                      >
-                        <LucideX size={12} />
-                      </button>
-                    </span>
-                  ))}
-                  <input
-                    ref={locInputRef}
-                    type="text"
-                    value={locationTerm}
-                    onChange={handleLocationInputChange}
-                    onFocus={() => {
-                      setShowLocSuggestions(true);
-                      setShowSuggestions(false);
-                      setShowExpDropdown(false);
-                    }}
-                    onKeyDown={handleLocInputKeyDown}
-                    placeholder={selectedLocations.length > 0 ? "Add city..." : "Enter location"}
-                    className={`search-flow-input ${selectedLocations.length > 0 ? "has-chips" : ""}`}
-                    autoComplete="off"
-                  />
-                </div>
-                {(selectedLocations.length > 0 || locationTerm) && (
+                <input
+                  ref={locInputRef}
+                  type="text"
+                  value={locationTerm}
+                  onChange={handleLocationInputChange}
+                  onFocus={() => {
+                    setShowLocSuggestions(true);
+                    setShowSuggestions(false);
+                    setShowExpDropdown(false);
+                  }}
+                  onKeyDown={handleLocInputKeyDown}
+                  placeholder="Enter location"
+                  className="search-flow-input"
+                  autoComplete="off"
+                />
+                {locationTerm && (
                   <button
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={(e) => {
                       e.stopPropagation();
-                      setSelectedLocations([]);
                       setLocationTerm("");
                       setShowLocSuggestions(false);
                       locInputRef.current?.focus();
@@ -1045,7 +1019,7 @@ export default function SearchWorkflow({
                           <div className="search-flow-suggestion-left">
                             <MapPin size={13} className="search-flow-suggestion-icon loc-accent" />
                             <span className="search-flow-suggestion-text">
-                              {highlightMatch(label, locationTerm)}
+                              {highlightMatch(label, activeLocQuery)}
                             </span>
                           </div>
                           {isAlreadySelected && (
